@@ -538,7 +538,7 @@ main{padding:0 11px}
 <div class="panel"><h2>Gerenciar vídeos UGC e POV</h2><p class="muted">Envie vídeos para a biblioteca paga. Esta biblioteca é separada do vídeo antigo das 10 dicas.</p><form id="tutorialForm" onsubmit="saveTutorial(event)"><input type="hidden" id="tutorialEditId"><div class="formgrid"><label>Título<input id="tutorialTitle" required></label><label>Ordem<input id="tutorialOrder" type="number" min="0" value="0"></label><label class="wide">Descrição<textarea id="tutorialDescription" rows="3"></textarea></label><label class="wide">Arquivo de vídeo<input id="tutorialFile" type="file" accept="video/*"></label></div><div class="row"><button class="primary" type="submit">Salvar vídeo</button><button class="soft" type="button" onclick="clearTutorialForm()">Limpar</button></div></form><div id="adminTutorials"></div></div>
 <div class="panel">
 <h2>Solicitações de plano</h2>
-<p class="muted">Pagamentos aprovados são registrados em radar_assinaturas. A lista administrativa abaixo continua exibindo os cadastros legados da tabela assinantes.</p>
+<p class="muted">Pagamentos aprovados são registrados em radar_assinaturas. A lista administrativa exibe os cadastros da tabela assinantes. O prazo de 3 dias abaixo é uma referência calculada a partir do cadastro; a validade efetiva do teste continua sendo verificada pelas regras do servidor.</p>
 <div id="adminRequests"></div>
 </div>
 </section>
@@ -1847,15 +1847,27 @@ async function loadAdminRequests(){
   return;
  }
 
- el.innerHTML=(data||[]).map(a=>`
+ el.innerHTML=(data||[]).map(a=>{
+  const created=a.criado_em?new Date(a.criado_em):null;
+  const createdValid=created&&!Number.isNaN(created.getTime());
+  const trialEnd=createdValid?new Date(created.getTime()+3*24*60*60*1000):null;
+  const daysLeft=trialEnd?Math.max(0,Math.ceil((trialEnd.getTime()-Date.now())/86400000)):null;
+  const isTrial=String(a.plano||'').toLowerCase().includes('gratuito')||String(a.plano||'').toLowerCase().includes('teste');
+  const trialLabel=!isTrial?'Não é teste gratuito':!trialEnd?'Data de cadastro indisponível':daysLeft>0?`${daysLeft} dia(s) até o prazo de referência`:'Prazo de referência encerrado';
+  const userId=String(a.user_id||'').replace(/'/g,"\'");
+  return `
   <div class="content-card">
    <b>${esc(a.email||a.user_id)}</b>
-   <p>Plano: ${esc(a.plano)} • Status: ${esc(a.status)}</p>
+   <p>Plano: ${esc(a.plano||'não informado')} • Status: ${esc(a.status||'não informado')}</p>
+   <p><b>Cadastro:</b> ${createdValid?created.toLocaleString('pt-BR'):'Não informado'}</p>
+   <p><b>Teste de 3 dias:</b> ${esc(trialLabel)}</p>
+   ${trialEnd&&isTrial?`<p><b>Data de referência:</b> ${trialEnd.toLocaleString('pt-BR')}</p>`:''}
    <div class="row">
-    <button class="soft" type="button" onclick="setMember('${String(a.user_id).replace(/'/g,"\\'")}','ativo')">Ativar</button>
-    <button class="danger" type="button" onclick="setMember('${String(a.user_id).replace(/'/g,"\\'")}','pendente')">Pendente</button>
+    <button class="soft" type="button" onclick="setMember('${userId}','ativo')">Ativar</button>
+    <button class="danger" type="button" onclick="setMember('${userId}','pendente')">Pendente</button>
    </div>
-  </div>`).join('')||'<div class="empty">Nenhum assinante cadastrado.</div>';
+  </div>`;
+ }).join('')||'<div class="empty">Nenhum assinante cadastrado.</div>';
 }
 
 async function setMember(id,status){
@@ -2429,4 +2441,4 @@ initializeRadar();
 
 </script>
 </body>
- </html>
+                         </html>
