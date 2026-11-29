@@ -12,13 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RADAR DE DICAS PARA VOCÊ COMEÇAR A VENDER</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* Fallback: se o CDN principal não disponibilizar o Supabase, tenta a cópia do unpkg antes do app iniciar. */
-if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-  document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'"></script>
 <script async defer crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>
 <style>
 :root{--navy:#071a35;--blue:#087cf5;--orange:#ff8b24;--pink:#f52983;--bg:#061329;--ink:#f3f8ff;--muted:#b8c9df;--line:#174b7c;--green:#00d68f}
@@ -571,11 +565,33 @@ const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_XZG-ucLX-b4eq7kCu-cfAA_JctKNxZY';
 const META_APP_ID='1695673911974356';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
-if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-  document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:99999;padding:12px;background:#7f1d1d;color:white;text-align:center;font-weight:800">Falha ao carregar a conexão do Radar. Verifique a internet e recarregue a página.</div>');
-  throw new Error('Biblioteca Supabase não carregou.');
+let db=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+
+async function ensureSupabase(){
+ if(db) return db;
+ const urls=[
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+  'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+ ];
+ for(const url of urls){
+  if(window.supabase?.createClient) break;
+  await new Promise(resolve=>{
+   const script=document.createElement('script');
+   script.src=url; script.async=true;
+   script.onload=resolve; script.onerror=resolve;
+   document.head.appendChild(script);
+  });
+ }
+ if(!window.supabase?.createClient) throw new Error('Não foi possível carregar a biblioteca de conexão. Verifique a internet e tente novamente.');
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ return db;
 }
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+window.addEventListener('error',event=>{
+ console.error('Erro geral do Radar:',event.error||event.message);
+ const box=document.getElementById('authMessage');
+ if(box && !box.textContent) { box.textContent='O Radar encontrou um erro ao iniciar. Atualize a página e tente novamente.'; box.className='statusline error'; }
+});
 
 let currentUser=null;
 let isAdmin=false;
@@ -680,6 +696,7 @@ function switchAccount(){
 }
 
 async function signIn(){
+ try{ await ensureSupabase(); }catch(err){ message('authMessage',err.message,'error'); return; }
  const email=$('authEmail').value.trim();
  const password=$('authPassword').value;
  if(!email||!password){
@@ -715,6 +732,7 @@ function validCpf(value){
 }
 
 async function signUp(){
+ try{ await ensureSupabase(); }catch(err){ message('authMessage',err.message,'error'); return; }
  const fullName=$('authFullName')?.value.trim()||'';
  const cpf=normalizeCpf($('authCpf')?.value||'');
  const email=$('authEmail').value.trim();
@@ -2527,22 +2545,4 @@ async function loadSaved(){
 }
 /* INDICADORES DO PAINEL */
 function updateStats(){
- const total=products||[];
- const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- set('countProducts',total.length);
- set('countHigh',total.filter(p=>commissionPercent(p)>20).length);
- set('countNew',total.filter(p=>p.vendas!==null&&p.vendas!==undefined&&p.vendas!==''&&numericValue(p.vendas)===0).length);
- set('countChampions',total.filter(p=>numericValue(p.vendas)>0).length);
-}
- async function initializeRadar(){
- try{
-  const{data:{session},error}=await db.auth.getSession();
-  if(error)throw error;
-  if(session){
-   await handleSession(session);
-  }else{
-   $('authPanel').classList.remove('hidden');
-   $('appArea').classList.add('hidden');
-  }
- }catch(error){
-  console.error('Erro ao iniciar o Ra
+ const total=pro
