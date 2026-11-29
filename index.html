@@ -416,10 +416,10 @@ main{padding:0 11px}
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
-  <div class="stat"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></div>
-  <div class="stat"><strong id="apChannelCount">0</strong><small>Meus canais</small></div>
-  <div class="stat"><strong id="apQueueCount">0</strong><small>Na fila</small></div>
-  <div class="stat"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></div>
+  <button type="button" class="stat" onclick="apDashboardGo('offers')"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('channels')"><strong id="apChannelCount">0</strong><small>Meus canais</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('queue')"><strong id="apQueueCount">0</strong><small>Na fila</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('history')"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></button>
  </div>
  <nav class="tabs autopost-tabs" aria-label="Seções do GE AUTOPOST">
   <button type="button" class="active" data-ap-tab="offers" onclick="showAutopostTab('offers')">🛍️ Ofertas disponíveis</button>
@@ -459,7 +459,7 @@ main{padding:0 11px}
    <h3>📘 Meus canais</h3>
    <p class="muted">Conecte e organize os canais em que deseja publicar. Não informe sua senha do Facebook.</p>
    <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
-    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp Business</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option><option value="other">Outro / compartilhamento manual</option></select></label>
+    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp Business</option><option value="pinterest">Pinterest</option></select></label>
     <label>Nome do canal/conta<input id="apChannelName" required maxlength="120" placeholder="Ex.: Minha página de ofertas"></label>
     <label class="wide">Identificador ou observação<input id="apChannelRef" maxlength="180" placeholder="Nome da Página ou observação"></label>
    </div><button class="primary" type="submit">Adicionar canal</button></form>
@@ -942,6 +942,17 @@ function apSafeUrl(value) {
   } catch (_) { return ''; }
 }
 
+function apDashboardGo(target){
+  const map={offers:'offers',channels:'channels',queue:'schedule',history:'schedule'};
+  showAutopostTab(map[target]||'offers');
+  if(target==='queue'||target==='history'){
+    setTimeout(()=>{
+      const el=target==='queue' ? $('apPublicationList') : $('apReport');
+      el?.scrollIntoView({behavior:'smooth',block:'start'});
+    },80);
+  }
+}
+
 function showAutopostTab(name){
  const ids={offers:'apTabOffers',generate:'apTabGenerate',channels:'apTabChannels',schedule:'apTabSchedule'};
  Object.entries(ids).forEach(([key,id])=>$(id)?.classList.toggle('active',key===name));
@@ -1035,7 +1046,10 @@ async function loadAutopost() {
       return `<div class="content-card"><b>${esc(offer?.title || 'Oferta')}</b>
         <p>${esc(channel?.name || 'Canal')} · ${esc(x.status)}</p>
         <small>${x.scheduled_at ? 'Agendado: ' + esc(new Date(x.scheduled_at).toLocaleString('pt-BR')) : 'Sem agendamento'}</small>
-        <div class="row"><button class="danger" onclick="apDelete('radar_autopost_publications','${esc(x.id)}')">Excluir registro</button></div></div>`;
+        <div class="row">
+          ${['queued','draft'].includes(x.status) ? `<button class="primary" type="button" onclick="apPublishQueued('${esc(x.id)}')">🚀 Publicar agora</button>` : ''}
+          <button class="danger" type="button" onclick="apDelete('radar_autopost_publications','${esc(x.id)}')">Excluir registro</button>
+        </div></div>`;
     }).join('') || '<div class="empty">Nenhuma publicação registrada.</div>';
 
     $('apReport').innerHTML = `<div class="content-card"><b>${apOffers.length}</b><p>Ofertas cadastradas</p></div>
@@ -1238,19 +1252,28 @@ async function apGenerateCopy() {
     const old = x.old_price ? `\nAntes: ${money(x.old_price)}` : '';
     const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
     $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
-    message('apGenerateMessage', 'Anúncio gerado com link rastreável. Os cliques nesse link aparecerão na aba Cliques.', 'ok');
+    if($('apPublicationOffer')) $('apPublicationOffer').value=String(x.id);
+    message('apGenerateMessage', 'Anúncio gerado e oferta carregada também na etapa de publicação.', 'ok');
   } catch (error) {
     $('apGeneratedText').value = '';
     message('apGenerateMessage', 'Não foi possível gerar o link rastreável: ' + error.message, 'error');
   }
 }
 
-function apCopyText() {
-  const t = $('apGeneratedText').value;
-  if (!t) { alert('Gere um anúncio primeiro.'); return; }
-  navigator.clipboard?.writeText(t).then(() => alert('Anúncio copiado!')).catch(() => {
-    $('apGeneratedText').select(); document.execCommand('copy'); alert('Anúncio copiado!');
-  });
+async function apCopyText() {
+  const t = $('apGeneratedText').value.trim();
+  const offerId=$('apCopyOffer')?.value;
+  if (!t || !offerId) { alert('Gere um anúncio primeiro.'); return; }
+  if($('apPublicationOffer')) $('apPublicationOffer').value=String(offerId);
+  try {
+    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(t);
+    else { $('apGeneratedText').select(); document.execCommand('copy'); }
+    message('apGenerateMessage','Anúncio copiado e oferta carregada na publicação. Agora escolha o canal.','ok');
+  } catch (_) {
+    $('apGeneratedText').select(); document.execCommand('copy');
+    message('apGenerateMessage','Anúncio preparado e oferta carregada na publicação.','ok');
+  }
+  showAutopostTab('schedule');
 }
 
 async function apQueuePublication(e) {
@@ -1310,16 +1333,17 @@ async function apPublishNow() {
     instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
   } else if (provider === 'facebook') {
     destination = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(trackedUrl) + '&quote=' + encodedCaption;
-    instruction = 'O Facebook será aberto para compartilhar o link. Confira a prévia e confirme a publicação. A plataforma pode não aceitar a legenda inteira ou a imagem personalizada pelo compartilhamento web.';
+    instruction = 'O Facebook será aberto com a prévia do link. A legenda foi copiada; se o Facebook não a preencher automaticamente, cole o texto no campo da publicação e confirme. A imagem aparece na prévia quando a Shopee disponibiliza essa informação.';
   } else if (provider === 'instagram') {
     instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
     destination = 'https://www.instagram.com/';
   } else if (provider === 'tiktok') {
     instruction = 'A legenda foi copiada. O TikTok exige que você escolha o vídeo/foto e confirme os detalhes no fluxo de publicação.';
     destination = 'https://www.tiktok.com/upload';
-  } else if (provider === 'telegram') {
-    destination = 'https://t.me/share/url?url=' + encodeURIComponent(trackedUrl) + '&text=' + encodeURIComponent(caption.replace(trackedUrl, '').trim());
-    instruction = 'O Telegram será aberto para escolher o chat ou canal e confirmar o envio.';
+  } else if (provider === 'pinterest') {
+    const imageUrl=apOfferImage(offer);
+    destination = 'https://www.pinterest.com/pin-builder/?description=' + encodedCaption + (imageUrl ? '&media=' + encodeURIComponent(imageUrl) : '') + '&url=' + encodeURIComponent(trackedUrl);
+    instruction = 'O Pinterest será aberto com os dados disponíveis. Confira a imagem, a descrição e o link antes de salvar o Pin.';
   } else {
     instruction = 'O anúncio foi copiado. Abra o canal escolhido, anexe a imagem do produto e cole o texto para publicar.';
     destination = '';
@@ -1331,6 +1355,14 @@ async function apPublishNow() {
 
   if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
   alert(instruction + '\n\nO GE AUTOPOST preparou o texto e o link rastreável. A postagem só será concluída depois da confirmação na plataforma.');
+}
+
+async function apPublishQueued(publicationId){
+  const item=apPublications.find(p=>String(p.id)===String(publicationId));
+  if(!item){alert('Registro da fila não encontrado. Atualize a central.');return;}
+  $('apPublicationOffer').value=String(item.offer_id||'');
+  $('apPublicationChannel').value=String(item.channel_id||'');
+  await apPublishNow();
 }
 
 async function apDelete(table, id) {
@@ -2500,48 +2532,4 @@ function renderSaved(){
 async function loadSaved(){
   if(!currentUser)return;
 
-  const {data,error}=await db.from('links_salvos')
-    .select('*')
-    .eq('user_id',currentUser.id)
-    .order('criado_em',{ascending:false});
-
-  if(error){
-    console.error('Erro ao carregar links salvos:',error);
-    saved=[];
-  }else{
-    saved=data||[];
-  }
-
-  updateStats();
-  renderSaved();
-}
-/* INDICADORES DO PAINEL */
-function updateStats(){
- const total=products||[];
- const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- set('countProducts',total.length);
- set('countHigh',total.filter(p=>commissionPercent(p)>20).length);
- set('countNew',total.filter(p=>p.vendas!==null&&p.vendas!==undefined&&p.vendas!==''&&numericValue(p.vendas)===0).length);
- set('countChampions',total.filter(p=>numericValue(p.vendas)>0).length);
-}
- async function initializeRadar(){
- try{
-  const{data:{session},error}=await db.auth.getSession();
-  if(error)throw error;
-  if(session){
-   await handleSession(session);
-  }else{
-   $('authPanel').classList.remove('hidden');
-   $('appArea').classList.add('hidden');
-  }
- }catch(error){
-  console.error('Erro ao iniciar o Radar:',error);
-  message('authMessage','Não foi possível conectar ao sistema: '+error.message,'error');
- }
-}
-
-initializeRadar();
-
-</script>
-</body>
- </html>
+  const {data,error}=awa
