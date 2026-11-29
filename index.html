@@ -416,11 +416,11 @@ main{padding:0 11px}
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
-  <button type="button" class="stat" onclick="apDashboardGo('offers')"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></button>
-  <button type="button" class="stat" onclick="apDashboardGo('channels')"><strong id="apChannelCount">0</strong><small>Meus canais</small></button>
-  <button type="button" class="stat" onclick="apDashboardGo('queue')"><strong id="apQueueCount">0</strong><small>Na fila</small></button>
-  <button type="button" class="stat" onclick="apDashboardGo('history')"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></button>
- </div>
+   <button type="button" class="stat" onclick="apDashboardGo('offers')"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></button>
+   <button type="button" class="stat" onclick="apDashboardGo('channels')"><strong id="apChannelCount">0</strong><small>Meus canais</small></button>
+   <button type="button" class="stat" onclick="apDashboardGo('queue')"><strong id="apQueueCount">0</strong><small>Na fila</small></button>
+   <button type="button" class="stat" onclick="apDashboardGo('history')"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></button>
+  </div>
  <nav class="tabs autopost-tabs" aria-label="Seções do GE AUTOPOST">
   <button type="button" class="active" data-ap-tab="offers" onclick="showAutopostTab('offers')">🛍️ Ofertas disponíveis</button>
   <button type="button" data-ap-tab="generate" onclick="showAutopostTab('generate')">✍️ Gerar anúncio</button>
@@ -943,14 +943,14 @@ function apSafeUrl(value) {
 }
 
 function apDashboardGo(target){
-  const map={offers:'offers',channels:'channels',queue:'schedule',history:'schedule'};
-  showAutopostTab(map[target]||'offers');
-  if(target==='queue'||target==='history'){
-    setTimeout(()=>{
-      const el=target==='queue' ? $('apPublicationList') : $('apReport');
-      el?.scrollIntoView({behavior:'smooth',block:'start'});
-    },80);
-  }
+ const map={offers:'offers',channels:'channels',queue:'schedule',history:'schedule'};
+ showAutopostTab(map[target]||'offers');
+ if(target==='queue'||target==='history'){
+  setTimeout(()=>{
+   const el=target==='queue' ? $('apPublicationList') : $('apReport');
+   if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  },80);
+ }
 }
 
 function showAutopostTab(name){
@@ -1260,20 +1260,26 @@ async function apGenerateCopy() {
   }
 }
 
-async function apCopyText() {
+function apCopyText() {
   const t = $('apGeneratedText').value.trim();
-  const offerId=$('apCopyOffer')?.value;
+  const offerId = $('apCopyOffer')?.value;
   if (!t || !offerId) { alert('Gere um anúncio primeiro.'); return; }
-  if($('apPublicationOffer')) $('apPublicationOffer').value=String(offerId);
-  try {
-    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(t);
-    else { $('apGeneratedText').select(); document.execCommand('copy'); }
-    message('apGenerateMessage','Anúncio copiado e oferta carregada na publicação. Agora escolha o canal.','ok');
-  } catch (_) {
-    $('apGeneratedText').select(); document.execCommand('copy');
-    message('apGenerateMessage','Anúncio preparado e oferta carregada na publicação.','ok');
+  if ($('apPublicationOffer')) $('apPublicationOffer').value = String(offerId);
+  const finish = () => {
+    message('apGenerateMessage', 'Anúncio copiado e oferta carregada na publicação. Agora escolha o canal.', 'ok');
+    showAutopostTab('schedule');
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(t).then(finish).catch(() => {
+      $('apGeneratedText').select();
+      document.execCommand('copy');
+      finish();
+    });
+  } else {
+    $('apGeneratedText').select();
+    document.execCommand('copy');
+    finish();
   }
-  showAutopostTab('schedule');
 }
 
 async function apQueuePublication(e) {
@@ -1341,7 +1347,7 @@ async function apPublishNow() {
     instruction = 'A legenda foi copiada. O TikTok exige que você escolha o vídeo/foto e confirme os detalhes no fluxo de publicação.';
     destination = 'https://www.tiktok.com/upload';
   } else if (provider === 'pinterest') {
-    const imageUrl=apOfferImage(offer);
+    const imageUrl = apOfferImage(offer);
     destination = 'https://www.pinterest.com/pin-builder/?description=' + encodedCaption + (imageUrl ? '&media=' + encodeURIComponent(imageUrl) : '') + '&url=' + encodeURIComponent(trackedUrl);
     instruction = 'O Pinterest será aberto com os dados disponíveis. Confira a imagem, a descrição e o link antes de salvar o Pin.';
   } else {
@@ -1358,11 +1364,11 @@ async function apPublishNow() {
 }
 
 async function apPublishQueued(publicationId){
-  const item=apPublications.find(p=>String(p.id)===String(publicationId));
-  if(!item){alert('Registro da fila não encontrado. Atualize a central.');return;}
-  $('apPublicationOffer').value=String(item.offer_id||'');
-  $('apPublicationChannel').value=String(item.channel_id||'');
-  await apPublishNow();
+ const item=apPublications.find(p=>String(p.id)===String(publicationId));
+ if(!item){alert('Registro da fila não encontrado. Atualize a central.');return;}
+ $('apPublicationOffer').value=String(item.offer_id||'');
+ $('apPublicationChannel').value=String(item.channel_id||'');
+ await apPublishNow();
 }
 
 async function apDelete(table, id) {
@@ -2532,4 +2538,4 @@ function renderSaved(){
 async function loadSaved(){
   if(!currentUser)return;
 
-  const {data,error}=awa
+  const {data,error}=await db.from('l
