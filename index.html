@@ -197,6 +197,15 @@ main{padding:0 11px}
  .category-overview .category-card span,.category-ranking .category-card span{font-size:9px}
  .radar-extra-items{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+.ap-subsection{display:none}
+.ap-subsection.active{display:block}
+.autopost-tabs{margin-top:8px}
+.ap-offer-card{min-width:0}
+.ap-offer-card .ap-offer-image{width:100%;height:180px;object-fit:contain;background:#061329;border:1px solid #1c4c75;border-radius:11px}
+.ap-offer-card .ap-offer-price{font-size:20px;font-weight:950;color:#ffd06b;margin:8px 0}
+.ap-offer-card .ap-internal-metrics{font-size:11px;color:#9fc0df;line-height:1.5}
 </style>
 </head>
 <body>
@@ -407,64 +416,77 @@ main{padding:0 11px}
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
-  <div class="stat"><strong id="apOfferCount">0</strong><small>Minhas ofertas</small></div>
+  <div class="stat"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></div>
   <div class="stat"><strong id="apChannelCount">0</strong><small>Meus canais</small></div>
-  <div class="stat"><strong id="apQueueCount">0</strong><small>Publicações na fila</small></div>
+  <div class="stat"><strong id="apQueueCount">0</strong><small>Na fila</small></div>
   <div class="stat"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></div>
  </div>
- <div class="panel">
-  <h3>1. Preparar oferta</h3>
-  <form id="apOfferForm" onsubmit="apSaveOffer(event)">
-   <div class="formgrid">
-    <label>Nome do produto<input id="apTitle" required maxlength="180" placeholder="Nome da oferta"></label>
-    <label>Preço (R$)<input id="apPrice" type="number" min="0" step="0.01"></label>
-    <label>Preço anterior (R$)<input id="apOldPrice" type="number" min="0" step="0.01"></label>
-    <label>Link original<input id="apOriginalUrl" type="url" placeholder="https://..."></label>
-    <label class="wide">Seu link de afiliado<input id="apAffiliateUrl" type="url" placeholder="Cole seu link de afiliado autorizado"></label>
-    <label class="wide">Descrição<textarea id="apDescription" rows="3" placeholder="Destaques, benefícios e condições"></textarea></label>
-    <label class="wide">Imagem (URL)<input id="apImageUrl" type="url" placeholder="https://..."></label>
+ <nav class="tabs autopost-tabs" aria-label="Seções do GE AUTOPOST">
+  <button type="button" class="active" data-ap-tab="offers" onclick="showAutopostTab('offers')">🛍️ Ofertas disponíveis</button>
+  <button type="button" data-ap-tab="generate" onclick="showAutopostTab('generate')">✍️ Gerar anúncio</button>
+  <button type="button" data-ap-tab="channels" onclick="showAutopostTab('channels')">📘 Meus canais</button>
+  <button type="button" data-ap-tab="schedule" onclick="showAutopostTab('schedule')">🗓️ Agendamento automático</button>
+ </nav>
+
+ <section id="apTabOffers" class="ap-subsection active">
+  <div class="panel">
+   <div class="demand-heading"><h3>🛍️ Ofertas disponíveis</h3><span class="pill good">IMPORTADAS PELO RADAR</span></div>
+   <p class="muted">As ofertas sincronizadas pelo RADAR aparecem aqui. Escolha uma para preparar seu anúncio.</p>
+   <div class="filters">
+    <input id="apOfferSearch" type="search" placeholder="Pesquisar pelo nome do produto..." oninput="renderApOffers()">
+    <select id="apOfferCategory" onchange="renderApOffers()"><option value="all">Todas as categorias</option></select>
+    <select id="apOfferSort" onchange="renderApOffers()"><option value="recent">Mais recentes</option><option value="price_asc">Menor preço</option><option value="price_desc">Maior preço</option></select>
    </div>
-   <div class="row"><button class="primary" type="submit">Salvar minha oferta</button><button class="soft" type="reset">Limpar</button></div>
-  </form>
-  <div id="apOfferMessage" class="statusline"></div>
- </div>
- <div class="panel">
-  <h3>2. Gerar texto promocional</h3>
-  <p class="muted">Selecione uma oferta salva para montar uma mensagem que você pode revisar e copiar.</p>
-  <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
-  <textarea id="apGeneratedText" rows="6" placeholder="O texto promocional aparecerá aqui"></textarea>
-  <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar texto</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
-  <div id="apGenerateMessage" class="statusline" role="status" aria-live="polite"></div>
- </div>
- <div class="panel">
-  <h3>3. Meus canais</h3>
-  <p class="muted">Cadastre uma referência para organizar seus canais. A conexão OAuth e a publicação por API serão ativadas por integração oficial, não por senha colada aqui.</p>
-  <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
-   <label>Plataforma<select id="apProvider"><option value="telegram">Telegram</option><option value="facebook">Facebook Página</option><option value="whatsapp">WhatsApp Business</option><option value="other">Outro / compartilhamento manual</option></select></label>
-   <label>Nome do canal/conta<input id="apChannelName" required maxlength="120" placeholder="Ex.: Canal de ofertas"></label>
-   <label class="wide">Identificador ou observação<input id="apChannelRef" maxlength="180" placeholder="@canal, nome da Página ou observação"></label>
-  </div><button class="primary" type="submit">Adicionar canal</button></form>
-  <div class="notice" style="margin-top:14px">
-   <b>Conectar uma Página do Facebook</b><br>
-   Autorize o GE AUTOPOST a acessar as Páginas que você administra. Não informe sua senha do Facebook aqui.
-   <div class="row"><button class="primary" type="button" id="apFacebookConnect" onclick="apConnectFacebook()">🔵 Conectar Facebook</button></div>
-   <div id="apFacebookMessage" class="statusline"></div>
-   <div id="apFacebookPages" class="content-grid"></div>
+   <div id="apOfferMessage" class="statusline"></div>
+   <div id="apOfferCards" class="products"><div class="empty">Carregando ofertas do RADAR...</div></div>
   </div>
-  <div id="apChannelList" class="content-grid"></div>
- </div>
- <div class="panel">
-  <h3>4. Organizar publicação</h3>
-  <p class="muted">Nesta etapa inicial, o sistema registra a publicação como rascunho/fila para execução assistida. Não afirma que publicou automaticamente em uma rede.</p>
-  <form id="apPublicationForm" onsubmit="apQueuePublication(event)"><div class="formgrid">
-   <label>Oferta<select id="apPublicationOffer" required><option value="">Selecione uma oferta</option></select></label>
-   <label>Canal<select id="apPublicationChannel" required><option value="">Selecione um canal</option></select></label>
-   <label>Agendar para (opcional)<input id="apScheduleAt" type="datetime-local"></label>
-   <label>Status<select id="apPublicationStatus"><option value="draft">Rascunho</option><option value="queued">Na fila</option></select></label>
-  </div><div class="row"><button class="primary" type="submit">Salvar publicação</button></div></form>
-  <div id="apPublicationList"></div>
- </div>
- <div class="panel"><h3>5. Histórico e relatórios</h3><p class="muted">O histórico mostra registros desta central. Cliques, vendas e comissões só serão exibidos quando houver rastreamento e retorno confiável da plataforma afiliada.</p><div id="apReport" class="content-grid"></div></div>
+ </section>
+
+ <section id="apTabGenerate" class="ap-subsection">
+  <div class="panel">
+   <h3>✍️ Gerar anúncio</h3>
+   <p class="muted">Selecione uma oferta importada para criar o texto com seu link rastreável.</p>
+   <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
+   <div id="apSelectedOfferPreview" class="content-grid"></div>
+   <textarea id="apGeneratedText" rows="7" placeholder="O anúncio promocional aparecerá aqui"></textarea>
+   <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar anúncio</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
+   <div id="apGenerateMessage" class="statusline" role="status" aria-live="polite"></div>
+  </div>
+ </section>
+
+ <section id="apTabChannels" class="ap-subsection">
+  <div class="panel">
+   <h3>📘 Meus canais</h3>
+   <p class="muted">Conecte e organize os canais em que deseja publicar. Não informe sua senha do Facebook.</p>
+   <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
+    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="telegram">Telegram</option><option value="whatsapp">WhatsApp Business</option><option value="other">Outro / compartilhamento manual</option></select></label>
+    <label>Nome do canal/conta<input id="apChannelName" required maxlength="120" placeholder="Ex.: Minha página de ofertas"></label>
+    <label class="wide">Identificador ou observação<input id="apChannelRef" maxlength="180" placeholder="Nome da Página ou observação"></label>
+   </div><button class="primary" type="submit">Adicionar canal</button></form>
+   <div class="notice" style="margin-top:14px">
+    <b>Conectar uma Página do Facebook</b><br>
+    Autorize o GE AUTOPOST a acessar as Páginas que você administra.
+    <div class="row"><button class="primary" type="button" id="apFacebookConnect" onclick="apConnectFacebook()">🔵 Conectar Facebook</button></div>
+    <div id="apFacebookMessage" class="statusline"></div><div id="apFacebookPages" class="content-grid"></div>
+   </div>
+   <div id="apChannelList" class="content-grid"></div>
+  </div>
+ </section>
+
+ <section id="apTabSchedule" class="ap-subsection">
+  <div class="panel">
+   <h3>🗓️ Agendamento automático</h3>
+   <p class="muted">Organize a oferta, o canal e o horário. Nesta versão, salvar na fila registra o agendamento; a publicação automática no Facebook ainda depende do executor no servidor e não deve ser considerada ativa até ser implementada e testada.</p>
+   <form id="apPublicationForm" onsubmit="apQueuePublication(event)"><div class="formgrid">
+    <label>Oferta<select id="apPublicationOffer" required><option value="">Selecione uma oferta</option></select></label>
+    <label>Canal<select id="apPublicationChannel" required><option value="">Selecione um canal</option></select></label>
+    <label>Data e horário<input id="apScheduleAt" type="datetime-local"></label>
+    <label>Status<select id="apPublicationStatus"><option value="draft">Rascunho</option><option value="queued">Na fila</option></select></label>
+   </div><div class="row"><button class="primary" type="submit">Salvar na fila</button></div></form>
+   <div id="apPublicationList"></div>
+  </div>
+  <div class="panel"><h3>📊 Histórico e relatórios</h3><p class="muted">Acompanhe os registros de publicações e os cliques dos links rastreáveis.</p><div id="apReport" class="content-grid"></div><div class="row"><button class="soft" type="button" onclick="loadClickStats()">🔄 Atualizar relatório de cliques</button></div><div id="apInlineClickReport" class="content-grid"></div></div>
+ </section>
 </div>
 </section>
 <section id="planos" class="section">
@@ -904,6 +926,7 @@ async function loadClickStats() {
       return `<div class="content-card"><b>${esc(offer?.title || 'Oferta não encontrada')}</b><p><strong>${info.count.toLocaleString('pt-BR')}</strong> clique(s)</p><small>Último clique: ${esc(lastClick)}</small></div>`;
     });
     $('clickOfferList').innerHTML = cards.join('') || '<div class="empty">Ainda não há cliques registrados nos seus links rastreáveis.</div>';
+    if($('apInlineClickReport'))$('apInlineClickReport').innerHTML=$('clickOfferList').innerHTML;
     message('clickStatsMessage', `Relatório atualizado. Foram encontrados ${rows.length.toLocaleString('pt-BR')} cliques registrados.`, 'ok');
   } catch (error) {
     console.error('Relatório de cliques:', error);
@@ -916,6 +939,56 @@ function apSafeUrl(value) {
     const u = new URL(value);
     return ['http:', 'https:'].includes(u.protocol) ? u.href : '';
   } catch (_) { return ''; }
+}
+
+function showAutopostTab(name){
+ const ids={offers:'apTabOffers',generate:'apTabGenerate',channels:'apTabChannels',schedule:'apTabSchedule'};
+ Object.entries(ids).forEach(([key,id])=>$(id)?.classList.toggle('active',key===name));
+ document.querySelectorAll('[data-ap-tab]').forEach(btn=>btn.classList.toggle('active',btn.dataset.apTab===name));
+ if(name==='offers')renderApOffers();
+ if(name==='generate')renderApSelectedOffer();
+}
+function apOfferCategory(offer){
+ return String(offer.category||offer.categoria||offer.product_category||'Outros').trim()||'Outros';
+}
+function apOfferPrice(offer){return numericValue(offer.price??offer.preco??offer.promo_price);}
+function apOfferImage(offer){return apSafeUrl(offer.image_url||offer.imagem_url||offer.image||'');}
+function renderApOffers(){
+ const query=String($('apOfferSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const category=$('apOfferCategory')?.value||'all';
+ const sort=$('apOfferSort')?.value||'recent';
+ const select=$('apOfferCategory');
+ if(select){
+  const current=select.value;
+  const cats=[...new Set(apOffers.map(apOfferCategory))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  select.innerHTML='<option value="all">Todas as categorias</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  select.value=cats.includes(current)?current:'all';
+ }
+ let rows=apOffers.filter(o=>(String(o.title||o.nome||'').toLocaleLowerCase('pt-BR').includes(query))&&(category==='all'||apOfferCategory(o)===category));
+ if(sort==='price_asc')rows.sort((a,b)=>apOfferPrice(a)-apOfferPrice(b));
+ if(sort==='price_desc')rows.sort((a,b)=>apOfferPrice(b)-apOfferPrice(a));
+ const container=$('apOfferCards');
+ if(!container)return;
+ container.innerHTML=rows.length?rows.map(o=>{
+  const img=apOfferImage(o), price=apOfferPrice(o);
+  const commission=o.commission_rate??o.taxa_comissao??o.commission_percent??o.taxaComissao;
+  const rating=o.rating??o.avaliacao??o.nota;
+  const internal=[commission!==undefined&&commission!==null&&commission!==''?`Comissão: ${esc(commission)}${Number(commission)<=100?'%':''}`:'',rating!==undefined&&rating!==null&&rating!==''?`Avaliação: ${esc(rating)}`:''].filter(Boolean).join(' · ');
+  return `<article class="product ap-offer-card">${img?`<img class="ap-offer-image" src="${esc(img)}" alt="${esc(o.title||o.nome||'Produto')}" loading="lazy">`:'<div class="empty">Imagem não disponível</div>'}<h3>${esc(o.title||o.nome||'Oferta Shopee')}</h3><div class="muted">${esc(apOfferCategory(o))}</div><div class="ap-offer-price">${price?money(price):'Preço não informado'}</div>${internal?`<div class="ap-internal-metrics">${internal}</div>`:''}<div class="actions"><button class="primary" type="button" onclick="apChooseOffer('${esc(o.id)}')">GERAR ANÚNCIO</button></div></article>`;
+ }).join(''):'<div class="empty">Nenhuma oferta encontrada com essa pesquisa ou categoria.</div>';
+}
+function apChooseOffer(id){
+ $('apCopyOffer').value=String(id);
+ $('apPublicationOffer').value=String(id);
+ showAutopostTab('generate');
+ void apGenerateCopy();
+}
+function renderApSelectedOffer(){
+ const o=apOffers.find(x=>String(x.id)===String($('apCopyOffer')?.value));
+ const el=$('apSelectedOfferPreview'); if(!el)return;
+ if(!o){el.innerHTML='';return;}
+ const img=apOfferImage(o);
+ el.innerHTML=`<div class="content-card">${img?`<img src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:190px;object-fit:contain">`:''}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
 }
 
 async function loadAutopost() {
@@ -937,8 +1010,15 @@ async function loadAutopost() {
 
     const options = (arr, placeholder) => '<option value="">' + placeholder + '</option>' +
       arr.map(x => `<option value="${esc(x.id)}">${esc(x.title || x.name)}</option>`).join('');
+    const previousCopy=$('apCopyOffer')?.value;
+    const previousPublication=$('apPublicationOffer')?.value;
     $('apCopyOffer').innerHTML = options(apOffers, 'Selecione uma oferta');
     $('apPublicationOffer').innerHTML = options(apOffers, 'Selecione uma oferta');
+    if(apOffers.some(o=>String(o.id)===String(previousCopy)))$('apCopyOffer').value=previousCopy;
+    if(apOffers.some(o=>String(o.id)===String(previousPublication)))$('apPublicationOffer').value=previousPublication;
+    renderApOffers();
+    renderApSelectedOffer();
+    showAutopostTab('offers');
     $('apPublicationChannel').innerHTML = options(apChannels, 'Selecione um canal');
 
     $('apChannelList').innerHTML = apChannels.map(x => `
@@ -2391,4 +2471,4 @@ initializeRadar();
 
 </script>
 </body>
- </html>
+                                                                         </html>
