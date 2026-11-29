@@ -783,6 +783,7 @@ async function resetPassword(){
   return;
  }
  try{
+  await ensureSupabase();
   const{error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   if(error)throw error;
   message('authMessage','Se o e-mail estiver cadastrado, você receberá o link de recuperação.','ok');
@@ -794,6 +795,7 @@ async function resetPassword(){
 
 async function signOut(){
  try{
+  await ensureSupabase();
   await db.auth.signOut();
   currentUser=null;
   isAdmin=false;
@@ -1273,12 +1275,21 @@ async function apGenerateCopy() {
   }
 }
 
-function apCopyText() {
-  const t = $('apGeneratedText').value;
+async function apCopyText() {
+  const field = $('apGeneratedText');
+  const t = field?.value || '';
   if (!t) { alert('Gere um anúncio primeiro.'); return; }
-  navigator.clipboard?.writeText(t).then(() => alert('Anúncio copiado!')).catch(() => {
-    $('apGeneratedText').select(); document.execCommand('copy'); alert('Anúncio copiado!');
-  });
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(t);
+      alert('Anúncio copiado!');
+      return;
+    }
+  } catch (error) { console.warn('Clipboard indisponível:', error); }
+  field.focus();
+  field.select();
+  const copied = document.execCommand('copy');
+  alert(copied ? 'Anúncio copiado!' : 'Selecione o texto e copie manualmente.');
 }
 
 async function apQueuePublication(e) {
@@ -1683,10 +1694,16 @@ async function shareProduct(id){
  const text=p.nome+'\n'+url;
  if(navigator.share){
   try{await navigator.share({title:p.nome,text,url});}catch(e){}
- }else{
-  await navigator.clipboard.writeText(text);
-  alert('Link copiado!');
+  return;
  }
+ try{
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+   await navigator.clipboard.writeText(text);
+   alert('Link copiado!');
+   return;
+  }
+ }catch(e){console.warn('Clipboard indisponível:',e);}
+ prompt('Copie o link do produto:',text);
 }
 
 /* PAINEL */
@@ -2252,8 +2269,8 @@ function clearSallesData(){
  renderSalles();
 }
 
-/* INICIALIZAÇÃO E LOGIN */
-db.auth.onAuthStateChange((event,session)=>{
+/* INICIALIZAÇÃO E LOGIN — o listener só é registrado depois de carregar o Supabase */
+function handleAuthStateChange(event,session){
  if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
   setTimeout(()=>handleSession(session),0);
  }
@@ -2266,8 +2283,9 @@ db.auth.onAuthStateChange((event,session)=>{
   hasAutopostPro=false;
   $('authPanel').classList.remove('hidden');
   $('appArea').classList.add('hidden');
+  $('accountButton').textContent='Entrar / trocar conta';
  }
-});
+}
 function renderProducts(){
  const q=($('q')?.value||'').toLowerCase();
  const c=$('commission')?.value||'all';
@@ -2518,31 +2536,4 @@ function renderSaved(){
         </div>
         <div>
           <button class="primary" onclick="window.open('${esc(s.url)}','_blank','noopener,noreferrer')">Abrir</button>
-          <button class="danger" onclick="removeSaved('${s.id}')">Remover</button>
-        </div>
-      </div>
-    `).join('')
-    :'<div class="empty">Você ainda não salvou links.</div>';
-}
-
-async function loadSaved(){
-  if(!currentUser)return;
-
-  const {data,error}=await db.from('links_salvos')
-    .select('*')
-    .eq('user_id',currentUser.id)
-    .order('criado_em',{ascending:false});
-
-  if(error){
-    console.error('Erro ao carregar links salvos:',error);
-    saved=[];
-  }else{
-    saved=data||[];
-  }
-
-  updateStats();
-  renderSaved();
-}
-/* INDICADORES DO PAINEL */
-function updateStats(){
- const total=pro
+          <but
