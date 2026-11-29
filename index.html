@@ -246,7 +246,7 @@ main{padding:0 11px}
 <label style="display:block;margin-top:9px">E-mail<input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
 <label style="display:block;margin-top:9px">Senha<input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
 <div class="row">
-<button type="button" class="primary" id="loginButton" onclick="signIn()">Entrar</button>
+<button class="primary" onclick="signIn()">Entrar</button>
 <button class="soft" onclick="signUp()">Criar conta</button>
 </div>
 <div class="row"><button class="soft" onclick="resetPassword()">Esqueci minha senha</button></div>
@@ -680,16 +680,6 @@ function switchAccount(){
 }
 
 async function signIn(){
- const button=$('authPanel')?.querySelector('button.primary');
- try{
-  if(!db || !db.auth){
-   message('authMessage','O sistema de login não carregou (biblioteca Supabase). Atualize a página; se persistir, verifique o bloqueio de CDN/rede.','error');
-   return;
-  }
- }catch(checkError){
-  message('authMessage','Não foi possível iniciar o login: '+(checkError?.message||String(checkError)),'error');
-  return;
- }
  const email=$('authEmail').value.trim();
  const password=$('authPassword').value;
  if(!email||!password){
@@ -712,16 +702,6 @@ async function signIn(){
  }finally{
   buttons.forEach(b=>b.disabled=false);
  }
-}
-
-// Vincula o clique pelo JavaScript, sem depender de onclick inline.
-window.signIn=signIn;
-const loginButton=$('loginButton');
-if(loginButton){
- loginButton.addEventListener('click',function(event){
-  event.preventDefault();
-  signIn();
- });
 }
 
 function normalizeCpf(value){return String(value||'').replace(/\D/g,'');}
@@ -2303,25 +2283,21 @@ function clearSallesData(){
 }
 
 /* INICIALIZAÇÃO E LOGIN */
-if(db && db.auth && typeof db.auth.onAuthStateChange==='function'){
- db.auth.onAuthStateChange((event,session)=>{
-  if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
-   setTimeout(()=>handleSession(session),0);
-  }
-  if(event==='SIGNED_OUT'){
-   currentUser=null;
-   isAdmin=false;
-   hasActiveMembership=false;
-   hasPaidMembership=false;
-   hasTrialAccess=false;
-   hasAutopostPro=false;
-   $('authPanel').classList.remove('hidden');
-   $('appArea').classList.add('hidden');
-  }
- });
-} else {
- console.error('Autenticação indisponível: Supabase não foi inicializado.');
-}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+  setTimeout(()=>handleSession(session),0);
+ }
+ if(event==='SIGNED_OUT'){
+  currentUser=null;
+  isAdmin=false;
+  hasActiveMembership=false;
+  hasPaidMembership=false;
+  hasTrialAccess=false;
+  hasAutopostPro=false;
+  $('authPanel').classList.remove('hidden');
+  $('appArea').classList.add('hidden');
+ }
+});
 function renderProducts(){
  const q=($('q')?.value||'').toLowerCase();
  const c=$('commission')?.value||'all';
@@ -2525,4 +2501,42 @@ async function fetchShopeeProduct(){
   $('plink').value=normalized.link_produto||url;  
   $('paffiliate').value=normalized.link_afiliado||'';
   $('pshopId').value=normalized.shopId||'';
-  $('pitemId').value=normalized.itemId||
+  $('pitemId').value=normalized.itemId||'';
+  $('editId').value='';  
+  
+  message(  
+   'shopeeProductMessage',  
+   'Dados encontrados! Confira os campos preenchidos, escolha a categoria e complete a comissão caso não tenha sido retornada. Depois clique em Salvar produto.',  
+   'ok'  
+  );  
+  
+  $('productForm').scrollIntoView({  
+   behavior:'smooth',  
+   block:'start'  
+  });  
+  
+  $('pname').focus();  
+  
+ }catch(err){  
+  console.error('Erro ao importar produto:',err);  
+  
+  message(  
+   'shopeeProductMessage',  
+   'Não foi possível importar: '+(err?.message||String(err)),  
+   'error'  
+  );  
+  
+ }finally{  
+  button.disabled=false;  
+  button.textContent='🔎 BUSCAR DADOS DO PRODUTO';  
+ }  
+}  
+  
+
+/* LINKS SALVOS */
+function renderSaved(){
+  const el=$('savedList');
+  if(!el)return;
+
+  el.innerHTML=(!isAdmin&&!hasPaidMembership&&!hasTrialAccess)
+    ?'<div class="empty">
