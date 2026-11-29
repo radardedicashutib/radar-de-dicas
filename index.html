@@ -459,7 +459,7 @@ main{padding:0 11px}
    <h3>📘 Meus canais</h3>
    <p class="muted">Conecte e organize os canais em que deseja publicar. Não informe sua senha do Facebook.</p>
    <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
-    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="telegram">Telegram</option><option value="whatsapp">WhatsApp Business</option><option value="other">Outro / compartilhamento manual</option></select></label>
+    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp Business</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option><option value="other">Outro / compartilhamento manual</option></select></label>
     <label>Nome do canal/conta<input id="apChannelName" required maxlength="120" placeholder="Ex.: Minha página de ofertas"></label>
     <label class="wide">Identificador ou observação<input id="apChannelRef" maxlength="180" placeholder="Nome da Página ou observação"></label>
    </div><button class="primary" type="submit">Adicionar canal</button></form>
@@ -476,13 +476,14 @@ main{padding:0 11px}
  <section id="apTabSchedule" class="ap-subsection">
   <div class="panel">
    <h3>🗓️ Agendamento automático</h3>
-   <p class="muted">Organize a oferta, o canal e o horário. Nesta versão, salvar na fila registra o agendamento; a publicação automática no Facebook ainda depende do executor no servidor e não deve ser considerada ativa até ser implementada e testada.</p>
+   <p class="muted">Publique agora abrindo o fluxo do canal escolhido, ou deixe a oferta agendada. A publicação programada sem navegador depende do executor de servidor e da API autorizada de cada plataforma.</p>
    <form id="apPublicationForm" onsubmit="apQueuePublication(event)"><div class="formgrid">
     <label>Oferta<select id="apPublicationOffer" required><option value="">Selecione uma oferta</option></select></label>
     <label>Canal<select id="apPublicationChannel" required><option value="">Selecione um canal</option></select></label>
     <label>Data e horário<input id="apScheduleAt" type="datetime-local"></label>
     <label>Status<select id="apPublicationStatus"><option value="draft">Rascunho</option><option value="queued">Na fila</option></select></label>
-   </div><div class="row"><button class="primary" type="submit">Salvar na fila</button></div></form>
+   </div><div class="row"><button class="primary" type="submit">Agendar publicação</button><button class="orange" type="button" onclick="apPublishNow()">🚀 Publicar agora</button></div></form>
+   <div class="notice">Publicar agora prepara o texto e abre o canal escolhido. Algumas plataformas exigem que você confirme o envio no próprio aplicativo. Para Instagram e TikTok, o sistema copia a legenda e abre a área de criação; anexe a foto/vídeo e confirme a postagem.</div>
    <div id="apPublicationList"></div>
   </div>
   <div class="panel"><h3>📊 Histórico e relatórios</h3><p class="muted">Acompanhe os registros de publicações e os cliques dos links rastreáveis.</p><div id="apReport" class="content-grid"></div><div class="row"><button class="soft" type="button" onclick="loadClickStats()">🔄 Atualizar relatório de cliques</button></div><div id="apInlineClickReport" class="content-grid"></div></div>
@@ -1206,6 +1207,15 @@ async function apSaveChannel(e) {
   } catch (e) { alert('Não foi possível salvar o canal: ' + e.message); }
 }
 
+function apCleanPublicDescription(value) {
+  let text = String(value || '').trim();
+  // Remove o bloco de inteligência interna que pode vir junto da descrição importada.
+  text = text.replace(/(?:Oportunidade encontrada automaticamente pelo RADAR SHOPEE|Categoria\s*:|Vendas informadas pela Shopee\s*:|Comissão\s*:|Avaliação\s*:|Pontuação interna\s*:)[\s\S]*$/i, '').trim();
+  // Proteção adicional para variações de campos internos no texto importado.
+  text = text.replace(/\b(?:Comissão|Avaliação|Vendas informadas|Pontuação interna|Categoria)\s*:[^\n.]*(?:[.]|$)/gi, '').trim();
+  return text;
+}
+
 async function apGenerateCopy() {
   const x = apOffers.find(v => String(v.id) === String($('apCopyOffer').value));
   if (!x) { $('apGeneratedText').value = ''; return; }
@@ -1226,7 +1236,8 @@ async function apGenerateCopy() {
     }
     const price = x.price ? `\n💰 Por ${money(x.price)}` : '';
     const old = x.old_price ? `\nAntes: ${money(x.old_price)}` : '';
-    $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${x.description || 'Confira essa oportunidade!'}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
+    const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
+    $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
     message('apGenerateMessage', 'Anúncio gerado com link rastreável. Os cliques nesse link aparecerão na aba Cliques.', 'ok');
   } catch (error) {
     $('apGeneratedText').value = '';
@@ -1258,6 +1269,68 @@ async function apQueuePublication(e) {
     await loadAutopost();
     alert('Publicação registrada na fila!');
   } catch (e) { alert('Erro ao registrar publicação: ' + e.message); }
+}
+
+async function apPublishNow() {
+  if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
+  const offerId = $('apPublicationOffer').value;
+  const channelId = $('apPublicationChannel').value;
+  if (!offerId || !channelId) {
+    alert('Selecione a oferta e o canal antes de publicar.');
+    return;
+  }
+  const offer = apOffers.find(x => String(x.id) === String(offerId));
+  const channel = apChannels.find(x => String(x.id) === String(channelId));
+  if (!offer || !channel) {
+    alert('Não foi possível localizar a oferta ou o canal selecionado. Atualize a central e tente novamente.');
+    return;
+  }
+  if (!offer.affiliate_url) {
+    alert('Esta oferta não possui link de afiliado.');
+    return;
+  }
+
+  // Gera/recupera o link rastreável antes de preparar o compartilhamento.
+  $('apCopyOffer').value = String(offerId);
+  await apGenerateCopy();
+  const caption = $('apGeneratedText').value.trim();
+  if (!caption || caption === 'Gerando link rastreável...') {
+    alert('Não foi possível preparar o anúncio. Confira o link de afiliado e tente novamente.');
+    return;
+  }
+  const trackedMatch = caption.match(/https?:\/\/[^\s]+/i);
+  const trackedUrl = trackedMatch ? trackedMatch[0] : apSafeUrl(offer.affiliate_url);
+  const provider = String(channel.provider || 'other').toLowerCase();
+  const encodedCaption = encodeURIComponent(caption);
+  let destination = '';
+  let instruction = '';
+
+  if (provider === 'whatsapp') {
+    destination = 'https://wa.me/?text=' + encodedCaption;
+    instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
+  } else if (provider === 'facebook') {
+    destination = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(trackedUrl) + '&quote=' + encodedCaption;
+    instruction = 'O Facebook será aberto para compartilhar o link. Confira a prévia e confirme a publicação. A plataforma pode não aceitar a legenda inteira ou a imagem personalizada pelo compartilhamento web.';
+  } else if (provider === 'instagram') {
+    instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
+    destination = 'https://www.instagram.com/';
+  } else if (provider === 'tiktok') {
+    instruction = 'A legenda foi copiada. O TikTok exige que você escolha o vídeo/foto e confirme os detalhes no fluxo de publicação.';
+    destination = 'https://www.tiktok.com/upload';
+  } else if (provider === 'telegram') {
+    destination = 'https://t.me/share/url?url=' + encodeURIComponent(trackedUrl) + '&text=' + encodeURIComponent(caption.replace(trackedUrl, '').trim());
+    instruction = 'O Telegram será aberto para escolher o chat ou canal e confirmar o envio.';
+  } else {
+    instruction = 'O anúncio foi copiado. Abra o canal escolhido, anexe a imagem do produto e cole o texto para publicar.';
+    destination = '';
+  }
+
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(caption);
+  } catch (e) { console.warn('Não foi possível copiar automaticamente:', e); }
+
+  if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
+  alert(instruction + '\n\nO GE AUTOPOST preparou o texto e o link rastreável. A postagem só será concluída depois da confirmação na plataforma.');
 }
 
 async function apDelete(table, id) {
@@ -2471,4 +2544,4 @@ initializeRadar();
 
 </script>
 </body>
-                                                                         </html>
+ </html>
