@@ -197,9 +197,6 @@ main{padding:0 11px}
  .category-overview .category-card span,.category-ranking .category-card span{font-size:9px}
  .radar-extra-items{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-#autopostWorkspace .ap-subtabs{margin:12px 0 18px;position:sticky;top:0;z-index:5;background:var(--panel,#fff);padding:8px;border-radius:14px}
-#autopostWorkspace .ap-subtabs button{flex:1;min-width:130px}
-#autopostWorkspace .ap-view.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -268,6 +265,7 @@ main{padding:0 11px}
 <button type="button" data-tab="salles" id="sallesTab" onclick="showTab('salles')">🧠 Salles IA <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="planos" onclick="showTab('planos')">💳 Assinaturas</button>
 <button type="button" data-tab="autopost" id="autopostTab" onclick="showTab('autopost')">🚀 GE AUTOPOST AFILIADO <span class="pill hot">PRO</span></button>
+<button type="button" data-tab="cliques" id="clicksTab" class="hidden" onclick="showTab('cliques')">📊 Cliques</button>
 <button data-tab="admin" id="adminTab" class="hidden" onclick="showTab('admin')">⚙️ Administração</button>
 </nav>
 <section id="radar" class="section active">
@@ -408,39 +406,37 @@ main{padding:0 11px}
  <div id="autopostAccess" class="notice">Verificando seu acesso PRO...</div>
 </div>
 <div id="autopostWorkspace" class="hidden">
- <nav class="tabs ap-subtabs" aria-label="Etapas do GE AUTOPOST">
-  <button type="button" class="active" data-apview="apOffersView" onclick="showAutopostView('apOffersView')">📦 Ofertas</button>
-  <button type="button" data-apview="apCreateView" onclick="showAutopostView('apCreateView')">✍️ Criar anúncio</button>
-  <button type="button" data-apview="apPublishView" onclick="showAutopostView('apPublishView')">🚀 Publicar agora</button>
-  <button type="button" data-apview="apScheduleView" onclick="showAutopostView('apScheduleView')">🗓️ Agendar / Relatórios</button>
- </nav>
  <div class="stats">
   <div class="stat"><strong id="apOfferCount">0</strong><small>Minhas ofertas</small></div>
   <div class="stat"><strong id="apChannelCount">0</strong><small>Meus canais</small></div>
   <div class="stat"><strong id="apQueueCount">0</strong><small>Publicações na fila</small></div>
   <div class="stat"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></div>
  </div>
- <div id="apOffersView" class="ap-view">
  <div class="panel">
-  <h3>📦 Ofertas recebidas do RADAR</h3>
-  <p class="muted">Aqui aparecem as ofertas que o RADAR já salvou. Não é necessário cadastrar novamente.</p>
-  <div class="row"><button class="soft" type="button" onclick="loadAutopost()">🔄 Atualizar ofertas</button><span class="pill" id="apRadarOfferCount">0 ofertas</span></div>
-  <div id="apRadarOfferList" class="content-grid"><div class="empty">Carregando ofertas salvas do RADAR...</div></div>
+  <h3>1. Preparar oferta</h3>
+  <form id="apOfferForm" onsubmit="apSaveOffer(event)">
+   <div class="formgrid">
+    <label>Nome do produto<input id="apTitle" required maxlength="180" placeholder="Nome da oferta"></label>
+    <label>Preço (R$)<input id="apPrice" type="number" min="0" step="0.01"></label>
+    <label>Preço anterior (R$)<input id="apOldPrice" type="number" min="0" step="0.01"></label>
+    <label>Link original<input id="apOriginalUrl" type="url" placeholder="https://..."></label>
+    <label class="wide">Seu link de afiliado<input id="apAffiliateUrl" type="url" placeholder="Cole seu link de afiliado autorizado"></label>
+    <label class="wide">Descrição<textarea id="apDescription" rows="3" placeholder="Destaques, benefícios e condições"></textarea></label>
+    <label class="wide">Imagem (URL)<input id="apImageUrl" type="url" placeholder="https://..."></label>
+   </div>
+   <div class="row"><button class="primary" type="submit">Salvar minha oferta</button><button class="soft" type="reset">Limpar</button></div>
+  </form>
   <div id="apOfferMessage" class="statusline"></div>
  </div>
- </div>
- <div id="apCreateView" class="ap-view hidden">
  <div class="panel">
-  <h3>✍️ Gerar anúncio</h3>
+  <h3>2. Gerar texto promocional</h3>
   <p class="muted">Selecione uma oferta salva para montar uma mensagem que você pode revisar e copiar.</p>
-  <select id="apCopyOffer"><option value="">Selecione uma oferta</option></select>
+  <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
   <textarea id="apGeneratedText" rows="6" placeholder="O texto promocional aparecerá aqui"></textarea>
-  <div class="row"><button class="primary" type="button" onclick="apGenerateCopy()">🔥 GERAR ANÚNCIO</button><button class="soft" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
+  <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar texto</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
  </div>
- </div>
- <div id="apPublishView" class="ap-view hidden">
  <div class="panel">
-  <h3>🚀 Canais de publicação</h3>
+  <h3>3. Meus canais</h3>
   <p class="muted">Cadastre uma referência para organizar seus canais. A conexão OAuth e a publicação por API serão ativadas por integração oficial, não por senha colada aqui.</p>
   <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
    <label>Plataforma<select id="apProvider"><option value="telegram">Telegram</option><option value="facebook">Facebook Página</option><option value="whatsapp">WhatsApp Business</option><option value="other">Outro / compartilhamento manual</option></select></label>
@@ -457,7 +453,7 @@ main{padding:0 11px}
   <div id="apChannelList" class="content-grid"></div>
  </div>
  <div class="panel">
-  <h3>🚀 Preparar publicação</h3>
+  <h3>4. Organizar publicação</h3>
   <p class="muted">Nesta etapa inicial, o sistema registra a publicação como rascunho/fila para execução assistida. Não afirma que publicou automaticamente em uma rede.</p>
   <form id="apPublicationForm" onsubmit="apQueuePublication(event)"><div class="formgrid">
    <label>Oferta<select id="apPublicationOffer" required><option value="">Selecione uma oferta</option></select></label>
@@ -465,23 +461,9 @@ main{padding:0 11px}
    <label>Agendar para (opcional)<input id="apScheduleAt" type="datetime-local"></label>
    <label>Status<select id="apPublicationStatus"><option value="draft">Rascunho</option><option value="queued">Na fila</option></select></label>
   </div><div class="row"><button class="primary" type="submit">Salvar publicação</button></div></form>
-  <div class="row"><button class="primary" type="button" onclick="apPublishNow()">🚀 PUBLICAR AUTOMATICAMENTE AGORA</button></div>
- </div>
- </div>
- <div id="apScheduleView" class="ap-view hidden">
- <div class="panel">
-  <h3>🗓️ Agendamentos e histórico</h3>
   <div id="apPublicationList"></div>
  </div>
- <div class="panel"><h3>📊 Histórico e relatórios</h3><p class="muted">O histórico mostra registros desta central. Cliques, vendas e comissões só serão exibidos quando houver rastreamento e retorno confiável da plataforma afiliada.</p><div id="apReport" class="content-grid"></div></div>
- <div class="panel">
-  <div class="demand-heading"><h3>📊 Cliques nos meus links</h3><span class="pill hot">RASTREAMENTO</span></div>
-  <p class="muted">Os cliques aparecem depois que alguém acessa um link rastreável gerado pelo AUTOPOST.</p>
-  <div class="stats"><div class="stat"><strong id="clickTotal">0</strong><small>Total de cliques</small></div><div class="stat"><strong id="clickOffers">0</strong><small>Ofertas com cliques</small></div></div>
-  <div class="row"><button class="primary" type="button" onclick="loadClickStats()">🔄 Atualizar cliques</button></div>
-  <div id="clickStatsMessage" class="statusline"></div><div id="clickOfferList" class="content-grid"><div class="empty">Ainda não há consulta realizada.</div></div>
- </div>
- </div>
+ <div class="panel"><h3>5. Histórico e relatórios</h3><p class="muted">O histórico mostra registros desta central. Cliques, vendas e comissões só serão exibidos quando houver rastreamento e retorno confiável da plataforma afiliada.</p><div id="apReport" class="content-grid"></div></div>
 </div>
 </section>
 <section id="planos" class="section">
@@ -498,7 +480,16 @@ main{padding:0 11px}
 <div class="plan featured"><span class="pill hot">MÓDULO EXTRA</span><h3>GE AUTOPOST AFILIADO PRO</h3><div class="price">R$ 1.000 / ano</div><p>Central de ofertas, canais próprios, geração de anúncios, fila de publicações e relatórios. Requer ativação PRO.</p><button class="primary" onclick="requestPlan('pro_autopost_anual')">Solicitar GE AUTOPOST PRO</button></div>
 </div>
 </section>
-
+<section id="cliques" class="section">
+ <div class="panel">
+  <div class="demand-heading"><h2>📊 Cliques nos meus links</h2><span class="pill hot">GE AUTOPOST PRO</span></div>
+  <p class="muted">Veja quantas pessoas acessaram os links rastreáveis gerados pelo GE AUTOPOST.</p>
+  <div class="stats"><div class="stat"><strong id="clickTotal">0</strong><small>Total de cliques</small></div><div class="stat"><strong id="clickOffers">0</strong><small>Ofertas com cliques</small></div></div>
+  <div class="row"><button class="primary" type="button" onclick="loadClickStats()">🔄 Atualizar relatório</button></div>
+  <div id="clickStatsMessage" class="statusline"></div>
+  <div id="clickOfferList" class="content-grid"><div class="empty">Clique em “Atualizar relatório” para consultar os dados.</div></div>
+ </div>
+</section>
 <section id="admin" class="section">
 <div class="panel">
 <h2>Cadastro de produto — administrador</h2>
@@ -538,7 +529,7 @@ main{padding:0 11px}
 <div class="panel"><h2>Gerenciar vídeos UGC e POV</h2><p class="muted">Envie vídeos para a biblioteca paga. Esta biblioteca é separada do vídeo antigo das 10 dicas.</p><form id="tutorialForm" onsubmit="saveTutorial(event)"><input type="hidden" id="tutorialEditId"><div class="formgrid"><label>Título<input id="tutorialTitle" required></label><label>Ordem<input id="tutorialOrder" type="number" min="0" value="0"></label><label class="wide">Descrição<textarea id="tutorialDescription" rows="3"></textarea></label><label class="wide">Arquivo de vídeo<input id="tutorialFile" type="file" accept="video/*"></label></div><div class="row"><button class="primary" type="submit">Salvar vídeo</button><button class="soft" type="button" onclick="clearTutorialForm()">Limpar</button></div></form><div id="adminTutorials"></div></div>
 <div class="panel">
 <h2>Solicitações de plano</h2>
-<p class="muted">Pagamentos aprovados são registrados em radar_assinaturas. A lista administrativa exibe os cadastros da tabela assinantes. O prazo de 3 dias abaixo é uma referência calculada a partir do cadastro; a validade efetiva do teste continua sendo verificada pelas regras do servidor.</p>
+<p class="muted">Pagamentos aprovados são registrados em radar_assinaturas. A lista administrativa abaixo continua exibindo os cadastros legados da tabela assinantes.</p>
 <div id="adminRequests"></div>
 </div>
 </section>
@@ -615,6 +606,10 @@ function showTab(name){
   alert('O GE AUTOPOST AFILIADO é exclusivo para assinantes PRO ativos.');
   return;
  }
+ if(name==='cliques'&&!isAdmin&&!hasAutopostPro){
+  alert('O relatório de cliques é exclusivo para assinantes PRO ativos.');
+  return;
+ }
  const section=document.getElementById(name);
  if(!section){
   console.error('Aba não encontrada:',name);
@@ -634,6 +629,10 @@ function showTab(name){
  }
  if(name==='autopost'&&(isAdmin||hasAutopostPro)){
   loadAutopost().catch(error=>console.error('Erro ao abrir GE AUTOPOST:',error));
+  setTimeout(()=>section.scrollIntoView({behavior:'smooth',block:'start'}),50);
+ }
+ if(name==='cliques'&&(isAdmin||hasAutopostPro)){
+  loadClickStats().catch(error=>console.error('Erro ao carregar cliques:',error));
   setTimeout(()=>section.scrollIntoView({behavior:'smooth',block:'start'}),50);
  }
 }
@@ -838,12 +837,9 @@ async function apApi(action, data = {}, id = null) {
   if (error) {
     let detail = result?.error || error.message;
     try {
-      if (error.context && typeof error.context.clone === 'function') {
-        const body = await error.context.clone().json();
-        detail = [body.error || body.message, body.details].filter(Boolean).join(' — ') || detail;
-      } else if (error.context && typeof error.context.json === 'function') {
+      if (error.context && typeof error.context.json === 'function') {
         const body = await error.context.json();
-        detail = [body.error || body.message, body.details].filter(Boolean).join(' — ') || detail;
+        detail = body.error || body.message || detail;
       }
     } catch (_) {}
     throw new Error(detail || 'Falha na comunicação com o servidor.');
@@ -889,8 +885,8 @@ async function loadClickStats() {
   message('clickStatsMessage', 'Consultando os cliques dos seus links...');
   try {
     if (!apOffers.length) await loadAutopost();
-    const response = await apApi('clicks.list');
-    const rows = Array.isArray(response) ? response : Array.isArray(response?.events) ? response.events : [];
+    const events = await apApi('clicks.list');
+    const rows = Array.isArray(events) ? events : [];
     const groups = new Map();
     rows.forEach(event => {
       const key = String(event.offer_id || 'sem-oferta');
@@ -921,38 +917,8 @@ function apSafeUrl(value) {
   } catch (_) { return ''; }
 }
 
-function apChooseOffer(offerId) {
-  const id = String(offerId);
-  const offer = apOffers.find(item => String(item.id) === id);
-  if (!offer) { alert('Esta oferta não está mais disponível. Atualize a lista.'); return; }
-  $('apCopyOffer').value = id;
-  $('apPublicationOffer').value = id;
-  $('apGeneratedText').value = '';
-  showAutopostView('apCreateView');
-  message('apOfferMessage', 'Oferta selecionada. Agora clique em GERAR ANÚNCIO.', 'ok');
-}
-
-function apRenderRadarOffers() {
-  const host = $('apRadarOfferList');
-  if (!host) return;
-  $('apRadarOfferCount').textContent = `${apOffers.length} ofertas`;
-  if (!apOffers.length) {
-    host.innerHTML = '<div class="empty">Nenhuma oferta recebida. Salve ou envie ofertas pelo RADAR e atualize esta lista.</div>';
-    return;
-  }
-  host.innerHTML = apOffers.map(item => {
-    const price = item.price ? `<p><b>Preço:</b> ${esc(money(item.price))}</p>` : '';
-    const commission = item.commission != null ? `<p><b>Comissão:</b> ${esc(String(item.commission))}</p>` : '';
-    const rate = item.commission_rate != null ? `<p><b>Comissão:</b> ${esc(String(item.commission_rate))}%</p>` : '';
-    const trend = item.trend ? `<span class="pill good">${esc(String(item.trend))}</span>` : '';
-    const image = apSafeUrl(item.image_url);
-    return `<div class="content-card">${image ? `<img src="${esc(image)}" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:contain;border-radius:12px">` : ''}<b>${esc(item.title || 'Oferta sem título')}</b>${price}${commission}${rate}${trend}<div class="row"><button class="primary" type="button" onclick="apChooseOffer('${esc(item.id)}')">Selecionar oferta</button></div></div>`;
-  }).join('');
-}
-
 async function loadAutopost() {
   if (!currentUser) return;
-  if (document.getElementById('apOffersView')) showAutopostView('apOffersView');
   await checkAutopostAccess();
   if (!isAdmin && !hasAutopostPro) return;
   try {
@@ -960,7 +926,6 @@ async function loadAutopost() {
       apApi('offers.list'), apApi('channels.list'), apApi('publications.list')
     ]);
     apOffers = offers || [];
-    apRenderRadarOffers();
     apChannels = channels || [];
     apPublications = publications || [];
 
@@ -1000,29 +965,25 @@ async function loadAutopost() {
   }
 }
 
-function showAutopostView(viewId) {
-  document.querySelectorAll('#autopostWorkspace .ap-view').forEach(view => view.classList.toggle('hidden', view.id !== viewId));
-  document.querySelectorAll('#autopostWorkspace .ap-subtabs button').forEach(button => button.classList.toggle('active', button.dataset.apview === viewId));
-  if (viewId === 'apScheduleView') loadClickStats().catch(error => console.error('Cliques:', error));
+async function apSaveOffer(e) {
+  e.preventDefault();
+  if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
+  const payload = {
+    title: $('apTitle').value.trim(),
+    description: $('apDescription').value.trim(),
+    price: numericValue($('apPrice').value) || null,
+    old_price: numericValue($('apOldPrice').value) || null,
+    original_url: apSafeUrl($('apOriginalUrl').value) || null,
+    affiliate_url: apSafeUrl($('apAffiliateUrl').value) || null,
+    image_url: apSafeUrl($('apImageUrl').value) || null
+  };
+  try {
+    await apApi('offers.create', payload);
+    $('apOfferForm').reset();
+    message('apOfferMessage', 'Oferta salva na sua área.', 'ok');
+    await loadAutopost();
+  } catch (e) { message('apOfferMessage', 'Erro ao salvar: ' + e.message, 'error'); }
 }
-
-async function apPublishNow() {
-  const offerId = $('apCopyOffer').value;
-  const channelId = $('apPublicationChannel').value;
-  if (!offerId) { alert('Escolha uma oferta e gere o anúncio primeiro.'); showAutopostView('apCreateView'); return; }
-  if (!channelId) { alert('Selecione um canal conectado/cadastrado para continuar.'); return; }
-  $('apPublicationOffer').value = offerId;
-  $('apPublicationStatus').value = 'queued';
-  $('apScheduleAt').value = '';
-  const form = $('apPublicationForm');
-  if (form) {
-    const event = new Event('submit', { bubbles: true, cancelable: true });
-    form.dispatchEvent(event);
-  }
-  alert('Solicitação registrada na fila. A publicação efetiva depende da integração de envio ativa para o canal escolhido.');
-  showAutopostView('apScheduleView');
-}
-
 
 // Integração pontual: envia o produto da busca Shopee para as ofertas do GE AUTOPOST.
 async function apSendRadarProduct(productId) {
@@ -1847,27 +1808,15 @@ async function loadAdminRequests(){
   return;
  }
 
- el.innerHTML=(data||[]).map(a=>{
-  const created=a.criado_em?new Date(a.criado_em):null;
-  const createdValid=created&&!Number.isNaN(created.getTime());
-  const trialEnd=createdValid?new Date(created.getTime()+3*24*60*60*1000):null;
-  const daysLeft=trialEnd?Math.max(0,Math.ceil((trialEnd.getTime()-Date.now())/86400000)):null;
-  const isTrial=String(a.plano||'').toLowerCase().includes('gratuito')||String(a.plano||'').toLowerCase().includes('teste');
-  const trialLabel=!isTrial?'Não é teste gratuito':!trialEnd?'Data de cadastro indisponível':daysLeft>0?`${daysLeft} dia(s) até o prazo de referência`:'Prazo de referência encerrado';
-  const userId=String(a.user_id||'').replace(/'/g,"\'");
-  return `
+ el.innerHTML=(data||[]).map(a=>`
   <div class="content-card">
    <b>${esc(a.email||a.user_id)}</b>
-   <p>Plano: ${esc(a.plano||'não informado')} • Status: ${esc(a.status||'não informado')}</p>
-   <p><b>Cadastro:</b> ${createdValid?created.toLocaleString('pt-BR'):'Não informado'}</p>
-   <p><b>Teste de 3 dias:</b> ${esc(trialLabel)}</p>
-   ${trialEnd&&isTrial?`<p><b>Data de referência:</b> ${trialEnd.toLocaleString('pt-BR')}</p>`:''}
+   <p>Plano: ${esc(a.plano)} • Status: ${esc(a.status)}</p>
    <div class="row">
-    <button class="soft" type="button" onclick="setMember('${userId}','ativo')">Ativar</button>
-    <button class="danger" type="button" onclick="setMember('${userId}','pendente')">Pendente</button>
+    <button class="soft" type="button" onclick="setMember('${String(a.user_id).replace(/'/g,"\\'")}','ativo')">Ativar</button>
+    <button class="danger" type="button" onclick="setMember('${String(a.user_id).replace(/'/g,"\\'")}','pendente')">Pendente</button>
    </div>
-  </div>`;
- }).join('')||'<div class="empty">Nenhum assinante cadastrado.</div>';
+  </div>`).join('')||'<div class="empty">Nenhum assinante cadastrado.</div>';
 }
 
 async function setMember(id,status){
@@ -2441,4 +2390,4 @@ initializeRadar();
 
 </script>
 </body>
-                         </html>
+ </html>
