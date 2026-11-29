@@ -434,6 +434,7 @@ main{padding:0 11px}
   <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
   <textarea id="apGeneratedText" rows="6" placeholder="O texto promocional aparecerá aqui"></textarea>
   <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar texto</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
+  <div id="apGenerateMessage" class="statusline" role="status" aria-live="polite"></div>
  </div>
  <div class="panel">
   <h3>3. Meus canais</h3>
@@ -1146,10 +1147,10 @@ async function apGenerateCopy() {
     const price = x.price ? `\n💰 Por ${money(x.price)}` : '';
     const old = x.old_price ? `\nAntes: ${money(x.old_price)}` : '';
     $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${x.description || 'Confira essa oportunidade!'}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
-    message('apOfferMessage', 'Anúncio gerado com link rastreável. Os cliques nesse link aparecerão na aba Cliques.', 'ok');
+    message('apGenerateMessage', 'Anúncio gerado com link rastreável. Os cliques nesse link aparecerão na aba Cliques.', 'ok');
   } catch (error) {
     $('apGeneratedText').value = '';
-    message('apOfferMessage', 'Não foi possível gerar o link rastreável: ' + error.message, 'error');
+    message('apGenerateMessage', 'Não foi possível gerar o link rastreável: ' + error.message, 'error');
   }
 }
 
