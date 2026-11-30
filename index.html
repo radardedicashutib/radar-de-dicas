@@ -274,7 +274,7 @@ main{padding:0 11px}
 <button type="button" data-tab="salvos" onclick="showTab('salvos')">⭐ Meus links</button>
 <button type="button" data-tab="video" onclick="showTab('video')">🎥 Minhas dicas</button>
 <button type="button" data-tab="viral" id="viralTab" onclick="showTab('viral')">🎬 Criar vídeo UGC-POV VIRAIS <span class="pill hot">PRO</span></button>
-<button type="button" data-tab="salles" id="sallesTab" onclick="showTab('salles')">🧠 Salles IA <span class="pill hot">PRO</span></button>
+<button type="button" data-tab="salles" id="sallesTab" onclick="showTab('salles')">🧠 Sales IA <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="planos" onclick="showTab('planos')">💳 Assinaturas</button>
 <button type="button" data-tab="autopost" id="autopostTab" onclick="showTab('autopost')">🚀 GE AUTOPOST AFILIADO <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="cliques" id="clicksTab" class="hidden" onclick="showTab('cliques')">📊 Cliques</button>
@@ -378,38 +378,23 @@ main{padding:0 11px}
 </section>
 <section id="salles" class="section">
 <div class="panel">
-<div class="demand-heading"><h2>🧠 SALLES — Inteligência para Shopee</h2><span class="pill hot">EXCLUSIVO PRO</span></div>
-<p class="muted">Central de análise para vendedores e afiliados. Cadastre os dados que você consulta na Shopee e transforme-os em indicadores e decisões.</p>
-<div class="stats">
-<div class="stat"><strong id="sallesProductCount">0</strong><small>Produtos analisados</small></div>
-<div class="stat"><strong id="sallesAvgCommission">R$ 0</strong><small>Comissão média</small></div>
-<div class="stat"><strong id="sallesLowCompetition">0</strong><small>Baixa concorrência</small></div>
-<div class="stat"><strong id="sallesAdRoas">—</strong><small>ROAS médio informado</small></div>
+ <div class="demand-heading"><h2>🧠 SALES IA — Assistente de ofertas</h2><span class="pill hot">PRO</span></div>
+ <p class="muted">Produtos analisados pelo Radar, com recomendação simples e ações rápidas.</p>
+ <div class="stats">
+  <div class="stat"><strong id="salesIaAnalyzed">0</strong><small>Produtos analisados</small></div>
+  <div class="stat"><strong id="salesIaPost">0</strong><small>Prontos para postar</small></div>
+  <div class="stat"><strong id="salesIaVideo">0</strong><small>Com vídeo selecionado</small></div>
+  <div class="stat"><strong id="salesIaReview">0</strong><small>Precisam de atenção</small></div>
+ </div>
 </div>
+<div class="panel">
+ <div class="demand-heading"><h3>📦 Produtos analisados</h3><button class="soft" type="button" onclick="renderSalles()">🔄 Atualizar</button></div>
+ <p class="muted">Edite a legenda, selecione um vídeo ou envie a oferta para o GE AUTOPOST.</p>
+ <input id="salesIaSearch" type="search" placeholder="Buscar produto..." oninput="renderSalles()">
+ <div id="sallesProductList" class="products" style="margin-top:12px"><div class="empty">Carregando produtos do Radar...</div></div>
+ <div id="salesIaMessage" class="statusline" role="status" aria-live="polite"></div>
 </div>
-<div class="panel"><h3>🧠 Consultor de oportunidades — análise Salles</h3><p class="muted">A Sales IA organiza os dados que você informa e gera uma leitura de oportunidade, riscos e próximos passos. Nesta versão, a análise é calculada a partir dos dados cadastrados; não consulta automaticamente a Shopee.</p><div id="sallesInsights" class="content-grid"><div class="empty">Cadastre produtos para receber uma análise.</div></div></div>
-<div class="panel"><h3>🕵️ Espião de produtos</h3><p class="muted">Compare produtos e registre preço, vendas, comissão e concorrência observados na Shopee.</p>
-<form id="sallesProductForm" onsubmit="saveSallesProduct(event)"><div class="formgrid">
-<label>Nome do produto<input id="spName" required placeholder="Ex.: Mini aspirador portátil"></label>
-<label>Link do produto<input id="spUrl" type="url" placeholder="https://shopee.com.br/..."></label>
-<label>Preço atual (R$)<input id="spPrice" type="number" min="0" step="0.01" required></label>
-<label>Vendas observadas<input id="spSales" type="number" min="0" value="0"></label>
-<label>Comissão por venda (R$)<input id="spCommission" type="number" min="0" step="0.01" value="0"></label>
-<label>Concorrentes/afiliados estimados<input id="spCompetition" type="number" min="0" value="0"></label>
-</div><div class="row"><button class="primary" type="submit">Adicionar à análise</button><button class="soft" type="button" onclick="resetSallesProductForm()">Limpar</button></div></form>
-<div id="sallesProductList" class="content-grid"></div>
-</div>
-<div class="panel"><h3>📡 Radar 360 — Concorrência e mercado</h3><p class="muted">Visão comparativa dos produtos registrados. Os indicadores usam os dados inseridos por você; não representam coleta automática da Shopee.</p><div id="sallesRadar360" class="content-grid"></div></div>
-<div class="panel"><h3>🔑 Palavras-chave</h3><p class="muted">Registre termos pesquisados, volume observado e concorrência para organizar suas oportunidades.</p>
-<form id="sallesKeywordForm" onsubmit="saveSallesKeyword(event)"><div class="formgrid"><label>Palavra-chave<input id="skTerm" required placeholder="Ex.: organizador de cozinha"></label><label>Volume/indicador observado<input id="skVolume" type="number" min="0" value="0"></label><label>Concorrência<select id="skCompetition"><option>Baixa</option><option selected>Média</option><option>Alta</option></select></label></div><button class="primary" type="submit">Salvar palavra-chave</button></form><div id="sallesKeywordList" class="content-grid"></div>
-</div>
-<div class="panel"><h3>📣 Shopee Ads — Análise de campanhas</h3><p class="muted">Informe os números da campanha para calcular ACOS, ROAS e resultado estimado.</p>
-<form id="sallesAdsForm" onsubmit="saveSallesAds(event)"><div class="formgrid"><label>Nome da campanha<input id="saName" required placeholder="Campanha produto X"></label><label>Investimento (R$)<input id="saSpend" type="number" min="0" step="0.01" required></label><label>Receita atribuída (R$)<input id="saRevenue" type="number" min="0" step="0.01" required></label><label>Cliques<input id="saClicks" type="number" min="0" value="0"></label><label>Pedidos<input id="saOrders" type="number" min="0" value="0"></label></div><button class="primary" type="submit">Calcular e salvar campanha</button></form><div id="sallesAdsList" class="content-grid"></div>
-</div>
-<div class="panel"><h3>🛒 Funil de produtos</h3><p class="muted">Acompanhe cada oportunidade da pesquisa até a venda.</p><div class="formgrid"><label>Produto<select id="sfProduct"></select></label><label>Etapa<select id="sfStage"><option>Encontrado</option><option>Em análise</option><option>Pronto para divulgar</option><option>Publicado</option><option>Gerou cliques</option><option>Gerou vendas</option></select></label></div><button class="primary" type="button" onclick="saveSallesFunnel()">Atualizar etapa</button><div id="sallesFunnelList" class="content-grid"></div>
-</div>
-<div class="panel"><h3>📊 Relatórios</h3><p class="muted">Resumo consolidado das informações cadastradas neste navegador.</p><div id="sallesReport"></div><div class="row"><button class="soft" type="button" onclick="exportSallesReport()">⬇️ Exportar relatório CSV</button><button class="danger" type="button" onclick="clearSallesData()">Apagar dados locais do Salles</button></div></div>
-<div class="notice">Atenção: esta primeira versão do Salles organiza e analisa dados informados manualmente. A imagem de referência não comprova acesso à API privada da Shopee. Busca automática, métricas oficiais da loja e gestão real de campanhas dependem de autorização, API/integração e configuração segura no servidor.</div>
+<div class="panel" id="salesIaAutoReply"><div class="demand-heading"><h3>🤖 Robô de respostas automáticas</h3><span class="pill">FACEBOOK</span></div><p class="muted">Responde comentários novos nas publicações da sua Página com uma mensagem e seu link de afiliado.</p><label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label><label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label><label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label><div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div><p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p></div>
 </section>
 <section id="autopost" class="section">
 <div class="panel">
@@ -1329,7 +1314,7 @@ async function apConnectFacebook() {
         if (button) { button.disabled = false; button.textContent = '🔵 Conectar Facebook'; }
       }
       })();
-    }, { scope: 'pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish', return_scopes: true, auth_type: 'rerequest' });
+    }, { scope: 'pages_show_list,pages_read_engagement,pages_manage_metadata,instagram_basic,instagram_content_publish', return_scopes: true, auth_type: 'rerequest' });
   } catch (err) {
     message('apFacebookMessage', err.message || 'Não foi possível iniciar o Facebook.', 'error');
     if (button) { button.disabled = false; button.textContent = '🔵 Conectar Facebook'; }
@@ -2412,151 +2397,69 @@ async function copyRadarLink(){
  }
 }
 
-/* SALLES IA — DADOS LOCAIS */
-let sallesProducts=[];
-let sallesKeywords=[];
-let sallesAds=[];
-let sallesFunnel=[];
-
-function loadSallesLocal(){
- try{
-  sallesProducts=JSON.parse(localStorage.getItem('sallesProducts')||'[]');
-  sallesKeywords=JSON.parse(localStorage.getItem('sallesKeywords')||'[]');
-  sallesAds=JSON.parse(localStorage.getItem('sallesAds')||'[]');
-  sallesFunnel=JSON.parse(localStorage.getItem('sallesFunnel')||'[]');
- }catch(e){}
-}
-
-function saveSallesLocal(){
- localStorage.setItem('sallesProducts',JSON.stringify(sallesProducts));
- localStorage.setItem('sallesKeywords',JSON.stringify(sallesKeywords));
- localStorage.setItem('sallesAds',JSON.stringify(sallesAds));
- localStorage.setItem('sallesFunnel',JSON.stringify(sallesFunnel));
-}
-
+/* SALES IA — FLUXO SIMPLES COM PRODUTOS DO RADAR */
+let salesIaEdits={},salesIaVideos={};
+function loadSallesLocal(){try{salesIaEdits=JSON.parse(localStorage.getItem('salesIaEdits')||'{}');salesIaVideos=JSON.parse(localStorage.getItem('salesIaVideos')||'{}');}catch(e){salesIaEdits={};salesIaVideos={};}}
+function saveSallesLocal(){localStorage.setItem('salesIaEdits',JSON.stringify(salesIaEdits));localStorage.setItem('salesIaVideos',JSON.stringify(salesIaVideos));}
 function renderSalles(){
+ if(currentUser&&$('salesBotEnabled')&&!$('salesBotEnabled').dataset.loaded){$('salesBotEnabled').dataset.loaded='1';salesBotLoad();}
  if(!isAdmin&&!hasPaidMembership)return;
  loadSallesLocal();
-
- $('sallesProductCount').textContent=sallesProducts.length;
- const avg=sallesProducts.length?sallesProducts.reduce((s,p)=>s+p.commission,0)/sallesProducts.length:0;
- $('sallesAvgCommission').textContent=money(avg);
- $('sallesLowCompetition').textContent=sallesProducts.filter(p=>p.competition<=20).length;
-
- const roas=sallesAds.length?sallesAds.reduce((s,a)=>s+a.roas,0)/sallesAds.length:0;
- $('sallesAdRoas').textContent=sallesAds.length?roas.toFixed(2)+'x':'—';
-
- $('sallesProductList').innerHTML=sallesProducts.map(p=>`
-  <div class="content-card"><h3>${esc(p.name)}</h3>
-  <p>Preço: ${money(p.price)} • Vendas: ${p.sales}</p>
-  <p>Comissão: ${money(p.commission)} • Concorrentes: ${p.competition}</p>
-  ${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener">Abrir produto</a>`:''}</div>`).join('')||'<div class="empty">Cadastre seu primeiro produto.</div>';
-
- $('sallesRadar360').innerHTML=sallesProducts.map(p=>`
-  <div class="content-card"><b>${esc(p.name)}</b><p>Concorrência: ${p.competition}</p><p>Vendas: ${p.sales}</p></div>`).join('')||'<div class="empty">Sem dados para comparar.</div>';
-
- $('sallesKeywordList').innerHTML=sallesKeywords.map(p=>`
-  <div class="content-card"><b>${esc(p.term)}</b><p>Volume: ${p.volume} • Concorrência: ${esc(p.competition)}</p></div>`).join('');
-
- $('sallesAdsList').innerHTML=sallesAds.map(p=>`
-  <div class="content-card"><b>${esc(p.name)}</b><p>Investimento: ${money(p.spend)}</p><p>Receita: ${money(p.revenue)} • ROAS: ${p.roas.toFixed(2)}x • ACOS: ${p.acos.toFixed(2)}%</p></div>`).join('');
-
- $('sfProduct').innerHTML=sallesProducts.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
- $('sallesFunnelList').innerHTML=sallesFunnel.map(p=>`
-  <div class="content-card"><b>${esc(p.name)}</b><p>Etapa: ${esc(p.stage)}</p></div>`).join('');
-
- $('sallesReport').innerHTML=`<p>Produtos analisados: ${sallesProducts.length}</p><p>Palavras-chave: ${sallesKeywords.length}</p><p>Campanhas: ${sallesAds.length}</p>`;
- const ranked=[...sallesProducts].map(p=>{
-  const price=numericValue(p.price),commission=numericValue(p.commission),sales=numericValue(p.sales),competition=numericValue(p.competition);
-  const rate=price>0?commission/price*100:0;
-  const score=Math.max(0,Math.min(100,Math.round(Math.min(rate,30)*1.5+Math.min(sales,5000)/5000*35+(competition<=20?25:competition<=100?12:0))));
-  let verdict=score>=70?'Oportunidade forte':score>=45?'Vale testar':'Precisa de mais validação';
-  let advice=competition<=20?'Concorrência informada baixa: teste um vídeo demonstrativo e acompanhe cliques e pedidos.':competition<=100?'Concorrência moderada/alta: diferencie o conteúdo com demonstração real, benefício claro e comparação.':'Informe a concorrência observada para melhorar a análise.';
-  if(!sales)advice+=' Ainda não há vendas informadas; valide a procura antes de investir em anúncios.';
-  return {...p,score,verdict,advice,rate};
- }).sort((a,b)=>b.score-a.score);
- $('sallesInsights').innerHTML=ranked.length?ranked.slice(0,6).map(p=>`<div class="content-card"><span class="pill hot">${p.verdict}</span><h3>${esc(p.name)}</h3><p><b>Índice estimado: ${p.score}/100</b></p><p>Comissão: ${money(p.commission)} (${p.rate.toFixed(1)}%) • Vendas informadas: ${p.sales} • Concorrência: ${p.competition}</p><p>${esc(p.advice)}</p></div>`).join(''):'<div class="empty">Cadastre produtos no Espião de produtos para gerar análises.</div>';
+ const all=(products||[]).filter(p=>p&&p.origem==='shopee');calculateOpportunityScores(all);
+ const q=String($('salesIaSearch')?.value||'').trim().toLowerCase();
+ const list=all.filter(p=>String(p.nome||'').toLowerCase().includes(q));
+ const ready=all.filter(p=>Boolean(p.link_afiliado)&&commissionPercent(p)>0&&(Number(p.opportunityScore)||0)>=45);
+ $('salesIaAnalyzed').textContent=all.length;$('salesIaPost').textContent=ready.length;
+ $('salesIaVideo').textContent=all.filter(p=>salesIaVideos[String(p.id)]).length;$('salesIaReview').textContent=all.length-ready.length;
+ $('sallesProductList').innerHTML=list.length?list.map(p=>{
+  const id=String(p.id),edit=salesIaEdits[id]||{},video=salesIaVideos[id],title=edit.title||p.nome||'Produto';
+  const caption=edit.caption||('🔥 Oferta encontrada no Radar! '+title+'. Confira os detalhes no link.');
+  const image=p.imagem_url?'<img src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" style="width:100%;height:150px;object-fit:contain;background:#061329;border-radius:10px">':'';
+  return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button><button class="orange" type="button" onclick="salesIaPost(\''+esc(id)+'\')">🚀 Enviar para postar</button></div></article>';
+ }).join(''):'<div class="empty">Nenhum produto da Shopee carregado. Faça uma busca no Radar primeiro.</div>';
 }
-
-function saveSallesProduct(event){
- event.preventDefault();
- sallesProducts.push({
-  id:Date.now(),
-  name:$('spName').value.trim(),
-  url:$('spUrl').value.trim(),
-  price:numericValue($('spPrice').value),
-  sales:numericValue($('spSales').value),
-  commission:numericValue($('spCommission').value),
-  competition:numericValue($('spCompetition').value)
- });
- saveSallesLocal();
- $('sallesProductForm').reset();
- renderSalles();
+function salesIaEdit(id){
+ const p=(products||[]).find(x=>String(x.id)===String(id));if(!p)return;loadSallesLocal();
+ const current=salesIaEdits[id]||{},title=prompt('Editar título do anúncio:',current.title||p.nome||'');if(title===null)return;
+ salesIaEdits[id]={title:title.trim()||p.nome,caption:$('salesIaCaption_'+id)?.value||current.caption||''};saveSallesLocal();renderSalles();
 }
-
-function resetSallesProductForm(){
- $('sallesProductForm').reset();
+async function salesIaAttachVideo(id,input){
+ const file=input?.files?.[0];if(!file)return;
+ if(!['video/mp4','video/quicktime','video/webm'].includes(file.type)){message('salesIaMessage','Use vídeo MP4, MOV ou WebM.','error');input.value='';return;}
+ if(file.size>100*1024*1024){message('salesIaMessage','O vídeo deve ter até 100 MB.','error');input.value='';return;}
+ if(!currentUser||!isAdmin){message('salesIaMessage','O envio de vídeos está disponível para o administrador.','error');return;}
+ try{
+  message('salesIaMessage','Enviando vídeo para armazenamento seguro...','');
+  const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+  const path=currentUser.id+'/sales-ia/'+String(id)+'/'+Date.now()+'-'+safeName;
+  const {data,error}=await db.storage.from('radar-ugc-videos').upload(path,file,{contentType:file.type,upsert:true});
+  if(error)throw error;
+  loadSallesLocal();salesIaVideos[id]={name:file.name,size:file.size,type:file.type,path:data.path,selectedAt:new Date().toISOString()};saveSallesLocal();
+  message('salesIaMessage','Vídeo enviado e salvo com segurança.','ok');renderSalles();
+ }catch(error){console.error('Sales IA video upload:',error);message('salesIaMessage','Não foi possível enviar o vídeo: '+(error.message||'erro desconhecido'),'error');}
+ finally{input.value='';}
 }
-
-function saveSallesKeyword(event){
- event.preventDefault();
- sallesKeywords.push({
-  term:$('skTerm').value.trim(),
-  volume:numericValue($('skVolume').value),
-  competition:$('skCompetition').value
- });
- saveSallesLocal();
- $('sallesKeywordForm').reset();
- renderSalles();
+async function salesIaPost(id){
+ const p=(products||[]).find(x=>String(x.id)===String(id));if(!p){message('salesIaMessage','Produto não encontrado no Radar.','error');return;}
+ loadSallesLocal();salesIaEdits[id]={...(salesIaEdits[id]||{}),caption:$('salesIaCaption_'+id)?.value||''};saveSallesLocal();
+ if(!p.link_afiliado){message('salesIaMessage','Esta oferta ainda não possui link de afiliado.','error');return;}
+ await apSendRadarProduct(id);
 }
+function resetSallesProductForm(){} function saveSallesProduct(){} function saveSallesKeyword(){} function saveSallesAds(){} function saveSallesFunnel(){} function exportSallesReport(){} function clearSallesData(){}
 
-function saveSallesAds(event){
- event.preventDefault();
- const spend=numericValue($('saSpend').value);
- const revenue=numericValue($('saRevenue').value);
- sallesAds.push({
-  name:$('saName').value.trim(),
-  spend,revenue,
-  clicks:numericValue($('saClicks').value),
-  orders:numericValue($('saOrders').value),
-  roas:spend?revenue/spend:0,
-  acos:revenue?spend/revenue*100:0
- });
- saveSallesLocal();
- $('sallesAdsForm').reset();
- renderSalles();
+
+async function salesBotCall(action,payload={}){
+ const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Entre novamente no Radar.');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/radar-comment-auto-reply',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action,...payload})});
+ const result=await response.json().catch(()=>({}));if(!response.ok||result.success===false)throw new Error(result.error||'Falha ao comunicar com o robô.');return result;
 }
-
-function saveSallesFunnel(){
- const id=$('sfProduct').value;
- const p=sallesProducts.find(x=>String(x.id)===String(id));
- if(!p)return;
- sallesFunnel=sallesFunnel.filter(x=>String(x.id)!==String(id));
- sallesFunnel.push({id:p.id,name:p.name,stage:$('sfStage').value});
- saveSallesLocal();
- renderSalles();
+async function salesBotLoad(){
+ try{const r=await salesBotCall('get');$('salesBotEnabled').checked=!!r.settings?.enabled;$('salesBotReply').value=r.settings?.reply_text||'Olá! 😊 Confira a oferta aqui: {link}';$('salesBotLink').value=r.settings?.affiliate_url||'';message('salesBotMessage',r.page_name?'Página conectada: '+r.page_name+'. Configure e salve.':'Conecte uma Página do Facebook no GE AUTOPOST.','');}
+ catch(e){message('salesBotMessage',e.message,'error');}
 }
-
-function exportSallesReport(){
- const rows=[['Produto','Preço','Vendas','Comissão','Concorrência'],
-  ...sallesProducts.map(p=>[p.name,p.price,p.sales,p.commission,p.competition])];
- const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');
- const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
- const a=document.createElement('a');
- a.href=URL.createObjectURL(blob);
- a.download='relatorio-salles.csv';
- a.click();
- URL.revokeObjectURL(a.href);
-}
-
-function clearSallesData(){
- if(!confirm('Apagar todos os dados locais do Salles?'))return;
- sallesProducts=[];
- sallesKeywords=[];
- sallesAds=[];
- sallesFunnel=[];
- saveSallesLocal();
- renderSalles();
+async function salesBotSave(){
+ try{const reply=String($('salesBotReply').value||'').trim(),link=String($('salesBotLink').value||'').trim();if(!reply.includes('{link}'))throw new Error('Inclua {link} na mensagem para inserir o link automaticamente.');if(!/^https:\/\//i.test(link))throw new Error('Informe um link de afiliado HTTPS válido.');const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:reply,affiliate_url:link});message('salesBotMessage',r.message||'Configuração salva. Falta confirmar a assinatura do webhook no Meta.','ok');}
+ catch(e){message('salesBotMessage',e.message,'error');}
 }
 
 /* GARANTE A TELA DE ACESSO VISÍVEL ENQUANTO A CONEXÃO É INICIALIZADA */
