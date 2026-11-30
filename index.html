@@ -486,6 +486,12 @@ main{padding:0 11px}
     <div class="row"><button class="primary" type="button" id="apFacebookConnect" onclick="apConnectFacebook()">🔵 Conectar Facebook</button></div>
     <div id="apFacebookMessage" class="statusline"></div><div id="apFacebookPages" class="content-grid"></div>
    </div>
+   <div class="notice" style="margin-top:14px">
+    <b>🎵 Conectar TikTok</b><br>
+    Autorize o GE AUTOPOST a acessar sua conta TikTok. A conexão oficial será usada para preparar o envio de vídeos conforme as permissões aprovadas no TikTok Developers.
+    <div class="row"><button class="primary" type="button" id="apTikTokConnect" onclick="apConnectTikTok()">🎵 Conectar TikTok</button></div>
+    <div id="apTikTokMessage" class="statusline"></div>
+   </div>
    <div id="apChannelList" class="content-grid"></div>
   </div>
  </section>
@@ -1155,6 +1161,7 @@ async function loadAutopost() {
       if (apChannels.some(c => String(c.id) === String(previousGeneratedChannel))) generatedChannel.value = previousGeneratedChannel;
     }
 
+    await apCheckTikTokStatus();
     $('apChannelList').innerHTML = apChannels.map(x => `
       <div class="content-card"><b>${esc(x.name)}</b>
       <p>${esc(x.provider)} · ${esc(x.account_ref || 'Sem identificador')}</p>
@@ -1328,6 +1335,49 @@ async function apConnectFacebook() {
   }
 }
 
+
+async function apConnectTikTok() {
+  const button = $('apTikTokConnect');
+  if (!currentUser || (!isAdmin && !hasAutopostPro)) {
+    message('apTikTokMessage', 'Entre com uma conta que tenha acesso ao GE AUTOPOST PRO.', 'error');
+    return;
+  }
+  if (button) { button.disabled = true; button.textContent = 'Conectando...'; }
+  message('apTikTokMessage', 'Preparando autorização segura do TikTok...');
+  try {
+    const { data, error } = await db.functions.invoke('ge-autopost-tiktok-oauth', { body: { action: 'start' } });
+    if (error) {
+      let detail = error.message || 'Falha ao iniciar conexão.';
+      try { const body = await error.context?.json?.(); detail = body?.error || body?.message || detail; } catch (_) {}
+      throw new Error(detail);
+    }
+    if (!data?.success || !data.authorization_url) throw new Error(data?.error || 'O TikTok não retornou o endereço de autorização.');
+    window.location.assign(data.authorization_url);
+  } catch (err) {
+    message('apTikTokMessage', 'Não foi possível conectar: ' + (err.message || 'erro desconhecido'), 'error');
+    if (button) { button.disabled = false; button.textContent = '🎵 Conectar TikTok'; }
+  }
+}
+
+async function apCheckTikTokStatus() {
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get('tiktok');
+  if (result === 'connected') {
+    message('apTikTokMessage', '✅ Conta TikTok conectada. O canal foi adicionado à sua lista.', 'ok');
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+  } else if (result === 'error') {
+    message('apTikTokMessage', 'Não foi possível concluir a autorização TikTok (' + (params.get('reason') || 'erro') + '). Confira as configurações do aplicativo.', 'error');
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+  }
+  try {
+    const { data, error } = await db.functions.invoke('ge-autopost-tiktok-oauth', { body: { action: 'status' } });
+    if (error || !data?.success) return;
+    if (data.connected && data.account) {
+      const account = data.account;
+      message('apTikTokMessage', '✅ Conectado: @' + (account.username || account.display_name || 'TikTok') + '. Permissões: ' + (account.scopes || []).join(', '), 'ok');
+    }
+  } catch (err) { console.warn('Status TikTok:', err); }
+}
 
 async function apSaveChannel(e) {
   e.preventDefault();
