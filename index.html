@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RADAR DE DICAS PARA VOCÊ COMEÇAR A VENDER</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script async defer crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>
 <style>
 :root{--navy:#071a35;--blue:#087cf5;--orange:#ff8b24;--pink:#f52983;--bg:#061329;--ink:#f3f8ff;--muted:#b8c9df;--line:#174b7c;--green:#00d68f}
@@ -246,7 +246,7 @@ main{padding:0 11px}
 <label style="display:block;margin-top:9px">E-mail<input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
 <label style="display:block;margin-top:9px">Senha<input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
 <div class="row">
-<button type="button" class="primary" id="authLoginButton" onclick="window.signIn && window.signIn()">Entrar</button>
+<button type="button" class="primary" id="authLoginButton" onclick="signIn()">Entrar</button>
 <button class="soft" onclick="signUp()">Criar conta</button>
 </div>
 <div class="row"><button class="soft" onclick="resetPassword()">Esqueci minha senha</button></div>
@@ -565,47 +565,9 @@ const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_XZG-ucLX-b4eq7kCu-cfAA_JctKNxZY';
 const META_APP_ID='1695673911974356';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
-// O cliente é criado sob demanda para que uma falha na biblioteca/CDN não interrompa o restante do JavaScript.
-let db=null;
-let supabaseInitPromise=null;
-async function ensureSupabase(){
- if(db) return db;
- if(supabaseInitPromise) return supabaseInitPromise;
-
- supabaseInitPromise=(async()=>{
-  if(!window.supabase?.createClient){
-   const urls=[
-    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
-   ];
-   let loaded=false;
-   for(const url of urls){
-    try{
-     await new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      const timer=setTimeout(()=>reject(new Error('Tempo esgotado ao carregar a conexão.')),10000);
-      script.src=url;
-      script.async=true;
-      script.onload=()=>{clearTimeout(timer);resolve();};
-      script.onerror=()=>{clearTimeout(timer);reject(new Error('Falha ao carregar biblioteca Supabase.'));};
-      document.head.appendChild(script);
-     });
-     if(window.supabase?.createClient){loaded=true;break;}
-    }catch(err){console.warn('Falha ao carregar Supabase por',url,err);}
-   }
-   if(!loaded&&!window.supabase?.createClient){
-    throw new Error('Não foi possível carregar o Supabase. Verifique a internet e tente novamente.');
-   }
-  }
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
-  });
-  return db;
- })();
-
- try{return await supabaseInitPromise;}
- catch(error){supabaseInitPromise=null;db=null;throw error;}
-}
+// Conexão restaurada no mesmo formato da versão original que estava funcionando.
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+async function ensureSupabase(){return db;}
 window.addEventListener('error',event=>{
  console.error('Erro geral do Radar:',event.error||event.message);
  const box=document.getElementById('authMessage');
@@ -2523,4 +2485,55 @@ async function fetchShopeeProduct(){
   
   message(  
    'shopeeProductMessage',  
-   'Dados 
+   'Dados encontrados! Confira os campos preenchidos, escolha a categoria e complete a comissão caso não tenha sido retornada. Depois clique em Salvar produto.',  
+   'ok'  
+  );  
+  
+  $('productForm').scrollIntoView({  
+   behavior:'smooth',  
+   block:'start'  
+  });  
+  
+  $('pname').focus();  
+  
+ }catch(err){  
+  console.error('Erro ao importar produto:',err);  
+  
+  message(  
+   'shopeeProductMessage',  
+   'Não foi possível importar: '+(err?.message||String(err)),  
+   'error'  
+  );  
+  
+ }finally{  
+  button.disabled=false;  
+  button.textContent='🔎 BUSCAR DADOS DO PRODUTO';  
+ }  
+}  
+  
+
+/* LINKS SALVOS */
+function renderSaved(){
+  const el=$('savedList');
+  if(!el)return;
+
+  el.innerHTML=(!isAdmin&&!hasPaidMembership&&!hasTrialAccess)
+    ?'<div class="empty">Entre e ative seu acesso para visualizar os links salvos.</div>'
+    :saved.length?saved.map(s=>`
+      <div class="row" style="justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:9px 0">
+        <div>
+          <b>${esc(s.titulo)}</b>
+          <div class="muted" style="font-size:12px;word-break:break-all">${esc(s.url)}</div>
+        </div>
+        <div>
+          <button class="primary" onclick="window.open('${esc(s.url)}','_blank','noopener,noreferrer')">Abrir</button>
+          <button class="danger" onclick="removeSaved('${s.id}')">Remover</button>
+        </div>
+      </div>
+    `).join('')
+    :'<div class="empty">Você ainda não salvou links.</div>';
+}
+
+async function loadSaved(){
+  if(!currentUser)return;
+
