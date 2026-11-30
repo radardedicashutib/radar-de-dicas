@@ -1258,7 +1258,7 @@ async function apSendRadarProduct(productId) {
 let apFacebookSdkReady = false;
 function apInitFacebookSdk() {
   if (apFacebookSdkReady || !window.FB) return apFacebookSdkReady;
-  window.FB.init({ appId: META_APP_ID, cookie: true, xfbml: false, version: 'v22.0' });
+  window.FB.init({ appId: META_APP_ID, cookie: true, xfbml: false, version: 'v27.0' });
   apFacebookSdkReady = true;
   return true;
 }
