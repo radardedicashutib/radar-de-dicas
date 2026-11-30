@@ -395,6 +395,7 @@ main{padding:0 11px}
  <div id="salesIaMessage" class="statusline" role="status" aria-live="polite"></div>
 </div>
 </section>
+<div class="panel" id="salesIaAutoReply"><div class="demand-heading"><h3>🤖 Robô de respostas automáticas</h3><span class="pill">FACEBOOK</span></div><p class="muted">Responde comentários novos nas publicações da sua Página com uma mensagem e seu link de afiliado.</p><label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label><label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label><label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label><div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div><p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p></div>
 <section id="autopost" class="section">
 <div class="panel">
  <div class="demand-heading"><h2>🚀 GE AUTOPOST AFILIADO</h2><span class="pill hot">CENTRAL PRO</span></div>
@@ -2421,12 +2422,21 @@ function salesIaEdit(id){
  const current=salesIaEdits[id]||{},title=prompt('Editar título do anúncio:',current.title||p.nome||'');if(title===null)return;
  salesIaEdits[id]={title:title.trim()||p.nome,caption:$('salesIaCaption_'+id)?.value||current.caption||''};saveSallesLocal();renderSalles();
 }
-function salesIaAttachVideo(id,input){
+async function salesIaAttachVideo(id,input){
  const file=input?.files?.[0];if(!file)return;
  if(!['video/mp4','video/quicktime','video/webm'].includes(file.type)){message('salesIaMessage','Use vídeo MP4, MOV ou WebM.','error');input.value='';return;}
  if(file.size>100*1024*1024){message('salesIaMessage','O vídeo deve ter até 100 MB.','error');input.value='';return;}
- loadSallesLocal();salesIaVideos[id]={name:file.name,size:file.size,type:file.type,selectedAt:new Date().toISOString()};saveSallesLocal();
- message('salesIaMessage','Vídeo selecionado. O envio do arquivo depende do canal e da integração de publicação.','ok');renderSalles();
+ if(!currentUser||!isAdmin){message('salesIaMessage','O envio de vídeos está disponível para o administrador.','error');return;}
+ try{
+  message('salesIaMessage','Enviando vídeo para armazenamento seguro...','');
+  const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+  const path=currentUser.id+'/sales-ia/'+String(id)+'/'+Date.now()+'-'+safeName;
+  const {data,error}=await db.storage.from('radar-ugc-videos').upload(path,file,{contentType:file.type,upsert:true});
+  if(error)throw error;
+  loadSallesLocal();salesIaVideos[id]={name:file.name,size:file.size,type:file.type,path:data.path,selectedAt:new Date().toISOString()};saveSallesLocal();
+  message('salesIaMessage','Vídeo enviado e salvo com segurança.','ok');renderSalles();
+ }catch(error){console.error('Sales IA video upload:',error);message('salesIaMessage','Não foi possível enviar o vídeo: '+(error.message||'erro desconhecido'),'error');}
+ finally{input.value='';}
 }
 async function salesIaPost(id){
  const p=(products||[]).find(x=>String(x.id)===String(id));if(!p){message('salesIaMessage','Produto não encontrado no Radar.','error');return;}
@@ -2435,6 +2445,21 @@ async function salesIaPost(id){
  await apSendRadarProduct(id);
 }
 function resetSallesProductForm(){} function saveSallesProduct(){} function saveSallesKeyword(){} function saveSallesAds(){} function saveSallesFunnel(){} function exportSallesReport(){} function clearSallesData(){}
+
+
+async function salesBotCall(action,payload={}){
+ const {data:{session}}=await db.auth.getSession();if(!session?.access_token)throw new Error('Entre novamente no Radar.');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/radar-comment-auto-reply',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({action,...payload})});
+ const result=await response.json().catch(()=>({}));if(!response.ok||result.success===false)throw new Error(result.error||'Falha ao comunicar com o robô.');return result;
+}
+async function salesBotLoad(){
+ try{const r=await salesBotCall('get');$('salesBotEnabled').checked=!!r.settings?.enabled;$('salesBotReply').value=r.settings?.reply_text||'Olá! 😊 Confira a oferta aqui: {link}';$('salesBotLink').value=r.settings?.affiliate_url||'';message('salesBotMessage',r.page_name?'Página conectada: '+r.page_name+'. Configure e salve.':'Conecte uma Página do Facebook no GE AUTOPOST.','');}
+ catch(e){message('salesBotMessage',e.message,'error');}
+}
+async function salesBotSave(){
+ try{const reply=String($('salesBotReply').value||'').trim(),link=String($('salesBotLink').value||'').trim();if(!reply.includes('{link}'))throw new Error('Inclua {link} na mensagem para inserir o link automaticamente.');if(!/^https:\/\//i.test(link))throw new Error('Informe um link de afiliado HTTPS válido.');const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:reply,affiliate_url:link});message('salesBotMessage',r.message||'Configuração salva. Falta confirmar a assinatura do webhook no Meta.','ok');}
+ catch(e){message('salesBotMessage',e.message,'error');}
+}
 
 /* GARANTE A TELA DE ACESSO VISÍVEL ENQUANTO A CONEXÃO É INICIALIZADA */
 (function showLoginImmediately(){
