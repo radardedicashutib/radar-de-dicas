@@ -1562,7 +1562,7 @@ async function apScheduleGenerated() {
   }
 }
 
-async async function apPublishNow() {
+async function apPublishNow() {
   if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
   const offerId = $('apPublicationOffer').value;
   const channelId = $('apPublicationChannel').value;
