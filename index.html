@@ -1305,9 +1305,15 @@ async function apConnectFacebook() {
         if (!data?.success) throw new Error(data?.error || 'Não foi possível conectar as Páginas.');
         const pages = Array.isArray(data.pages) ? data.pages : [];
         $('apFacebookPages').innerHTML = pages.length ? pages.map(page =>
-          `<div class="content-card"><b>📘 ${esc(page.name)}</b><p class="muted">Página conectada · ID ${esc(page.id)}</p><span class="pill good">Conectada com segurança</span></div>`
+          `<div class="content-card"><b>📘 ${esc(page.name)}</b><p class="muted">Página conectada · ID ${esc(page.id)}</p>${page.instagram_username ? `<span class="pill good">Instagram @${esc(page.instagram_username)} pronto</span>` : '<span class="pill hot">Instagram ainda não identificado nesta Página</span>'}</div>`
         ).join('') : '<div class="empty">Nenhuma Página administrada foi encontrada nessa conta.</div>';
-        message('apFacebookMessage', pages.length + ' Página(s) conectada(s). Os tokens foram guardados no servidor.', 'ok');
+        if (data.missing_permissions?.length) {
+          message('apFacebookMessage', 'Facebook conectado, mas faltam permissões no aplicativo Meta: ' + data.missing_permissions.join(', ') + '. É necessário habilitar essas permissões no Meta for Developers e autorizar novamente.', 'error');
+        } else if (data.instagram_ready) {
+          message('apFacebookMessage', pages.length + ' Página(s) conectada(s). Instagram @' + data.instagram_username + ' identificado e pronto para o teste.', 'ok');
+        } else {
+          message('apFacebookMessage', 'Facebook conectado, mas nenhuma conta profissional do Instagram foi encontrada vinculada às Páginas retornadas. Confira se o Instagram profissional está vinculado à Página correta e autorize novamente.', 'error');
+        }
       } catch (err) {
         console.error('Facebook OAuth:', err);
         message('apFacebookMessage', 'Erro ao conectar: ' + (err.message || 'falha desconhecida'), 'error');
