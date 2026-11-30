@@ -1313,7 +1313,7 @@ async function apConnectFacebook() {
         if (button) { button.disabled = false; button.textContent = '🔵 Conectar Facebook'; }
       }
       })();
-    }, { scope: 'pages_show_list,pages_read_engagement,pages_manage_posts', return_scopes: true, auth_type: 'rerequest' });
+    }, { scope: 'pages_show_list,pages_read_engagement,instagram_basic,instagram_content_publish', return_scopes: true, auth_type: 'rerequest' });
   } catch (err) {
     message('apFacebookMessage', err.message || 'Não foi possível iniciar o Facebook.', 'error');
     if (button) { button.disabled = false; button.textContent = '🔵 Conectar Facebook'; }
@@ -1470,7 +1470,30 @@ async function apPublishNow() {
   let destination = '';
   let instruction = '';
 
-  if (provider === 'whatsapp') {
+  if (provider === 'instagram') {
+    try {
+      const { data, error } = await db.functions.invoke('ge-autopost-instagram-publish', {
+        body: { offer_id: offerId, channel_id: channelId }
+      });
+      if (error) {
+        let detail = data?.error || error.message || 'Falha ao publicar no Instagram.';
+        try {
+          const body = await error.context?.json?.();
+          detail = body?.error || body?.message || detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (!data?.success) throw new Error(data?.error || 'A Meta não confirmou a publicação.');
+      await loadAutopost();
+      alert('✅ Publicação enviada diretamente ao Instagram' +
+        (data.instagram_username ? ' @' + data.instagram_username : '') +
+        '.\nID da publicação: ' + data.provider_post_id);
+      return;
+    } catch (publishError) {
+      alert('Não foi possível publicar diretamente: ' + (publishError.message || 'erro desconhecido'));
+      return;
+    }
+  } else if (provider === 'whatsapp') {
     destination = 'https://wa.me/?text=' + encodedCaption;
     instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
   } else if (provider === 'facebook') {
