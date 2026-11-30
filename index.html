@@ -565,17 +565,34 @@ const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_XZG-ucLX-b4eq7kCu-cfAA_JctKNxZY';
 const META_APP_ID='1695673911974356';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
-// Inicialização protegida: se a biblioteca Supabase não carregar, o restante do JavaScript não para.
+// Cliente Supabase: inicialização segura e recuperação caso a CDN principal falhe.
 let db=null;
+async function ensureSupabase(){
+ if(db && db.auth) return db;
+ const urls=[
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+ ];
+ for(const src of urls){
+  if(window.supabase && typeof window.supabase.createClient==='function') break;
+  await new Promise(resolve=>{
+   const script=document.createElement('script');
+   script.src=src; script.async=true;
+   script.onload=resolve; script.onerror=resolve;
+   document.head.appendChild(script);
+  });
+ }
+ if(!window.supabase || typeof window.supabase.createClient!=='function'){
+  throw new Error('A biblioteca de conexão do Radar não carregou.');
+ }
+ if(!db) db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ return db;
+}
 try{
  if(window.supabase && typeof window.supabase.createClient==='function'){
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- }else{
-  console.error('Supabase JS não carregou. Verifique a conexão/CDN.');
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  }
-}catch(clientInitError){
- console.error('Falha ao inicializar Supabase:',clientInitError);
-}
+}catch(clientInitError){ console.error('Falha ao inicializar Supabase:',clientInitError); }
 
 let currentUser=null;
 let isAdmin=false;
@@ -679,33 +696,9 @@ function switchAccount(){
  }
 }
 
-async function ensureSupabase(){
- if(db && db.auth) return db;
- if(window.supabase && typeof window.supabase.createClient==='function'){
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  return db;
- }
- await new Promise((resolve,reject)=>{
-  const existing=document.querySelector('script[data-supabase-fallback]');
-  if(existing){ existing.addEventListener('load',resolve,{once:true}); existing.addEventListener('error',()=>reject(new Error('Não foi possível carregar a biblioteca de login.')),{once:true}); return; }
-  const script=document.createElement('script');
-  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-  script.dataset.supabaseFallback='1';
-  script.onload=resolve;
-  script.onerror=()=>reject(new Error('Não foi possível carregar a biblioteca de login. Verifique a conexão.'));
-  document.head.appendChild(script);
- });
- if(!window.supabase || typeof window.supabase.createClient!=='function') throw new Error('Biblioteca Supabase indisponível.');
- db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- return db;
-}
-
 async function signIn(){
- const button=$('authPanel')?.querySelector('button.primary');
- try{
-  await ensureSupabase();
- }catch(checkError){
-  message('authMessage','Não foi possível iniciar o login: '+(checkError?.message||String(checkError)),'error');
+ try{ await ensureSupabase(); }catch(checkError){
+  message('authMessage','Não foi possível carregar o login: '+(checkError?.message||String(checkError)),'error');
   return;
  }
  const email=$('authEmail').value.trim();
@@ -2320,22 +2313,17 @@ function clearSallesData(){
  renderSalles();
 }
 
-/* INICIALIZAÇÃO E LOGIN — listener registrado somente após o Supabase carregar */
+/* INICIALIZAÇÃO E LOGIN — nunca acessar db.auth antes de carregar o cliente */
 function handleRadarAuthStateChange(event,session){
- if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
-  setTimeout(()=>handleSession(session),0);
- }
+ if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED') setTimeout(()=>handleSession(session),0);
  if(event==='SIGNED_OUT'){
-  currentUser=null;
-  isAdmin=false;
-  hasActiveMembership=false;
-  hasPaidMembership=false;
-  hasTrialAccess=false;
-  hasAutopostPro=false;
-  $('authPanel').classList.remove('hidden');
-  $('appArea').classList.add('hidden');
+  currentUser=null; isAdmin=false; hasActiveMembership=false;
+  hasPaidMembership=false; hasTrialAccess=false; hasAutopostPro=false;
+  $('authPanel')?.classList.remove('hidden');
+  $('appArea')?.classList.add('hidden');
  }
 }
+
 function renderProducts(){
  const q=($('q')?.value||'').toLowerCase();
  const c=$('commission')?.value||'all';
@@ -2521,4 +2509,14 @@ async function fetchShopeeProduct(){
   }  
   
   const p=resultList[0];  
-  const normalized=normalizeShopeePr
+  const normalized=normalizeShopeeProduct(p,0);  
+  
+  $('pname').value=normalized.nome||'';  
+  $('pcat').value='Outros';  
+  $('pdesc').value=normalized.loja  
+   ?'Produto da Shopee • Loja: '+normalized.loja  
+   :'Produto encontrado na Shopee';  
+  
+  $('pprice').value=numericValue(normalized.preco)??'';  
+  $('pcommission').value=numericValue(normalized.comissao)??'';
+  $('pc
