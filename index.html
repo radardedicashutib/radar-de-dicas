@@ -206,6 +206,9 @@ main{padding:0 11px}
 .ap-offer-card .ap-offer-image{width:100%;height:180px;object-fit:contain;background:#061329;border:1px solid #1c4c75;border-radius:11px}
 .ap-offer-card .ap-offer-price{font-size:20px;font-weight:950;color:#ffd06b;margin:8px 0}
 .ap-offer-card .ap-internal-metrics{font-size:11px;color:#9fc0df;line-height:1.5}
+.ap-promo-wrap{min-width:0}
+#apPromoCanvas{display:block;width:100%;max-width:560px;height:auto;margin:12px auto;border-radius:16px;border:1px solid #3976a6;background:#071a35;box-shadow:0 12px 30px #0005}
+
 </style>
 </head>
 <body>
@@ -448,6 +451,13 @@ main{padding:0 11px}
    <p class="muted">Selecione uma oferta importada para criar o texto com seu link rastreável.</p>
    <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
    <div id="apSelectedOfferPreview" class="content-grid"></div>
+   <div class="content-card ap-promo-wrap">
+    <div class="demand-heading"><h4>🎨 Arte promocional do produto</h4><span class="pill good">FORMATO 1080 × 1080</span></div>
+    <p class="muted">O RADAR valoriza a foto original com uma composição profissional. O produto não é alterado e nenhum desconto é inventado.</p>
+    <canvas id="apPromoCanvas" width="1080" height="1080" aria-label="Prévia da arte promocional"></canvas>
+    <div id="apPromoMessage" class="statusline">Selecione uma oferta e clique em Gerar anúncio para criar a arte.</div>
+    <div class="row"><button class="orange" type="button" onclick="apDownloadPromoArt()">⬇️ Baixar imagem promocional</button></div>
+   </div>
    <textarea id="apGeneratedText" rows="7" placeholder="O anúncio promocional aparecerá aqui"></textarea>
    <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar anúncio</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
    <div class="panel" style="margin-top:14px">
@@ -1004,6 +1014,70 @@ function apOfferCategory(offer){
 }
 function apOfferPrice(offer){return numericValue(offer.price??offer.preco??offer.promo_price);}
 function apOfferImage(offer){return apSafeUrl(offer.image_url||offer.imagem_url||offer.image||'');}
+
+function apRenderPromoArt(offer){
+ const canvas=$('apPromoCanvas');
+ const status=$('apPromoMessage');
+ if(!canvas||!offer)return;
+ const ctx=canvas.getContext('2d');
+ const W=canvas.width,H=canvas.height;
+ const drawBackground=()=>{
+  const g=ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#071a35');g.addColorStop(.58,'#123d68');g.addColorStop(1,'#251637');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const glow=ctx.createRadialGradient(850,180,20,850,180,650);
+  glow.addColorStop(0,'rgba(255,143,43,.34)');glow.addColorStop(1,'rgba(255,143,43,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ff9b35';ctx.fillRect(0,0,W,18);
+  ctx.fillStyle='#ffffff';ctx.font='900 38px Arial';ctx.fillText('RADAR DE DICAS',64,86);
+  ctx.fillStyle='#ffd08a';ctx.font='800 23px Arial';ctx.fillText('OFERTA EM DESTAQUE',66,132);
+  ctx.fillStyle='rgba(255,255,255,.10)';ctx.beginPath();ctx.roundRect(52,165,976,590,34);ctx.fill();
+ };
+ const wrap=(text,maxWidth,font)=>{
+  ctx.font=font;const words=String(text||'').split(/\s+/);const lines=[];let line='';
+  for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+  if(line)lines.push(line);return lines;
+ };
+ const finish=(image)=>{
+  drawBackground();
+  if(image){
+   const box={x:90,y:205,w:900,h:500};const scale=Math.min(box.w/image.width,box.h/image.height);
+   const iw=image.width*scale,ih=image.height*scale;
+   ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=28;ctx.drawImage(image,box.x+(box.w-iw)/2,box.y+(box.h-ih)/2,iw,ih);ctx.restore();
+  }else{
+   ctx.fillStyle='#dcecff';ctx.font='700 30px Arial';ctx.textAlign='center';ctx.fillText('FOTO ORIGINAL INDISPONÍVEL',W/2,440);ctx.textAlign='left';
+  }
+  const name=String(offer.title||offer.nome||'Produto');
+  ctx.fillStyle='#fff';ctx.font='900 42px Arial';
+  const titleLines=wrap(name,920,'900 42px Arial').slice(0,2);
+  titleLines.forEach((line,i)=>ctx.fillText(line,64,820+i*52));
+  const price=apOfferPrice(offer);
+  if(price>0){
+   ctx.fillStyle='#ffd06b';ctx.font='900 54px Arial';ctx.fillText(money(price),64,970);
+   ctx.fillStyle='#d9eaff';ctx.font='700 22px Arial';ctx.fillText('Confira o preço e os detalhes na Shopee',64,1020);
+  }else{
+   ctx.fillStyle='#ffd06b';ctx.font='800 30px Arial';ctx.fillText('Confira os detalhes na Shopee',64,970);
+  }
+  ctx.textAlign='right';ctx.fillStyle='#fff';ctx.font='800 23px Arial';ctx.fillText('COMPRE PELO LINK',1016,1040);ctx.textAlign='left';
+  if(status)status.textContent=image?'Arte promocional pronta com a foto original do produto.':'A arte foi criada, mas a foto original não pôde ser carregada pelo navegador. Confira a imagem do produto acima.';
+ };
+ const imageUrl=apOfferImage(offer);
+ if(!imageUrl){finish(null);return;}
+ const img=new Image();img.crossOrigin='anonymous';
+ img.onload=()=>finish(img);
+ img.onerror=()=>finish(null);
+ img.src=imageUrl;
+ if(status)status.textContent='Preparando a arte com a foto original...';
+}
+function apDownloadPromoArt(){
+ const canvas=$('apPromoCanvas');
+ if(!canvas)return alert('Gere uma arte primeiro.');
+ try{
+  const link=document.createElement('a');link.download='radar-de-dicas-oferta.png';link.href=canvas.toDataURL('image/png');link.click();
+ }catch(error){
+  message('apPromoMessage','O servidor da imagem bloqueou a exportação da foto. A prévia pode ser visualizada, mas será necessário usar uma imagem com permissão de compartilhamento/exportação.','error');
+ }
+}
 function renderApOffers(){
  const query=String($('apOfferSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
  const category=$('apOfferCategory')?.value||'all';
@@ -1040,6 +1114,7 @@ function renderApSelectedOffer(){
  if(!o){el.innerHTML='';return;}
  const img=apOfferImage(o);
  el.innerHTML=`<div class="content-card">${img?`<img src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:190px;object-fit:contain">`:''}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
+ apRenderPromoArt(o);
 }
 
 async function loadAutopost() {
@@ -1287,7 +1362,8 @@ async function apGenerateCopy() {
   const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
   // Publica o link oficial de afiliado da Shopee para evitar exibir o domínio técnico do Supabase no Facebook.
   $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${affiliateUrl}\n\n#oferta #promoção #achadinhos`;
-  message('apGenerateMessage', 'Anúncio gerado com seu link de afiliado da Shopee. O rastreamento de vendas continua sendo feito pela Shopee.', 'ok');
+  apRenderPromoArt(x);
+  message('apGenerateMessage', 'Anúncio e arte promocional gerados. A imagem usa a foto original do produto; baixe a arte para anexá-la ao publicar.', 'ok');
 }
 
 async function apCopyText() {
