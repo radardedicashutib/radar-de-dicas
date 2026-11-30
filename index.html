@@ -246,7 +246,7 @@ main{padding:0 11px}
 <label style="display:block;margin-top:9px">E-mail<input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
 <label style="display:block;margin-top:9px">Senha<input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
 <div class="row">
-<button type="button" class="primary" id="authLoginButton">Entrar</button>
+<button type="button" class="primary" id="authLoginButton" onclick="window.signIn && window.signIn()">Entrar</button>
 <button class="soft" onclick="signUp()">Criar conta</button>
 </div>
 <div class="row"><button class="soft" onclick="resetPassword()">Esqueci minha senha</button></div>
@@ -2523,4 +2523,4 @@ async function fetchShopeeProduct(){
   
   message(  
    'shopeeProductMessage',  
-   'Dados encontrados! Confira os campos preenchidos,
+   'Dados 
