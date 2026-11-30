@@ -759,26 +759,64 @@ async function signOut(){
  }
 }
 
+
 async function handleSession(session){
  currentUser=session?.user||null;
+
  if(!currentUser){
   $('authPanel').classList.remove('hidden');
   $('appArea').classList.add('hidden');
   return;
  }
+
  $('authPanel').classList.add('hidden');
  $('appArea').classList.remove('hidden');
  $('accountButton').textContent='Conta conectada';
- $('welcome').textContent='Olá, '+(currentUser.user_metadata?.full_name||currentUser.email||'usuário');
- await checkMembership();
- await activateCpfTrialIfNeeded();
- await checkMembership();
- await loadProducts();
- await loadSaved();
- await loadPublicContent();
- await loadSharedVideo();
- renderDashboard();
+
+ $('welcome').textContent='Olá, '+
+ (currentUser.user_metadata?.full_name||currentUser.email||'usuário');
+
+ message('appMessage','Login confirmado. Carregando seus dados...');
+
+ try{
+  await checkMembership();
+ }catch(e){
+  console.error('Erro na assinatura:',e);
+ }
+
+ try{
+  await activateCpfTrialIfNeeded();
+ }catch(e){
+  console.error('Erro no teste grátis:',e);
+ }
+
+ try{
+  await checkMembership();
+ }catch(e){
+  console.error('Erro ao atualizar acesso:',e);
+ }
+
+ const loaders=[
+  'loadProducts',
+  'loadSaved',
+  'loadPublicContent',
+  'loadSharedVideo',
+  'renderDashboard'
+ ];
+
+ for(const name of loaders){
+  try{
+   if(typeof window[name]==='function'){
+    await window[name]();
+   }
+  }catch(e){
+   console.error('Erro ao carregar '+name,e);
+  }
+ }
+
+ message('appMessage','Você entrou na sua conta com sucesso!','ok');
 }
+
 
 async function checkMembership(){
  if(!currentUser)return;
