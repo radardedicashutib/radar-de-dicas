@@ -1374,7 +1374,11 @@ async function apCheckTikTokStatus() {
     if (error || !data?.success) return;
     if (data.connected && data.account) {
       const account = data.account;
-      message('apTikTokMessage', '✅ Conectado: @' + (account.username || account.display_name || 'TikTok') + '. Permissões: ' + (account.scopes || []).join(', '), 'ok');
+      if (data.needs_reconnect) {
+        message('apTikTokMessage', '⚠️ A conta @' + (account.username || account.display_name || 'TikTok') + ' precisa ser reconectada para renovar a autorização. Clique em Conectar TikTok.', 'error');
+      } else {
+        message('apTikTokMessage', '✅ Conectado: @' + (account.username || account.display_name || 'TikTok') + '. Permissões: ' + (account.scopes || []).join(', '), 'ok');
+      }
     }
   } catch (err) { console.warn('Status TikTok:', err); }
 }
