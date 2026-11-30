@@ -246,7 +246,7 @@ main{padding:0 11px}
 <label style="display:block;margin-top:9px">E-mail<input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com"></label>
 <label style="display:block;margin-top:9px">Senha<input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres"></label>
 <div class="row">
-<button type="button" class="primary" id="authLoginButton" onclick="window.signIn()">Entrar</button>
+<button type="button" class="primary" id="loginButton">Entrar</button>
 <button class="soft" onclick="signUp()">Criar conta</button>
 </div>
 <div class="row"><button class="soft" onclick="resetPassword()">Esqueci minha senha</button></div>
@@ -416,10 +416,10 @@ main{padding:0 11px}
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
-  <div class="stat"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></div>
-  <div class="stat"><strong id="apChannelCount">0</strong><small>Meus canais</small></div>
-  <div class="stat"><strong id="apQueueCount">0</strong><small>Na fila</small></div>
-  <div class="stat"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></div>
+  <button type="button" class="stat" onclick="apDashboardGo('offers')" aria-label="Abrir ofertas disponíveis"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('channels')" aria-label="Abrir meus canais"><strong id="apChannelCount">0</strong><small>Meus canais</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('queue')" aria-label="Abrir publicações na fila"><strong id="apQueueCount">0</strong><small>Na fila</small></button>
+  <button type="button" class="stat" onclick="apDashboardGo('history')" aria-label="Abrir publicações registradas"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></button>
  </div>
  <nav class="tabs autopost-tabs" aria-label="Seções do GE AUTOPOST">
   <button type="button" class="active" data-ap-tab="offers" onclick="showAutopostTab('offers')">🛍️ Ofertas disponíveis</button>
@@ -459,7 +459,7 @@ main{padding:0 11px}
    <h3>📘 Meus canais</h3>
    <p class="muted">Conecte e organize os canais em que deseja publicar. Não informe sua senha do Facebook.</p>
    <form id="apChannelForm" onsubmit="apSaveChannel(event)"><div class="formgrid">
-    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp Business</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option><option value="other">Outro / compartilhamento manual</option></select></label>
+    <label>Plataforma<select id="apProvider"><option value="facebook">Facebook Página</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="whatsapp">WhatsApp Business</option><option value="pinterest">Pinterest</option></select></label>
     <label>Nome do canal/conta<input id="apChannelName" required maxlength="120" placeholder="Ex.: Minha página de ofertas"></label>
     <label class="wide">Identificador ou observação<input id="apChannelRef" maxlength="180" placeholder="Nome da Página ou observação"></label>
    </div><button class="primary" type="submit">Adicionar canal</button></form>
@@ -565,44 +565,17 @@ const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_XZG-ucLX-b4eq7kCu-cfAA_JctKNxZY';
 const META_APP_ID='1695673911974356';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
-// Inicializa o Supabase somente quando a biblioteca estiver realmente carregada.
+// Inicialização protegida: se a biblioteca Supabase não carregar, o restante do JavaScript não para.
 let db=null;
-let supabaseInitPromise=null;
-async function ensureSupabase(){
- if(db) return db;
- if(supabaseInitPromise) return supabaseInitPromise;
- supabaseInitPromise=(async()=>{
-  if(!window.supabase?.createClient){
-   const urls=[
-    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
-   ];
-   let loaded=false;
-   for(const url of urls){
-    try{
-     await new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      const timer=setTimeout(()=>reject(new Error('Tempo esgotado ao carregar a conexão.')),10000);
-      script.src=url; script.async=true;
-      script.onload=()=>{clearTimeout(timer);resolve();};
-      script.onerror=()=>{clearTimeout(timer);reject(new Error('Falha ao carregar biblioteca Supabase.'));};
-      document.head.appendChild(script);
-     });
-     if(window.supabase?.createClient){loaded=true;break;}
-    }catch(err){console.warn('Falha ao carregar Supabase por',url,err);}
-   }
-   if(!loaded&&!window.supabase?.createClient) throw new Error('Não foi possível carregar o Supabase. Verifique a internet e tente novamente.');
-  }
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  return db;
- })();
- try{return await supabaseInitPromise;}catch(error){supabaseInitPromise=null;db=null;throw error;}
+try{
+ if(window.supabase && typeof window.supabase.createClient==='function'){
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ }else{
+  console.error('Supabase JS não carregou. Verifique a conexão/CDN.');
+ }
+}catch(clientInitError){
+ console.error('Falha ao inicializar Supabase:',clientInitError);
 }
-window.addEventListener('error',event=>{
- console.error('Erro geral do Radar:',event.error||event.message);
- const box=document.getElementById('authMessage');
- if(box && !box.textContent) { box.textContent='O Radar encontrou um erro ao iniciar. Atualize a página e tente novamente.'; box.className='statusline error'; }
-});
 
 let currentUser=null;
 let isAdmin=false;
@@ -706,33 +679,68 @@ function switchAccount(){
  }
 }
 
+async function ensureSupabase(){
+ if(db && db.auth) return db;
+ if(window.supabase && typeof window.supabase.createClient==='function'){
+  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  return db;
+ }
+ await new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-supabase-fallback]');
+  if(existing){ existing.addEventListener('load',resolve,{once:true}); existing.addEventListener('error',()=>reject(new Error('Não foi possível carregar a biblioteca de login.')),{once:true}); return; }
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  script.dataset.supabaseFallback='1';
+  script.onload=resolve;
+  script.onerror=()=>reject(new Error('Não foi possível carregar a biblioteca de login. Verifique a conexão.'));
+  document.head.appendChild(script);
+ });
+ if(!window.supabase || typeof window.supabase.createClient!=='function') throw new Error('Biblioteca Supabase indisponível.');
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ return db;
+}
+
 async function signIn(){
- const email=$('authEmail')?.value.trim()||'';
- const password=$('authPassword')?.value||'';
+ const button=$('authPanel')?.querySelector('button.primary');
+ try{
+  await ensureSupabase();
+ }catch(checkError){
+  message('authMessage','Não foi possível iniciar o login: '+(checkError?.message||String(checkError)),'error');
+  return;
+ }
+ const email=$('authEmail').value.trim();
+ const password=$('authPassword').value;
  if(!email||!password){
   message('authMessage','Informe seu e-mail e sua senha.','error');
   return;
  }
- const buttons=$('authPanel')?.querySelectorAll('button')||[];
+ const buttons=$('authPanel').querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
- message('authMessage','Conectando ao servidor para entrar...');
+ message('authMessage','Entrando na sua conta...');
  try{
-  await ensureSupabase();
-  message('authMessage','Validando seu e-mail e sua senha...');
   const{data,error}=await db.auth.signInWithPassword({email,password});
   if(error)throw error;
-  if(!data?.user||!data?.session)throw new Error('O servidor não confirmou a entrada. Tente novamente.');
-  message('authMessage','Login confirmado. Carregando seu Radar...','ok');
-  await handleSession(data.session);
-  message('appMessage','Acesso autorizado.','ok');
+  if(data?.user){
+   await handleSession(data.session);
+   message('authMessage','Login realizado com sucesso.','ok');
+  }
  }catch(error){
   console.error('Erro no login:',error);
-  message('authMessage',error?.message||'Não foi possível entrar. Verifique a conexão e tente novamente.','error');
+  message('authMessage',error.message||'Não foi possível entrar. Verifique e tente novamente.','error');
  }finally{
   buttons.forEach(b=>b.disabled=false);
  }
 }
+
+// Vincula o clique pelo JavaScript, sem depender de onclick inline.
 window.signIn=signIn;
+const loginButton=$('loginButton');
+if(loginButton){
+ loginButton.addEventListener('click',function(event){
+  event.preventDefault();
+  signIn();
+ });
+}
 
 function normalizeCpf(value){return String(value||'').replace(/\D/g,'');}
 function validCpf(value){
@@ -745,7 +753,6 @@ function validCpf(value){
 }
 
 async function signUp(){
- try{ await ensureSupabase(); }catch(err){ message('authMessage',err.message,'error'); return; }
  const fullName=$('authFullName')?.value.trim()||'';
  const cpf=normalizeCpf($('authCpf')?.value||'');
  const email=$('authEmail').value.trim();
@@ -796,7 +803,6 @@ async function resetPassword(){
   return;
  }
  try{
-  await ensureSupabase();
   const{error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   if(error)throw error;
   message('authMessage','Se o e-mail estiver cadastrado, você receberá o link de recuperação.','ok');
@@ -808,7 +814,6 @@ async function resetPassword(){
 
 async function signOut(){
  try{
-  await ensureSupabase();
   await db.auth.signOut();
   currentUser=null;
   isAdmin=false;
@@ -985,6 +990,21 @@ function apSafeUrl(value) {
   } catch (_) { return ''; }
 }
 
+function apDashboardGo(target){
+ const routes={
+  offers:{tab:'offers',anchor:'apTabOffers'},
+  channels:{tab:'channels',anchor:'apTabChannels'},
+  queue:{tab:'schedule',anchor:'apPublicationList'},
+  history:{tab:'schedule',anchor:'apReport'}
+ };
+ const route=routes[target]||routes.offers;
+ showAutopostTab(route.tab);
+ setTimeout(()=>{
+  const el=$(route.anchor);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+ },80);
+}
+
 function showAutopostTab(name){
  const ids={offers:'apTabOffers',generate:'apTabGenerate',channels:'apTabChannels',schedule:'apTabSchedule'};
  Object.entries(ids).forEach(([key,id])=>$(id)?.classList.toggle('active',key===name));
@@ -1078,7 +1098,10 @@ async function loadAutopost() {
       return `<div class="content-card"><b>${esc(offer?.title || 'Oferta')}</b>
         <p>${esc(channel?.name || 'Canal')} · ${esc(x.status)}</p>
         <small>${x.scheduled_at ? 'Agendado: ' + esc(new Date(x.scheduled_at).toLocaleString('pt-BR')) : 'Sem agendamento'}</small>
-        <div class="row"><button class="danger" onclick="apDelete('radar_autopost_publications','${esc(x.id)}')">Excluir registro</button></div></div>`;
+        <div class="row">
+          ${['queued','draft'].includes(x.status) ? `<button class="primary" type="button" onclick="apPublishQueued('${esc(x.id)}')">🚀 Publicar agora</button>` : ''}
+          <button class="danger" type="button" onclick="apDelete('radar_autopost_publications','${esc(x.id)}')">Excluir registro</button>
+        </div></div>`;
     }).join('') || '<div class="empty">Nenhuma publicação registrada.</div>';
 
     $('apReport').innerHTML = `<div class="content-card"><b>${apOffers.length}</b><p>Ofertas cadastradas</p></div>
@@ -1281,7 +1304,8 @@ async function apGenerateCopy() {
     const old = x.old_price ? `\nAntes: ${money(x.old_price)}` : '';
     const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
     $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
-    message('apGenerateMessage', 'Anúncio gerado com link rastreável. Os cliques nesse link aparecerão na aba Cliques.', 'ok');
+    if($('apPublicationOffer')) $('apPublicationOffer').value=String(x.id);
+    message('apGenerateMessage', 'Anúncio gerado e oferta carregada na etapa de publicação. Escolha o canal para continuar.', 'ok');
   } catch (error) {
     $('apGeneratedText').value = '';
     message('apGenerateMessage', 'Não foi possível gerar o link rastreável: ' + error.message, 'error');
@@ -1289,20 +1313,27 @@ async function apGenerateCopy() {
 }
 
 async function apCopyText() {
-  const field = $('apGeneratedText');
-  const t = field?.value || '';
-  if (!t) { alert('Gere um anúncio primeiro.'); return; }
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(t);
-      alert('Anúncio copiado!');
-      return;
+  const t = $('apGeneratedText').value.trim();
+  const offerId=$('apCopyOffer')?.value;
+  if(!t || !offerId || t==='Gerando link rastreável...'){
+    alert('Gere um anúncio primeiro.');
+    return;
+  }
+  if($('apPublicationOffer')) $('apPublicationOffer').value=String(offerId);
+  try{
+    if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(t);
+    else{
+      $('apGeneratedText').select();
+      document.execCommand('copy');
     }
-  } catch (error) { console.warn('Clipboard indisponível:', error); }
-  field.focus();
-  field.select();
-  const copied = document.execCommand('copy');
-  alert(copied ? 'Anúncio copiado!' : 'Selecione o texto e copie manualmente.');
+    message('apGenerateMessage','Anúncio copiado! A oferta já foi carregada. Agora escolha o canal na aba Agendamento automático.','ok');
+  }catch(error){
+    $('apGeneratedText').select();
+    document.execCommand('copy');
+    message('apGenerateMessage','Anúncio preparado e oferta carregada. Se não copiou automaticamente, copie o texto selecionado.','ok');
+  }
+  showAutopostTab('schedule');
+  setTimeout(()=> $('apPublicationChannel')?.focus(),100);
 }
 
 async function apQueuePublication(e) {
@@ -1362,16 +1393,17 @@ async function apPublishNow() {
     instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
   } else if (provider === 'facebook') {
     destination = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(trackedUrl) + '&quote=' + encodedCaption;
-    instruction = 'O Facebook será aberto para compartilhar o link. Confira a prévia e confirme a publicação. A plataforma pode não aceitar a legenda inteira ou a imagem personalizada pelo compartilhamento web.';
+    instruction = 'O Facebook será aberto com a prévia do link. A legenda foi copiada; se não aparecer preenchida, cole o texto no campo da publicação e confirme. Confira a prévia antes de publicar.';
   } else if (provider === 'instagram') {
     instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
     destination = 'https://www.instagram.com/';
   } else if (provider === 'tiktok') {
     instruction = 'A legenda foi copiada. O TikTok exige que você escolha o vídeo/foto e confirme os detalhes no fluxo de publicação.';
     destination = 'https://www.tiktok.com/upload';
-  } else if (provider === 'telegram') {
-    destination = 'https://t.me/share/url?url=' + encodeURIComponent(trackedUrl) + '&text=' + encodeURIComponent(caption.replace(trackedUrl, '').trim());
-    instruction = 'O Telegram será aberto para escolher o chat ou canal e confirmar o envio.';
+  } else if (provider === 'pinterest') {
+    const imageUrl = apOfferImage(offer);
+    destination = 'https://www.pinterest.com/pin-builder/?description=' + encodedCaption + (imageUrl ? '&media=' + encodeURIComponent(imageUrl) : '') + '&url=' + encodeURIComponent(trackedUrl);
+    instruction = 'O Pinterest será aberto com os dados disponíveis. Confira a imagem, a descrição e o link antes de salvar o Pin.';
   } else {
     instruction = 'O anúncio foi copiado. Abra o canal escolhido, anexe a imagem do produto e cole o texto para publicar.';
     destination = '';
@@ -1383,6 +1415,18 @@ async function apPublishNow() {
 
   if (destination) window.open(destination, '_blank', 'noopener,noreferrer');
   alert(instruction + '\n\nO GE AUTOPOST preparou o texto e o link rastreável. A postagem só será concluída depois da confirmação na plataforma.');
+}
+
+async function apPublishQueued(publicationId){
+ const item=apPublications.find(p=>String(p.id)===String(publicationId));
+ if(!item){
+  alert('Registro da fila não encontrado. Atualize a central e tente novamente.');
+  return;
+ }
+ $('apPublicationOffer').value=String(item.offer_id||'');
+ $('apPublicationChannel').value=String(item.channel_id||'');
+ showAutopostTab('schedule');
+ await apPublishNow();
 }
 
 async function apDelete(table, id) {
@@ -1707,16 +1751,10 @@ async function shareProduct(id){
  const text=p.nome+'\n'+url;
  if(navigator.share){
   try{await navigator.share({title:p.nome,text,url});}catch(e){}
-  return;
+ }else{
+  await navigator.clipboard.writeText(text);
+  alert('Link copiado!');
  }
- try{
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-   await navigator.clipboard.writeText(text);
-   alert('Link copiado!');
-   return;
-  }
- }catch(e){console.warn('Clipboard indisponível:',e);}
- prompt('Copie o link do produto:',text);
 }
 
 /* PAINEL */
@@ -2282,16 +2320,8 @@ function clearSallesData(){
  renderSalles();
 }
 
-/* GARANTE A TELA DE ACESSO VISÍVEL ENQUANTO A CONEXÃO É INICIALIZADA */
-(function showLoginImmediately(){
- const panel=document.getElementById('authPanel');
- const app=document.getElementById('appArea');
- if(panel) panel.classList.remove('hidden');
- if(app) app.classList.add('hidden');
-})();
-
-/* INICIALIZAÇÃO E LOGIN — o listener só é registrado depois de carregar o Supabase */
-function handleAuthStateChange(event,session){
+/* INICIALIZAÇÃO E LOGIN — listener registrado somente após o Supabase carregar */
+function handleRadarAuthStateChange(event,session){
  if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
   setTimeout(()=>handleSession(session),0);
  }
@@ -2304,7 +2334,6 @@ function handleAuthStateChange(event,session){
   hasAutopostPro=false;
   $('authPanel').classList.remove('hidden');
   $('appArea').classList.add('hidden');
-  $('accountButton').textContent='Entrar / trocar conta';
  }
 }
 function renderProducts(){
@@ -2492,31 +2521,4 @@ async function fetchShopeeProduct(){
   }  
   
   const p=resultList[0];  
-  const normalized=normalizeShopeeProduct(p,0);  
-  
-  $('pname').value=normalized.nome||'';  
-  $('pcat').value='Outros';  
-  $('pdesc').value=normalized.loja  
-   ?'Produto da Shopee • Loja: '+normalized.loja  
-   :'Produto encontrado na Shopee';  
-  
-  $('pprice').value=numericValue(normalized.preco)??'';  
-  $('pcommission').value=numericValue(normalized.comissao)??'';
-  $('pcommissionRate').value=numericValue(normalized.taxaComissao)??'';  
-  $('psales').value=numericValue(normalized.vendas)??'';  
-  $('paffiliates').value='';  
-  $('ptrend').value='Sem informação';  
-  $('pimage').value=normalized.imagem_url||'';  
-  $('plink').value=normalized.link_produto||url;  
-  $('paffiliate').value=normalized.link_afiliado||'';
-  $('pshopId').value=normalized.shopId||'';
-  $('pitemId').value=normalized.itemId||'';
-  $('editId').value='';  
-  
-  message(  
-   'shopeeProductMessage',  
-   'Dados encontrados! Confira os campos preenchidos, escolha a categoria e complete a comissão caso não tenha sido retornada. Depois clique em Salvar produto.',  
-   'ok'  
-  );  
-  
-  $('productForm').scro
+  const normalized=normalizeShopeePr
