@@ -488,15 +488,10 @@ main{padding:0 11px}
    </div>
    <div class="notice" style="margin-top:14px">
     <b>🎵 Conectar TikTok</b><br>
-    Autorize o GE AUTOPOST a acessar sua conta TikTok. A conexão oficial será usada para preparar o envio de vídeos conforme as permissões aprovadas no TikTok Developers.
+    Conecte sua conta para receber as ofertas do RADAR em formato de publicação com foto do produto e legenda promocional. O envio será feito como rascunho na caixa de entrada do TikTok para sua confirmação.
     <div class="row"><button class="primary" type="button" id="apTikTokConnect" onclick="apConnectTikTok()">🎵 Conectar TikTok</button><button class="soft" type="button" onclick="apTikTokCheckCreator()">Consultar permissões</button></div>
-    <div class="formgrid" style="margin-top:12px">
-     <label class="wide">Vídeo para enviar ao TikTok (MP4, MOV ou WebM)<input id="apTikTokVideoFile" type="file" accept="video/mp4,video/quicktime,video/webm"></label>
-     <label class="wide">Legenda do vídeo (opcional)<textarea id="apTikTokVideoCaption" maxlength="2200" rows="2" placeholder="Escreva a legenda para finalizar no TikTok"></textarea></label>
-    </div>
-    <div class="row"><button class="primary" type="button" id="apTikTokUploadButton" onclick="apTikTokUploadDraft()">Enviar vídeo como rascunho</button></div>
-    <div id="apTikTokUploadProgress" class="statusline" aria-live="polite"></div>
     <div id="apTikTokMessage" class="statusline"></div>
+    <div class="notice">Para enviar fotos pela API, a imagem precisa estar hospedada em um domínio ou prefixo HTTPS verificado no TikTok Developers. A publicação direta também depende da aprovação do escopo video.publish.</div>
    </div>
    <div id="apChannelList" class="content-grid"></div>
   </div>
@@ -1567,7 +1562,7 @@ async function apScheduleGenerated() {
   }
 }
 
-async function apPublishNow() {
+async async function apPublishNow() {
   if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
   const offerId = $('apPublicationOffer').value;
   const channelId = $('apPublicationChannel').value;
@@ -1638,8 +1633,19 @@ async function apPublishNow() {
     instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
     destination = 'https://www.instagram.com/';
   } else if (provider === 'tiktok') {
-    instruction = 'A legenda foi copiada. O TikTok exige que você escolha o vídeo/foto e confirme os detalhes no fluxo de publicação.';
-    destination = 'https://www.tiktok.com/upload';
+    try {
+      const photoUrl = apOfferImage(offer);
+      const { data, error } = await db.functions.invoke('ge-autopost-tiktok-oauth', {
+        body: { action: 'photo_init', photo_url: photoUrl, title: String(offer.title || offer.nome || 'Oferta em destaque'), description: caption }
+      });
+      if (error || !data?.success) throw new Error(data?.error || error?.message || 'O TikTok não aceitou a foto.');
+      await navigator.clipboard?.writeText(caption).catch(() => {});
+      alert('✅ Foto da oferta enviada ao TikTok como rascunho. Abra a caixa de entrada do TikTok e confirme a publicação.\nID: ' + data.publish_id + '\n\nObservação: o link de afiliado está na legenda preparada; confira como o TikTok o apresenta antes de publicar.');
+      return;
+    } catch (e) {
+      alert('Não foi possível enviar a foto ao TikTok: ' + (e.message || 'erro desconhecido') + '\n\nSe aparecer url_ownership_unverified, será necessário verificar o domínio da imagem no TikTok Developers.');
+      return;
+    }
   } else if (provider === 'telegram') {
     destination = 'https://t.me/share/url?url=' + encodeURIComponent(trackedUrl) + '&text=' + encodeURIComponent(caption.replace(trackedUrl, '').trim());
     instruction = 'O Telegram será aberto para escolher o chat ou canal e confirmar o envio.';
