@@ -567,36 +567,41 @@ const META_APP_ID='1695673911974356';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
 // O cliente é criado sob demanda para que uma falha na biblioteca/CDN não interrompa o restante do JavaScript.
 let db=null;
+let supabaseInitPromise=null;
 
 async function ensureSupabase(){
  if(db) return db;
- const urls=[
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
-  'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
- ];
- for(const url of urls){
-  if(window.supabase?.createClient) break;
-  await new Promise(resolve=>{
-   const script=document.createElement('script');
-   script.src=url;
-   script.async=true;
-   script.onload=resolve;
-   script.onerror=resolve;
-   document.head.appendChild(script);
-  });
- }
- if(!window.supabase?.createClient){
-  throw new Error('Não foi possível carregar a conexão do Radar. Confira sua internet e tente novamente.');
- }
- try{
+ if(supabaseInitPromise) return supabaseInitPromise;
+ supabaseInitPromise=(async()=>{
+  if(!window.supabase?.createClient){
+   const urls=[
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js',
+    'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'
+   ];
+   let loaded=false;
+   for(const url of urls){
+    try{
+     await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      const timer=setTimeout(()=>reject(new Error('Tempo esgotado ao carregar a conexão.')),10000);
+      script.src=url;
+      script.async=true;
+      script.onload=()=>{clearTimeout(timer);resolve();};
+      script.onerror=()=>{clearTimeout(timer);reject(new Error('Falha ao carregar biblioteca Supabase.'));};
+      document.head.appendChild(script);
+     });
+     if(window.supabase?.createClient){loaded=true;break;}
+    }catch(err){console.warn('Falha ao carregar Supabase por',url,err);}
+   }
+   if(!loaded&&!window.supabase?.createClient) throw new Error('Não foi possível carregar o Supabase. Verifique a internet e tente novamente.');
+  }
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
   });
- }catch(error){
-  db=null;
-  throw new Error('Não foi possível iniciar a conexão com o Supabase: '+(error?.message||String(error)));
- }
- return db;
+  return db;
+ })();
+ try{return await supabaseInitPromise;}
+ catch(error){supabaseInitPromise=null;db=null;throw error;}
 }
 
 window.addEventListener('error',event=>{
@@ -708,30 +713,29 @@ function switchAccount(){
 }
 
 async function signIn(){
- try{ await ensureSupabase(); }catch(err){ message('authMessage',err.message,'error'); return; }
- const email=$('authEmail').value.trim();
- const password=$('authPassword').value;
- if(!email||!password){
-  message('authMessage','Informe seu e-mail e sua senha.','error');
-  return;
- }
- const buttons=$('authPanel').querySelectorAll('button');
+ const email=$('authEmail')?.value.trim()||'';
+ const password=$('authPassword')?.value||'';
+ if(!email||!password){message('authMessage','Informe seu e-mail e sua senha.','error');return;}
+ const buttons=$('authPanel')?.querySelectorAll('button')||[];
  buttons.forEach(b=>b.disabled=true);
- message('authMessage','Entrando na sua conta...');
+ message('authMessage','Conectando ao servidor para entrar...');
  try{
+  await ensureSupabase();
+  message('authMessage','Validando seu e-mail e sua senha...');
   const{data,error}=await db.auth.signInWithPassword({email,password});
   if(error)throw error;
-  if(data?.user){
-   await handleSession(data.session);
-   message('authMessage','Login realizado com sucesso.','ok');
-  }
+  if(!data?.user||!data?.session)throw new Error('O servidor não confirmou a entrada. Tente novamente.');
+  message('authMessage','Login confirmado. Carregando seu Radar...','ok');
+  await handleSession(data.session);
+  message('appMessage','Acesso autorizado.','ok');
  }catch(error){
   console.error('Erro no login:',error);
-  message('authMessage',error.message||'Não foi possível entrar. Verifique e tente novamente.','error');
+  message('authMessage',error?.message||'Não foi possível entrar. Verifique a conexão e tente novamente.','error');
  }finally{
   buttons.forEach(b=>b.disabled=false);
  }
 }
+window.signIn=signIn;
 
 function normalizeCpf(value){return String(value||'').replace(/\D/g,'');}
 function validCpf(value){
@@ -2514,37 +2518,4 @@ async function fetchShopeeProduct(){
   
   message(  
    'shopeeProductMessage',  
-   'Dados encontrados! Confira os campos preenchidos, escolha a categoria e complete a comissão caso não tenha sido retornada. Depois clique em Salvar produto.',  
-   'ok'  
-  );  
-  
-  $('productForm').scrollIntoView({  
-   behavior:'smooth',  
-   block:'start'  
-  });  
-  
-  $('pname').focus();  
-  
- }catch(err){  
-  console.error('Erro ao importar produto:',err);  
-  
-  message(  
-   'shopeeProductMessage',  
-   'Não foi possível importar: '+(err?.message||String(err)),  
-   'error'  
-  );  
-  
- }finally{  
-  button.disabled=false;  
-  button.textContent='🔎 BUSCAR DADOS DO PRODUTO';  
- }  
-}  
-  
-
-/* LINKS SALVOS */
-function renderSaved(){
-  const el=$('savedList');
-  if(!el)return;
-
-  el.innerHTML=(!isAdmin&&!hasPaidMembership&&!hasTrialAccess)
-    ?'<div cl
+   'Dados encontrados! Confira os campos preenchidos, escolha a categoria e complete a 
