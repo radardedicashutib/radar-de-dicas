@@ -489,7 +489,7 @@ main{padding:0 11px}
    <div class="notice" style="margin-top:14px">
     <b>🎵 Conectar TikTok</b><br>
     Autorize o GE AUTOPOST a acessar sua conta TikTok. A conexão oficial será usada para preparar o envio de vídeos conforme as permissões aprovadas no TikTok Developers.
-    <div class="row"><button class="primary" type="button" id="apTikTokConnect" onclick="apConnectTikTok()">🎵 Conectar TikTok</button></div>
+    <div class="row"><button class="primary" type="button" id="apTikTokConnect" onclick="apConnectTikTok()">🎵 Conectar TikTok</button><button class="soft" type="button" onclick="apTikTokCheckCreator()">Consultar permissões</button></div>
     <div id="apTikTokMessage" class="statusline"></div>
    </div>
    <div id="apChannelList" class="content-grid"></div>
@@ -1356,6 +1356,23 @@ async function apConnectTikTok() {
   } catch (err) {
     message('apTikTokMessage', 'Não foi possível conectar: ' + (err.message || 'erro desconhecido'), 'error');
     if (button) { button.disabled = false; button.textContent = '🎵 Conectar TikTok'; }
+  }
+}
+
+async function apTikTokCheckCreator() {
+  if (!currentUser) { message('apTikTokMessage', 'Entre na sua conta para consultar as permissões do TikTok.', 'error'); return; }
+  message('apTikTokMessage', 'Consultando as permissões da conta TikTok...', 'info');
+  try {
+    const { data, error } = await db.functions.invoke('ge-autopost-tiktok-oauth', { body: { action: 'creator_info' } });
+    if (error || !data?.success) {
+      message('apTikTokMessage', 'Não foi possível consultar: ' + (data?.error || error?.message || 'erro desconhecido') + (data?.needs_scope ? ' — o TikTok ainda precisa liberar a permissão de publicação.' : ''), 'error');
+      return;
+    }
+    const creator = data.creator || {};
+    const privacy = (creator.privacy_level_options || []).join(', ') || 'não informado';
+    message('apTikTokMessage', 'Conta @' + (creator.creator_username || 'TikTok') + ' · Privacidade permitida: ' + privacy + ' · Duração máxima: ' + (creator.max_video_post_duration_sec || '—') + 's', 'ok');
+  } catch (e) {
+    message('apTikTokMessage', 'Falha ao consultar o TikTok: ' + e.message, 'error');
   }
 }
 
