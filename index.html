@@ -490,6 +490,12 @@ main{padding:0 11px}
     <b>🎵 Conectar TikTok</b><br>
     Autorize o GE AUTOPOST a acessar sua conta TikTok. A conexão oficial será usada para preparar o envio de vídeos conforme as permissões aprovadas no TikTok Developers.
     <div class="row"><button class="primary" type="button" id="apTikTokConnect" onclick="apConnectTikTok()">🎵 Conectar TikTok</button><button class="soft" type="button" onclick="apTikTokCheckCreator()">Consultar permissões</button></div>
+    <div class="formgrid" style="margin-top:12px">
+     <label class="wide">Vídeo para enviar ao TikTok (MP4, MOV ou WebM)<input id="apTikTokVideoFile" type="file" accept="video/mp4,video/quicktime,video/webm"></label>
+     <label class="wide">Legenda do vídeo (opcional)<textarea id="apTikTokVideoCaption" maxlength="2200" rows="2" placeholder="Escreva a legenda para finalizar no TikTok"></textarea></label>
+    </div>
+    <div class="row"><button class="primary" type="button" id="apTikTokUploadButton" onclick="apTikTokUploadDraft()">Enviar vídeo como rascunho</button></div>
+    <div id="apTikTokUploadProgress" class="statusline" aria-live="polite"></div>
     <div id="apTikTokMessage" class="statusline"></div>
    </div>
    <div id="apChannelList" class="content-grid"></div>
@@ -1357,6 +1363,50 @@ async function apConnectTikTok() {
     message('apTikTokMessage', 'Não foi possível conectar: ' + (err.message || 'erro desconhecido'), 'error');
     if (button) { button.disabled = false; button.textContent = '🎵 Conectar TikTok'; }
   }
+}
+
+async function apTikTokUploadDraft() {
+  const fileInput = $('apTikTokVideoFile');
+  const file = fileInput?.files?.[0];
+  const button = $('apTikTokUploadButton');
+  const status = $('apTikTokUploadProgress');
+  const caption = String($('apTikTokVideoCaption')?.value || '').trim();
+  if (!currentUser || (!isAdmin && !hasAutopostPro)) { message('apTikTokMessage', 'Entre com uma conta com acesso ao GE AUTOPOST PRO.', 'error'); return; }
+  if (!file) { message('apTikTokUploadProgress', 'Selecione um vídeo antes de enviar.', 'error'); return; }
+  const mime = file.type || (file.name.toLowerCase().endsWith('.mov') ? 'video/quicktime' : '');
+  if (!['video/mp4','video/quicktime','video/webm'].includes(mime)) { message('apTikTokUploadProgress', 'Formato inválido. Use MP4, MOV ou WebM.', 'error'); return; }
+  if (file.size > 4 * 1024 * 1024 * 1024) { message('apTikTokUploadProgress', 'O vídeo ultrapassa o limite de 4 GB.', 'error'); return; }
+  button.disabled = true;
+  try {
+    message('apTikTokUploadProgress', 'Preparando o envio seguro para o TikTok...', 'info');
+    const { data, error } = await db.functions.invoke('ge-autopost-tiktok-oauth', { body: { action: 'video_init', video_size: file.size, mime_type: mime } });
+    if (error || !data?.success) throw new Error(data?.error || error?.message || 'Não foi possível iniciar o envio.');
+    const chunkSize = Number(data.chunk_size);
+    const totalChunks = Number(data.total_chunks);
+    if (!data.upload_url || !chunkSize || !totalChunks) throw new Error('O TikTok retornou dados de envio incompletos.');
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * chunkSize;
+      const end = i === totalChunks - 1 ? file.size : Math.min(start + chunkSize, file.size);
+      const chunk = file.slice(start, end);
+      message('apTikTokUploadProgress', 'Enviando vídeo: parte ' + (i + 1) + ' de ' + totalChunks + ' (' + Math.round(end / file.size * 100) + '%)...', 'info');
+      const response = await fetch(data.upload_url, {
+        method: 'PUT',
+        headers: { 'Content-Type': mime, 'Content-Length': String(chunk.size), 'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + file.size },
+        body: chunk
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => '');
+        throw new Error('TikTok recusou a parte ' + (i + 1) + ' (HTTP ' + response.status + '). ' + detail.slice(0, 180));
+      }
+    }
+    let captionNote = caption ? ' Legenda copiada para você colar no TikTok.' : '';
+    if (caption) { try { await navigator.clipboard.writeText(caption); } catch (_) {} }
+    message('apTikTokUploadProgress', '✅ Vídeo enviado ao TikTok como rascunho! Abra a caixa de entrada do TikTok, toque na notificação do GE AUTOPOST e conclua a edição/publicação.' + captionNote, 'ok');
+    fileInput.value = '';
+  } catch (e) {
+    const corsHint = /failed to fetch|networkerror|load failed/i.test(e.message) ? ' O navegador pode ter bloqueado o envio direto por CORS; nesse caso será necessário concluir pelo fluxo de upload do servidor.' : '';
+    message('apTikTokUploadProgress', 'Falha no envio: ' + e.message + corsHint, 'error');
+  } finally { button.disabled = false; }
 }
 
 async function apTikTokCheckCreator() {
