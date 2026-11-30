@@ -394,8 +394,8 @@ main{padding:0 11px}
  <div id="sallesProductList" class="products" style="margin-top:12px"><div class="empty">Carregando produtos do Radar...</div></div>
  <div id="salesIaMessage" class="statusline" role="status" aria-live="polite"></div>
 </div>
-</section>
 <div class="panel" id="salesIaAutoReply"><div class="demand-heading"><h3>🤖 Robô de respostas automáticas</h3><span class="pill">FACEBOOK</span></div><p class="muted">Responde comentários novos nas publicações da sua Página com uma mensagem e seu link de afiliado.</p><label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label><label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label><label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label><div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div><p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p></div>
+</section>
 <section id="autopost" class="section">
 <div class="panel">
  <div class="demand-heading"><h2>🚀 GE AUTOPOST AFILIADO</h2><span class="pill hot">CENTRAL PRO</span></div>
@@ -2402,6 +2402,7 @@ let salesIaEdits={},salesIaVideos={};
 function loadSallesLocal(){try{salesIaEdits=JSON.parse(localStorage.getItem('salesIaEdits')||'{}');salesIaVideos=JSON.parse(localStorage.getItem('salesIaVideos')||'{}');}catch(e){salesIaEdits={};salesIaVideos={};}}
 function saveSallesLocal(){localStorage.setItem('salesIaEdits',JSON.stringify(salesIaEdits));localStorage.setItem('salesIaVideos',JSON.stringify(salesIaVideos));}
 function renderSalles(){
+ if(currentUser&&$('salesBotEnabled')&&!$('salesBotEnabled').dataset.loaded){$('salesBotEnabled').dataset.loaded='1';salesBotLoad();}
  if(!isAdmin&&!hasPaidMembership)return;
  loadSallesLocal();
  const all=(products||[]).filter(p=>p&&p.origem==='shopee');calculateOpportunityScores(all);
