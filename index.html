@@ -450,6 +450,14 @@ main{padding:0 11px}
    <div id="apSelectedOfferPreview" class="content-grid"></div>
    <textarea id="apGeneratedText" rows="7" placeholder="O anúncio promocional aparecerá aqui"></textarea>
    <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar anúncio</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
+   <div class="panel" style="margin-top:14px">
+    <h4>🚀 Publicar este anúncio</h4>
+    <label>Escolha o canal<select id="apGeneratedChannel"><option value="">Selecione um canal cadastrado</option></select></label>
+    <div class="row" style="margin-top:10px"><button class="orange" type="button" onclick="apPublishGeneratedNow()">Publicar agora</button></div>
+    <label style="margin-top:12px">Agendar para<input id="apGeneratedScheduleAt" type="datetime-local"></label>
+    <div class="row"><button class="primary" type="button" onclick="apScheduleGenerated()">🗓️ Agendar publicação</button></div>
+    <small class="muted">O agendamento entra na fila do RADAR. A publicação sem intervenção depende da conexão oficial e autorização da plataforma escolhida.</small>
+   </div>
    <div id="apGenerateMessage" class="statusline" role="status" aria-live="polite"></div>
   </div>
  </section>
@@ -1063,6 +1071,12 @@ async function loadAutopost() {
     renderApSelectedOffer();
     showAutopostTab('offers');
     $('apPublicationChannel').innerHTML = options(apChannels, 'Selecione um canal');
+    const generatedChannel = $('apGeneratedChannel');
+    if (generatedChannel) {
+      const previousGeneratedChannel = generatedChannel.value;
+      generatedChannel.innerHTML = options(apChannels, 'Selecione um canal cadastrado');
+      if (apChannels.some(c => String(c.id) === String(previousGeneratedChannel))) generatedChannel.value = previousGeneratedChannel;
+    }
 
     $('apChannelList').innerHTML = apChannels.map(x => `
       <div class="content-card"><b>${esc(x.name)}</b>
@@ -1320,6 +1334,41 @@ async function apQueuePublication(e) {
     await loadAutopost();
     alert('Publicação registrada na fila!');
   } catch (e) { alert('Erro ao registrar publicação: ' + e.message); }
+}
+
+async function apPublishGeneratedNow() {
+  const offerId = $('apCopyOffer')?.value;
+  const channelId = $('apGeneratedChannel')?.value;
+  if (!offerId) return alert('Gere o anúncio e selecione uma oferta primeiro.');
+  if (!channelId) return alert('Escolha um canal cadastrado.');
+  $('apPublicationOffer').value = offerId;
+  $('apPublicationChannel').value = channelId;
+  await apPublishNow();
+}
+
+async function apScheduleGenerated() {
+  if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
+  const offerId = $('apCopyOffer')?.value;
+  const channelId = $('apGeneratedChannel')?.value;
+  const dateValue = $('apGeneratedScheduleAt')?.value;
+  if (!offerId) return alert('Gere o anúncio e selecione uma oferta primeiro.');
+  if (!channelId) return alert('Escolha um canal cadastrado.');
+  if (!dateValue) return alert('Escolha a data e o horário do agendamento.');
+  const scheduledAt = new Date(dateValue);
+  if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) return alert('Escolha um horário futuro.');
+  try {
+    await apApi('publications.create', {
+      offer_id: offerId,
+      channel_id: channelId,
+      status: 'queued',
+      scheduled_at: scheduledAt.toISOString()
+    });
+    $('apGeneratedScheduleAt').value = '';
+    await loadAutopost();
+    message('apGenerateMessage', 'Agendamento salvo na fila do RADAR. A postagem automática exige que o canal tenha integração oficial ativa.', 'ok');
+  } catch (error) {
+    message('apGenerateMessage', 'Não foi possível agendar: ' + error.message, 'error');
+  }
 }
 
 async function apPublishNow() {
