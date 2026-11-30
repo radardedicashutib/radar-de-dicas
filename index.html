@@ -452,11 +452,10 @@ main{padding:0 11px}
    <select id="apCopyOffer" onchange="apGenerateCopy()"><option value="">Selecione uma oferta</option></select>
    <div id="apSelectedOfferPreview" class="content-grid"></div>
    <div class="content-card ap-promo-wrap">
-    <div class="demand-heading"><h4>🎨 Arte promocional do produto</h4><span class="pill good">FORMATO 1080 × 1080</span></div>
-    <p class="muted">O RADAR valoriza a foto original com uma composição profissional. O produto não é alterado e nenhum desconto é inventado.</p>
-    <canvas id="apPromoCanvas" width="1080" height="1080" aria-label="Prévia da arte promocional"></canvas>
-    <div id="apPromoMessage" class="statusline">Selecione uma oferta e clique em Gerar anúncio para criar a arte.</div>
-    <div class="row"><button class="orange" type="button" onclick="apDownloadPromoArt()">⬇️ Baixar imagem promocional</button></div>
+    <h4>📷 Foto original do produto</h4>
+    <p class="muted">O GE AUTOPOST usará a imagem cadastrada para o produto, sem criar arte, moldura ou alterar a foto.</p>
+    <div id="apOriginalPhotoPreview" class="content-grid"><div class="empty">Selecione uma oferta para visualizar a foto original.</div></div>
+    <div id="apPromoMessage" class="statusline">A foto original será usada na publicação quando o canal permitir anexar imagem.</div>
    </div>
    <textarea id="apGeneratedText" rows="7" placeholder="O anúncio promocional aparecerá aqui"></textarea>
    <div class="row"><button class="soft" type="button" onclick="apGenerateCopy()">Gerar anúncio</button><button class="primary" type="button" onclick="apCopyText()">Copiar anúncio</button></div>
@@ -1113,8 +1112,11 @@ function renderApSelectedOffer(){
  const el=$('apSelectedOfferPreview'); if(!el)return;
  if(!o){el.innerHTML='';return;}
  const img=apOfferImage(o);
- el.innerHTML=`<div class="content-card">${img?`<img src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:190px;object-fit:contain">`:''}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
- apRenderPromoArt(o);
+ el.innerHTML=`<div class="content-card">${img?`<img src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:220px;object-fit:contain;background:#061329;border-radius:10px">`:'<div class="empty">Foto original não cadastrada para esta oferta.</div>'}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
+ const photo=$('apOriginalPhotoPreview');
+ if(photo)photo.innerHTML=img?`<div class="content-card"><img src="${esc(img)}" alt="${esc(o.title||'Foto original do produto')}" style="display:block;width:100%;max-height:340px;object-fit:contain;background:#061329;border-radius:10px"><p class="muted">Imagem original cadastrada na oferta.</p></div>`:'<div class="empty">Foto original não cadastrada. Atualize a imagem da oferta antes de publicar.</div>';
+ const status=$('apPromoMessage');
+ if(status)status.textContent=img?'Foto original carregada. Nenhuma arte promocional será criada.':'Esta oferta não tem foto original cadastrada.';
 }
 
 async function loadAutopost() {
@@ -1362,8 +1364,10 @@ async function apGenerateCopy() {
   const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
   // Publica o link oficial de afiliado da Shopee para evitar exibir o domínio técnico do Supabase no Facebook.
   $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${affiliateUrl}\n\n#oferta #promoção #achadinhos`;
-  apRenderPromoArt(x);
-  message('apGenerateMessage', 'Anúncio e arte promocional gerados. A imagem usa a foto original do produto; baixe a arte para anexá-la ao publicar.', 'ok');
+  renderApSelectedOffer();
+  message('apGenerateMessage', apOfferImage(x)
+    ? 'Anúncio gerado. A foto original do produto será usada; não será criada arte promocional.'
+    : 'Anúncio gerado, mas esta oferta está sem foto original. Cadastre a imagem antes de publicar.', apOfferImage(x) ? 'ok' : 'error');
 }
 
 async function apCopyText() {
@@ -1454,6 +1458,10 @@ async function apPublishNow() {
     alert('Esta oferta não possui link de afiliado.');
     return;
   }
+  if (!apOfferImage(offer)) {
+    alert('Esta oferta não tem foto original cadastrada. Atualize a imagem do produto antes de publicar.');
+    return;
+  }
 
   // Gera/recupera o link rastreável antes de preparar o compartilhamento.
   $('apCopyOffer').value = String(offerId);
@@ -1498,7 +1506,7 @@ async function apPublishNow() {
     instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
   } else if (provider === 'facebook') {
     destination = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(trackedUrl) + '&quote=' + encodedCaption;
-    instruction = 'O Facebook será aberto para compartilhar o link. Confira a prévia e confirme a publicação. A plataforma pode não aceitar a legenda inteira ou a imagem personalizada pelo compartilhamento web.';
+    instruction = 'O Facebook será aberto para compartilhar o link de afiliado. Confira se a prévia mostra a foto normal do produto; se não aparecer, anexe a foto original manualmente antes de confirmar.';
   } else if (provider === 'instagram') {
     instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
     destination = 'https://www.instagram.com/';
