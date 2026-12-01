@@ -240,7 +240,7 @@ main{padding:0 11px}
 <div class="video-placeholder">▶<b>10 DICAS PARA VENDER MAIS</b><small>O vídeo ficará disponível aqui para os assinantes ativos.</small></div>
 </div>
 </section>  <div class="notice" id="notice">
-<b>Importante:</b> os dados de vendas, comissão e concorrência dependem das informações disponíveis. No teste grátis, a busca automática na Shopee fica bloqueada; os produtos demonstrativos são cadastrados pelo administrador. O Radar atualiza os dados sincronizados a cada 6 horas quando a rotina de integração estiver configurada. O Índice de Oportunidade é uma estimativa, não garantia de vendas.
+<b>Importante:</b> os dados de vendas, comissão e concorrência dependem das informações disponíveis. No teste grátis, a busca automática na Shopee fica bloqueada; os produtos demonstrativos são cadastrados pelo administrador. O Radar consulta a Shopee automaticamente a cada 3 horas e envia recomendações ao GE AUTOPOST para revisão. Nenhuma oferta é publicada sem uma ação de publicação. O Índice de Oportunidade é uma estimativa, não garantia de vendas.
 </div>  <section class="authbox panel" id="authPanel">
 <h2>Acesse sua conta</h2>
 <p class="muted">Entre ou crie seu cadastro para acessar o Radar. O teste grátis de 3 dias começa após a confirmação do e-mail e é único por CPF.</p>
@@ -861,50 +861,21 @@ async function signOut(){
  }
 }
 
-const RADAR_DISCOVERY_INTERVAL_MS=3*60*60*1000;
-let radarDiscoveryTimer=null;
-let radarDiscoveryRunning=false;
-function scheduleRadarDiscovery(delay=RADAR_DISCOVERY_INTERVAL_MS){
- if(!isAdmin||!currentUser)return;
- if(radarDiscoveryTimer)clearTimeout(radarDiscoveryTimer);
- radarDiscoveryTimer=setTimeout(()=>{
-  radarDiscoveryTimer=null;
-  void runDailyRadarDiscovery();
- },Math.max(1000,delay));
-}
-async function runDailyRadarDiscovery(){
- if(!isAdmin||!currentUser)return;
- if(radarDiscoveryRunning){scheduleRadarDiscovery();return;}
- const storageKey='radarDailyDiscoveryLastRun';
- const lastRun=Number(localStorage.getItem(storageKey)||0);
- const elapsed=lastRun?Date.now()-lastRun:RADAR_DISCOVERY_INTERVAL_MS;
- if(lastRun&&elapsed<RADAR_DISCOVERY_INTERVAL_MS){
-  scheduleRadarDiscovery(RADAR_DISCOVERY_INTERVAL_MS-elapsed);
-  return;
- }
- radarDiscoveryRunning=true;
- try{
-  localStorage.setItem(storageKey,String(Date.now()));
-  message('appMessage','Atualizando as oportunidades da Shopee...','');
-  const {data,error}=await db.functions.invoke('radar-daily-opportunities',{body:{}});
-  if(error){
-   let detail=error.message||'Falha ao consultar a Shopee.';
-   try{const body=await error.context?.json?.();detail=body?.error||body?.message||detail;}catch(_){}
-   throw new Error(detail);
-  }
-  if(!data?.success)throw new Error(data?.error||'A atualização automática não foi concluída.');
-  localStorage.setItem(storageKey,String(Date.now()));
-  await loadProducts();
-  const added=Number(data.products_inserted)||0,updated=Number(data.products_updated)||0;
-  message('appMessage','Radar atualizado: '+added+' nova(s) oferta(s) adicionada(s) e '+updated+' produto(s) atualizado(s) pela Shopee.','ok');
-  if(document.getElementById('salles')?.classList.contains('active'))renderSalles();
- }catch(error){
-  console.error('Atualização automática RADAR SHOPEE:',error);
-  message('appMessage','Não foi possível atualizar as ofertas da Shopee: '+(error.message||'erro desconhecido'),'error');
- }finally{
-  radarDiscoveryRunning=false;
-  scheduleRadarDiscovery();
- }
+const RADAR_DATA_REFRESH_INTERVAL_MS=3*60*60*1000;
+let radarDataRefreshTimer=null;
+function scheduleRadarDataRefresh(){
+ if(!currentUser)return;
+ if(radarDataRefreshTimer)clearTimeout(radarDataRefreshTimer);
+ radarDataRefreshTimer=setTimeout(async()=>{
+  radarDataRefreshTimer=null;
+  if(!currentUser)return;
+  try{
+   await loadProducts();
+   if(document.getElementById('autopost')?.classList.contains('active'))await loadAutopost();
+   if(document.getElementById('salles')?.classList.contains('active'))renderSalles();
+  }catch(error){console.error('Atualização dos dados Shopee:',error);}
+  scheduleRadarDataRefresh();
+ },RADAR_DATA_REFRESH_INTERVAL_MS);
 }
 async function handleSession(session){
  currentUser=session?.user||null;
@@ -928,7 +899,7 @@ async function handleSession(session){
  await loadPublicContent();
  await loadSharedVideo();
  renderDashboard();
- if(isAdmin)runDailyRadarDiscovery();
+ scheduleRadarDataRefresh();
 }
 
 async function checkMembership(){
