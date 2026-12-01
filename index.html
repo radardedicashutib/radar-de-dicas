@@ -1758,8 +1758,10 @@ async function loadProducts(){
    taxaComissao:p.taxa_comissao??p.taxaComissao??p.commission_rate??p.commissionRate
   }));
   const cachedByItem=new Map();
-  savedShopee.forEach(p=>cachedByItem.set(String(p.itemId),p));
+  // O cache da busca não deve apagar dados mais completos já salvos no cadastro,
+  // como o total confirmado de afiliados divulgando.
   shopeeProducts.forEach(p=>cachedByItem.set(String(p.itemId||p.id),p));
+  savedShopee.forEach(p=>cachedByItem.set(String(p.itemId),p));
   shopeeProducts=Array.from(cachedByItem.values());
   manualProducts=rows.filter(p=>!(p.shop_id&&p.item_id)).map(p=>({
    ...p,
