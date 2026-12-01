@@ -271,13 +271,13 @@ main{padding:0 11px}
 <button type="button" data-tab="mais" onclick="showTab('mais')">🏆 O que mais vende</button>
 <button type="button" data-tab="semvendas" onclick="showTab('semvendas')">🆕 Produtos sem vendas na Shopee</button>
 <button type="button" data-tab="tendencias" onclick="showTab('tendencias')">🔥 Melhor pra postar nesta semana</button>
-<button type="button" data-tab="salvos" onclick="showTab('salvos')">⭐ Meus links</button>
+<button type="button" data-tab="robot" id="robotTab" onclick="showTab('robot')">🤖 Robô Automático <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="video" onclick="showTab('video')">🎥 Minhas dicas</button>
 <button type="button" data-tab="viral" id="viralTab" onclick="showTab('viral')">🎬 Criar vídeo UGC-POV VIRAIS</button>
 <button type="button" data-tab="salles" id="sallesTab" onclick="showTab('salles')">🧠 Sales IA</button>
 <button type="button" data-tab="planos" onclick="showTab('planos')">💳 Assinaturas</button>
 <button type="button" data-tab="autopost" id="autopostTab" onclick="showTab('autopost')">🚀 GE AUTOPOST AFILIADO <span class="pill hot">PRO</span></button>
-<button type="button" data-tab="cliques" id="clicksTab" class="hidden" onclick="showTab('cliques')">📊 Cliques</button>
+<button type="button" data-tab="cliques" id="clicksTab" class="hidden" onclick="showTab('cliques')">📊 Cliques <span class="pill hot">PRO</span></button>
 <button data-tab="admin" id="adminTab" class="hidden" onclick="showTab('admin')">⚙️ Administração</button>
 </nav>
 <section id="radar" class="section active">
@@ -395,7 +395,18 @@ main{padding:0 11px}
  <div id="sallesProductList" class="products" style="margin-top:12px"><div class="empty">Carregando produtos do Radar...</div></div>
  <div id="salesIaMessage" class="statusline" role="status" aria-live="polite"></div>
 </div>
-<div class="panel" id="salesIaAutoReply"><div class="demand-heading"><h3>🤖 Robô de respostas automáticas</h3><span class="pill">FACEBOOK</span></div><p class="muted">Responde comentários novos nas publicações da sua Página com uma mensagem e seu link de afiliado.</p><label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label><label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label><label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label><div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div><p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p></div>
+
+</section>
+<section id="robot" class="section">
+ <div class="panel" id="salesIaAutoReply">
+  <div class="demand-heading"><h2>🤖 Robô Automático</h2><span class="pill">FACEBOOK</span></div>
+  <p class="muted">Responde automaticamente aos novos comentários nas publicações da sua Página com uma mensagem e seu link de afiliado.</p>
+  <label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label>
+  <label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label>
+  <label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label>
+  <div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div>
+  <p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p>
+ </div>
 </section>
 <section id="autopost" class="section">
 <div class="panel">
@@ -676,6 +687,11 @@ function showTab(name){
   alert('A área Criar vídeos virais UGC / POV é exclusiva para assinantes pagos ativos.');
   return;
  }
+ if(name==='robot'&&!isAdmin&&!hasAutopostPro){
+  alert('O Robô Automático é exclusivo para assinantes PRO do GE AUTOPOST.');
+  showTab('autopost');
+  return;
+ }
  if(name==='admin'&&!isAdmin)return;
  if((name==='autopost'||name==='cliques')&&!isAdmin&&!hasPaidMembership){
   alert('O GE AUTOPOST e o relatório de cliques ficam disponíveis para assinantes do RADAR. Escolha um plano para continuar.');
@@ -944,6 +960,8 @@ async function checkAutopostAccess() {
   if (tab) tab.classList.toggle('hidden', !canSeeModule);
   const clicksTab = $('clicksTab');
   if (clicksTab) clicksTab.classList.toggle('hidden', !canSeeModule);
+  const robotTab = $('robotTab');
+  if (robotTab) robotTab.classList.toggle('hidden', !isAdmin && !hasAutopostPro);
   const access = $('autopostAccess');
   if (access) access.textContent = isAdmin
     ? 'Acesso administrador: controle total da central.'
