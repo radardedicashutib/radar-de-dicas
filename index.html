@@ -2544,8 +2544,13 @@ async function salesBotLoad(){
  catch(e){message('salesBotMessage',e.message,'error');}
 }
 async function salesBotSave(){
- try{const reply=String($('salesBotReply').value||'').trim();if(!reply.includes('{link}'))throw new Error('Inclua {link} na mensagem para inserir o link automaticamente.');const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:reply});message('salesBotMessage',r.message||'Configuração salva. O link será identificado pela publicação.','ok');}
- catch(e){message('salesBotMessage',e.message,'error');}
+ try{
+  const reply=String($('salesBotReply').value||'').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').trim();
+  if(!/\\{\\s*link\\s*\\}/i.test(reply))throw new Error('Mantenha o marcador {link} na mensagem. Ele será substituído pelo link do produto publicado.');
+  const normalizedReply=reply.replace(/\\{\\s*link\\s*\\}/ig,'{link}');
+  const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:normalizedReply});
+  message('salesBotMessage',r.message||'Configuração salva. O link será identificado pela publicação.','ok');
+ }catch(e){message('salesBotMessage',e.message,'error');}
 }
 
 /* GARANTE A TELA DE ACESSO VISÍVEL ENQUANTO A CONEXÃO É INICIALIZADA */
