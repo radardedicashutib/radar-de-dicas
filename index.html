@@ -584,7 +584,7 @@ main{padding:0 11px}
 </div>
 <div class="panel"><h2>Gerenciar produtos</h2><div id="adminList"></div></div>
 <div class="panel"><h2>🎥 Gerenciar vídeo principal — 10 dicas</h2><p class="muted">Adicione, substitua ou remova o vídeo exibido na tela inicial. O vídeo será salvo no bucket videos-radar.</p><div id="mainVideoAdminControls"><label style="display:block;font-weight:800;margin:12px 0 6px">Selecionar novo vídeo</label><input type="file" id="videoFileAdmin" accept="video/*"><div class="row"><button class="primary" type="button" onclick="loadVideo('admin')">Adicionar / trocar vídeo principal</button><button class="danger" type="button" onclick="removeVideo()">Remover vídeo publicado</button></div><div id="videoAdminMessage" class="statusline"></div></div><div class="video" id="adminVideoPreview" style="margin-top:12px"><div class="video-placeholder">Prévia do vídeo principal</div></div></div><div class="panel"><h2>Gerenciar prompts virais</h2><p class="muted">Somente o administrador pode cadastrar, editar e excluir.</p><form id="promptForm" onsubmit="savePrompt(event)"><input type="hidden" id="promptEditId"><div class="formgrid"><label>Título<input id="promptTitle" required></label><label>Categoria<input id="promptCategory" placeholder="Ex.: UGC, POV, demonstração"></label><label class="wide">Prompt completo<textarea id="promptContent" rows="5" required></textarea></label></div><div class="row"><button class="primary" type="submit">Salvar prompt</button><button class="soft" type="button" onclick="clearPromptForm()">Limpar</button></div></form><div id="adminPrompts"></div></div>
-<div class="panel"><h2>Gerenciar vídeos UGC e POV</h2><p class="muted">Envie vídeos para a biblioteca paga. Esta biblioteca é separada do vídeo antigo das 10 dicas.</p><form id="tutorialForm" onsubmit="saveTutorial(event)"><input type="hidden" id="tutorialEditId"><div class="formgrid"><label>Título<input id="tutorialTitle" required></label><label>Ordem<input id="tutorialOrder" type="number" min="0" value="0"></label><label class="wide">Descrição<textarea id="tutorialDescription" rows="3"></textarea></label><label class="wide">Arquivo de vídeo<input id="tutorialFile" type="file" accept="video/*"></label></div><div class="row"><button class="primary" type="submit">Salvar vídeo</button><button class="soft" type="button" onclick="clearTutorialForm()">Limpar</button></div></form><div id="adminTutorials"></div></div>
+<div class="panel"><h2>Gerenciar vídeos UGC e POV</h2><p class="muted">Envie vídeos para a biblioteca paga. Esta biblioteca é separada do vídeo antigo das 10 dicas.</p><form id="tutorialForm" onsubmit="saveTutorial(event)"><input type="hidden" id="tutorialEditId"><div class="formgrid"><label>Título<input id="tutorialTitle" required></label><label>Ordem<input id="tutorialOrder" type="number" min="0" value="0"></label><label class="wide">Descrição<textarea id="tutorialDescription" rows="3"></textarea></label><label class="wide">Arquivo de vídeo<input id="tutorialFile" type="file" accept="video/*,.mp4,.m4v,.mov,.webm,.avi,.mkv,.3gp,.3g2,.wmv,.flv,.mpeg,.mpg,.mts,.m2ts,.ts,.ogv,.ogg,.vob,.mxf,.asf,.rm,.rmvb"></label></div><div class="row"><button class="primary" type="submit">Salvar vídeo</button><button class="soft" type="button" onclick="clearTutorialForm()">Limpar</button></div></form><div id="adminTutorials"></div></div>
 <div class="panel">
 <h2>Solicitações de plano</h2>
 <p class="muted">Pagamentos aprovados são registrados em radar_assinaturas. A lista administrativa abaixo continua exibindo os cadastros legados da tabela assinantes.</p>
@@ -2320,19 +2320,34 @@ function renderPrompts(){
 }
 
 
+const tutorialVideoMimeByExtension={mp4:'video/mp4',m4v:'video/x-m4v',mov:'video/quicktime',webm:'video/webm',avi:'video/x-msvideo',mkv:'video/x-matroska','3gp':'video/3gpp','3g2':'video/3gpp2',wmv:'video/x-ms-wmv',flv:'video/x-flv',mpeg:'video/mpeg',mpg:'video/mpeg',mts:'video/mp2t',m2ts:'video/mp2t',ts:'video/mp2t',ogv:'video/ogg',ogg:'video/ogg',vob:'video/dvd',mxf:'application/mxf',asf:'video/x-ms-asf',rm:'application/vnd.rn-realmedia-vbr',rmvb:'application/vnd.rn-realmedia-vbr'};
+function tutorialVideoMime(file){
+ const type=String(file?.type||'').toLowerCase();
+ if(type.startsWith('video/'))return type;
+ const extension=String(file?.name||'').split('.').pop().toLowerCase();
+ return tutorialVideoMimeByExtension[extension]||'';
+}
+function tutorialStoragePathFromUrl(value){
+ try{
+  const url=new URL(value,location.href);
+  if(url.origin!==new URL(SUPABASE_URL,location.href).origin)return '';
+  const match=url.pathname.match(/\/storage\/v1\/object\/(?:public|sign)\/radar-ugc-videos\/(.+)$/i);
+  return match?decodeURIComponent(match[1]):'';
+ }catch(e){return '';}
+}
 async function resolveTutorialVideo(p){
- const raw=String(p.video_url||p.storage_path||p.url_video||p.arquivo||'').trim();
+ const raw=String(p.storage_path||p.video_url||p.url_video||p.arquivo||'').trim();
  if(!raw)return '';
- if(/^https?:\/\//i.test(raw))return raw;
- const path=String(p.storage_path||raw).replace(/^\/+/, '').replace(/^radar-ugc-videos\//,'');
+ const isHttpUrl=/^https?:\/\//i.test(raw);
+ const urlPath=isHttpUrl?tutorialStoragePathFromUrl(raw):'';
+ if(isHttpUrl&&!urlPath)return raw;
+ const path=String(urlPath||raw).replace(/^\/+/, '').replace(/^radar-ugc-videos\//i,'');
  try{
   const {data,error}=await db.storage.from('radar-ugc-videos').createSignedUrl(path,3600);
   if(!error&&data?.signedUrl)return data.signedUrl;
+  console.warn('Link assinado UGC:',error?.message||'URL temporária indisponível');
  }catch(e){console.warn('Link assinado UGC:',e);}
- try{
-  const {data}=db.storage.from('radar-ugc-videos').getPublicUrl(path);
-  return data?.publicUrl||'';
- }catch(e){console.warn('Link público UGC:',e);return '';}
+ return '';
 }
 
 async function renderTutorials(){
@@ -2408,11 +2423,13 @@ async function saveTutorial(event){
  const file=$('tutorialFile').files[0];
  const payload={titulo:$('tutorialTitle').value.trim(),ordem:numericValue($('tutorialOrder').value),descricao:$('tutorialDescription').value.trim()};
  if(file){
-  if(!file.type.startsWith('video/')){alert('Selecione um arquivo de vídeo válido.');return;}
+  const contentType=tutorialVideoMime(file);
+  if(!contentType){alert('Selecione um arquivo de vídeo. Formatos comuns como MP4, MOV, WEBM, AVI e MKV são aceitos.');return;}
   const path='ugc-'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-  const{data,error}=await db.storage.from('radar-ugc-videos').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'3600'});
+  const{data,error}=await db.storage.from('radar-ugc-videos').upload(path,file,{upsert:false,contentType,cacheControl:'3600'});
   if(error){alert('Erro no envio do vídeo: '+error.message);return;}
-  payload.video_url=db.storage.from('radar-ugc-videos').getPublicUrl(data.path).data.publicUrl;
+  payload.storage_path=data.path;
+  payload.video_url=data.path;
  }
  const result=id?await db.from('radar_tutoriais').update(payload).eq('id',id):await db.from('radar_tutoriais').insert(payload);
  if(result.error){alert('Não foi possível salvar o vídeo: '+result.error.message);return;}
