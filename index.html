@@ -2786,7 +2786,12 @@ function renderDemandRadar(){
  const categories={};
  source.forEach(p=>{const name=String(p.categoria||'Outros').trim()||'Outros';categories[name]=(categories[name]||0)+1;});
  const ranked=Object.entries(categories).sort((a,b)=>b[1]-a[1]);
- const zero=source.filter(p=>p.vendas!==null&&p.vendas!==undefined&&p.vendas!==''&&numericValue(p.vendas)===0);
+ // Produtos novos vêm de todos os produtos carregados, inclusive os importados da Shopee.
+ // Só entram quando a Shopee informa zero vendas e zero afiliados divulgando.
+ const zero=[...(products||[])].filter(p=>
+  p.vendas!==null&&p.vendas!==undefined&&p.vendas!==''&&numericValue(p.vendas)===0&&
+  p.concorrencia!==null&&p.concorrencia!==undefined&&p.concorrencia!==''&&numericValue(p.concorrencia)===0
+ );
  const makeCategoryCard=([name,count])=>`<button type="button" class="category-card" data-category="${esc(name)}" onclick="filterByCategory(this.dataset.category)"><strong>${esc(name)}</strong><span>${count} produto(s) — tocar para ver</span></button>`;
  const categoryRadar=$('categoryOverview');
  if(categoryRadar){
@@ -2799,7 +2804,7 @@ function renderDemandRadar(){
  }
  const newRadar=$('categoryRanking');
  if(newRadar){
-  const cards=zero.map(p=>`<button type="button" class="category-card radar-product-card" data-product="${esc(p.id)}" onclick="showProductInRadar(this.dataset.product)"><strong>${esc(p.nome||'Produto')}</strong><span><i class="zero-dot"></i>0 vendas • ${esc(p.categoria||'Outros')}</span></button>`);
+  const cards=zero.map(p=>`<button type="button" class="category-card radar-product-card" data-product="${esc(p.id)}" onclick="showProductInRadar(this.dataset.product)"><strong>${esc(p.nome||'Produto')}</strong><span><i class="zero-dot"></i>0 vendas • 0 afiliados divulgando • ${esc(p.categoria||'Outros')}</span></button>`);
   const center='<div class="radar-center">🆕<br>PRODUTOS NOVOS<small>NA PLATAFORMA</small></div>';
   const spacer='<div class="radar-spacer" aria-hidden="true"></div>';
   const slots=[cards[0]||spacer,cards[1]||spacer,cards[2]||spacer,cards[3]||spacer,center,cards[4]||spacer,cards[5]||spacer,cards[6]||spacer,cards[7]||spacer];
