@@ -321,6 +321,7 @@ main{padding:0 11px}
 </div>
 <div class="row">
 <button class="primary" id="searchShopeeButton" onclick="searchShopee()">🔎 BUSCAR NA SHOPEE</button>
+      <button class="soft" id="loadMoreShopeeButton" type="button" onclick="searchShopee(true)" style="display:none">＋ CARREGAR MAIS OFERTAS</button>
 <button class="soft" onclick="renderProducts()">Aplicar filtros</button>
 <button class="soft" onclick="clearFilters()">Limpar</button>
 </div>
@@ -622,6 +623,7 @@ let hasTrialAccess=false;
 let products=[];
 let manualProducts=[];
 let shopeeProducts=[];
+let shopeeSearchPage=1,shopeeHasNextPage=false,shopeeLastKeyword="";
 let saved=[];
 let radarNoveltyCount=0;
 let promptRows=[];
@@ -1737,7 +1739,7 @@ function normalizeShopeeProduct(p,index=0){
 }
 
 /* BUSCA AUTOMÁTICA NA SHOPEE POR PALAVRA */
-async function searchShopee(){
+async function searchShopee(loadMore=false){
  if(!currentUser){
   message('searchMessage','Entre na sua conta para pesquisar.','error');
   return;
@@ -1752,36 +1754,56 @@ async function searchShopee(){
   $('q').focus();
   return;
  }
+ if(loadMore&&(!shopeeHasNextPage||keyword!==shopeeLastKeyword))loadMore=false;
+ const nextPage=loadMore?shopeeSearchPage+1:1;
  const button=$('searchShopeeButton');
+ const moreButton=$('loadMoreShopeeButton');
  button.disabled=true;
- button.textContent='⏳ PESQUISANDO...';
- message('searchMessage','Consultando as ofertas disponíveis na Shopee. Aguarde...');
+ if(moreButton)moreButton.disabled=true;
+ button.textContent=loadMore?'⏳ CARREGANDO...':'⏳ PESQUISANDO...';
+ message('searchMessage',loadMore?'Buscando a próxima página de ofertas na Shopee...':'Consultando as ofertas mais recentes disponíveis na Shopee. Aguarde...');
  try{
-  const{data,error}=await db.functions.invoke('radar-shopee',{body:{keyword:keyword,page:1,limit:20}});
+  const{data,error}=await db.functions.invoke('radar-shopee',{body:{keyword:keyword,page:nextPage,limit:50}});
   if(error){
    console.error('Erro na Edge Function:',error);
-   throw new Error(error.message||'Não foi possível consultar a Shopee.');
+   let detail=error.message||'Não foi possível consultar a Shopee.';
+   try{const body=await error.context?.json?.();detail=body?.error||body?.message||detail;}catch(_){}
+   throw new Error(detail);
   }
   const resultList=data?.products||data?.data?.products||[];
-  if(!Array.isArray(resultList)){
-   throw new Error('A resposta da integração não veio no formato esperado.');
+  if(!Array.isArray(resultList))throw new Error('A resposta da integração não veio no formato esperado.');
+  const normalized=resultList.map((p,index)=>normalizeShopeeProduct(p,index));
+  if(loadMore){
+   const known=new Set(shopeeProducts.map(p=>String(p.itemId||p.id)));
+   shopeeProducts=[...shopeeProducts,...normalized.filter(p=>!known.has(String(p.itemId||p.id)))];
+  }else{
+   shopeeProducts=normalized;
+   shopeeLastKeyword=keyword;
   }
-  shopeeProducts=resultList.map((p,index)=>normalizeShopeeProduct(p,index));
+  shopeeSearchPage=nextPage;
+  shopeeHasNextPage=Boolean(data?.pageInfo?.hasNextPage??data?.data?.pageInfo?.hasNextPage);
   calculateOpportunityScores(shopeeProducts);
   products=[...shopeeProducts,...manualProducts];
   renderProducts();
+  if(moreButton){
+   moreButton.style.display=shopeeHasNextPage?'inline-flex':'none';
+   moreButton.disabled=false;
+  }
   let noveltyMessage='';
-  try{
-   const newCount=await registerRadarNovelties(shopeeProducts,keyword);
-   if(newCount)noveltyMessage=' • '+newCount+' novidade(s) identificada(s).';
-  }catch(e){console.warn('Novidades:',e);}
-  message('searchMessage',resultList.length+' produto(s) encontrado(s).'+noveltyMessage,'ok');
+  if(!loadMore){
+   try{
+    const newCount=await registerRadarNovelties(shopeeProducts,keyword);
+    if(newCount)noveltyMessage=' • '+newCount+' novidade(s) identificada(s).';
+   }catch(e){console.warn('Novidades:',e);}
+  }
+  message('searchMessage',shopeeProducts.length+' oferta(s) carregada(s)'+(shopeeHasNextPage?'. Há mais resultados disponíveis.':'.')+noveltyMessage,'ok');
  }catch(error){
   console.error('Erro na busca Shopee:',error);
   message('searchMessage',error.message||'Erro ao pesquisar na Shopee.','error');
  }finally{
   button.disabled=false;
   button.textContent='🔎 BUSCAR NA SHOPEE';
+  if(moreButton)moreButton.disabled=false;
  }
 }
 /* PARTE 5 — CONTINUAÇÃO DO RADAR DE DICAS */
