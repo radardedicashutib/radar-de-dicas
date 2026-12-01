@@ -2265,7 +2265,7 @@ async function deleteTutorial(id){
  await loadTutorials();
 }
 
-/* SOLICITAÇÕES DE PLANO */
+/* SOLICITAÇÕES E CHECKOUT DE PLANOS */
 async function requestPlan(plan){
  if(!currentUser){
   showTab('planos');
@@ -2273,24 +2273,45 @@ async function requestPlan(plan){
   $('authPanel').scrollIntoView({behavior:'smooth'});
   return;
  }
-
- const{error}=await db.from('radar_solicitacoes').insert({
-  user_id:currentUser.id,
-  email:currentUser.email,
-  plano:plan,
-  status:'pendente'
- });
-
- if(error){
-  $('planStatus').style.display='block';
-  $('planStatus').textContent='Não foi possível registrar a solicitação: '+error.message;
+ const status=$('planStatus');
+ status.style.display='block';
+ if(plan==='teste_gratis'){
+  const{error}=await db.from('radar_solicitacoes').insert({
+   user_id:currentUser.id,email:currentUser.email,plano:plan,status:'pendente'
+  });
+  if(error){status.textContent='Não foi possível registrar a solicitação: '+error.message;return;}
+  status.textContent='Solicitação do teste grátis registrada.';
   return;
  }
-
- $('planStatus').style.display='block';
- $('planStatus').textContent='Solicitação registrada. Aguarde as instruções de pagamento.';
+ if(!['mensal','anual','vitalicio'].includes(plan)){
+  status.textContent='Este módulo possui uma contratação separada. Entre em contato com o suporte para concluir.';
+  return;
+ }
+ const choice=window.prompt('Como deseja pagar? Digite PIX ou CARTAO.','PIX');
+ if(choice===null)return;
+ const billing=choice.trim().toUpperCase();
+ const billingType=billing==='PIX'?'PIX':(['CARTAO','CARTÃO','CREDIT_CARD'].includes(billing)?'CREDIT_CARD':null);
+ if(!billingType){status.textContent='Forma de pagamento inválida. Escolha PIX ou CARTAO.';return;}
+ const buttons=[...document.querySelectorAll('.plan button')];
+ buttons.forEach(b=>b.disabled=true);
+ status.textContent='Preparando seu checkout seguro do Asaas...';
+ try{
+  const{data,error}=await db.functions.invoke('rapid-endpoint',{body:{plano:plan,forma_pagamento:billingType}});
+  if(error){
+   let detail=error.message||'Não foi possível abrir o pagamento.';
+   try{const body=await error.context?.json?.();detail=body?.error||body?.message||detail;}catch(_){}
+   throw new Error(detail);
+  }
+  if(!data?.success||!data?.payment_url)throw new Error(data?.error||'O Asaas não retornou o link de pagamento.');
+  status.textContent='Checkout criado. Redirecionando para o pagamento...';
+  window.location.href=data.payment_url;
+ }catch(error){
+  console.error('Erro ao criar checkout:',error);
+  status.textContent='Não foi possível iniciar o pagamento: '+(error.message||'erro desconhecido');
+ }finally{
+  buttons.forEach(b=>b.disabled=false);
+ }
 }
-
 async function loadAdminRequests(){
  if(!isAdmin)return;
  const el=$('adminRequests');
