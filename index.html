@@ -861,7 +861,22 @@ async function signOut(){
  }
 }
 
-// A descoberta Shopee agora roda no servidor a cada três horas e envia recomendações ao GE AUTOPOST.
+const RADAR_DATA_REFRESH_INTERVAL_MS=3*60*60*1000;
+let radarDataRefreshTimer=null;
+function scheduleRadarDataRefresh(){
+ if(!currentUser)return;
+ if(radarDataRefreshTimer)clearTimeout(radarDataRefreshTimer);
+ radarDataRefreshTimer=setTimeout(async()=>{
+  radarDataRefreshTimer=null;
+  if(!currentUser)return;
+  try{
+   await loadProducts();
+   if(document.getElementById('autopost')?.classList.contains('active'))await loadAutopost();
+   if(document.getElementById('salles')?.classList.contains('active'))renderSalles();
+  }catch(error){console.error('Atualização dos dados Shopee:',error);}
+  scheduleRadarDataRefresh();
+ },RADAR_DATA_REFRESH_INTERVAL_MS);
+}
 async function handleSession(session){
  currentUser=session?.user||null;
  if(!currentUser){
@@ -884,6 +899,7 @@ async function handleSession(session){
  await loadPublicContent();
  await loadSharedVideo();
  renderDashboard();
+ scheduleRadarDataRefresh();
 }
 
 async function checkMembership(){
