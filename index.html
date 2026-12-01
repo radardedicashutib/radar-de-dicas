@@ -889,6 +889,9 @@ async function handleSession(session){
  await checkMembership();
  await activateCpfTrialIfNeeded();
  await checkMembership();
+ // Show admin video controls before unrelated async panel loading can fail.
+ $('videoAdminControls').classList.toggle('hidden',!isAdmin);
+ $('mainVideoAdminControls')?.classList.toggle('hidden',!isAdmin);
  await loadProducts();
  await loadSaved();
  await loadPublicContent();
