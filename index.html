@@ -402,6 +402,7 @@ main{padding:0 11px}
  <div class="demand-heading"><h2>🚀 GE AUTOPOST AFILIADO</h2><span class="pill hot">CENTRAL PRO</span></div>
  <p class="muted">Prepare uma oferta, organize seus canais e acompanhe suas publicações em um só lugar. Cada assinante administra somente seus próprios dados e conexões.</p>
  <div id="autopostAccess" class="notice">Verificando seu acesso PRO...</div>
+ <div id="autopostLocked" class="notice hidden"><b>🔒 Ative o módulo GE AUTOPOST AFILIADO</b><p>O GE AUTOPOST aparece para todos os assinantes do RADAR. Para usar ofertas, canais, anúncios e agendamentos, contrate o módulo adicional por R$ 500 ao ano.</p><button class="orange" type="button" onclick="showTab('planos')">Ver contratação do GE AUTOPOST</button></div>
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
@@ -520,6 +521,7 @@ main{padding:0 11px}
   <p class="muted">Veja quantas pessoas acessaram os links rastreáveis gerados pelo GE AUTOPOST.</p>
   <div class="stats"><div class="stat"><strong id="clickTotal">0</strong><small>Total de cliques</small></div><div class="stat"><strong id="clickOffers">0</strong><small>Ofertas com cliques</small></div></div>
   <div class="row"><button class="primary" type="button" onclick="loadClickStats()">🔄 Atualizar relatório</button></div>
+  <div id="clicksLocked" class="notice hidden"><b>🔒 Relatório incluído no GE AUTOPOST AFILIADO</b><p>Assine o módulo GE AUTOPOST para acompanhar os cliques dos seus links rastreáveis.</p><button class="orange" type="button" onclick="showTab('planos')">Ver contratação do GE AUTOPOST</button></div>
   <div id="clickStatsMessage" class="statusline"></div>
   <div id="clickOfferList" class="content-grid"><div class="empty">Clique em “Atualizar relatório” para consultar os dados.</div></div>
  </div>
@@ -675,12 +677,9 @@ function showTab(name){
   return;
  }
  if(name==='admin'&&!isAdmin)return;
- if(name==='autopost'&&!isAdmin&&!hasAutopostPro){
-  alert('O GE AUTOPOST AFILIADO é exclusivo para assinantes PRO ativos.');
-  return;
- }
- if(name==='cliques'&&!isAdmin&&!hasAutopostPro){
-  alert('O relatório de cliques é exclusivo para assinantes PRO ativos.');
+ if((name==='autopost'||name==='cliques')&&!isAdmin&&!hasPaidMembership){
+  alert('O GE AUTOPOST e o relatório de cliques ficam disponíveis para assinantes do RADAR. Escolha um plano para continuar.');
+  showTab('planos');
   return;
  }
  const section=document.getElementById(name);
@@ -700,12 +699,12 @@ function showTab(name){
   renderSalles();
   setTimeout(()=>section.scrollIntoView({behavior:'smooth',block:'start'}),50);
  }
- if(name==='autopost'&&(isAdmin||hasAutopostPro)){
-  loadAutopost().catch(error=>console.error('Erro ao abrir GE AUTOPOST:',error));
+ if(name==='autopost'&&(isAdmin||hasPaidMembership)){
+  if(hasAutopostPro||isAdmin)loadAutopost().catch(error=>console.error('Erro ao abrir GE AUTOPOST:',error));
   setTimeout(()=>section.scrollIntoView({behavior:'smooth',block:'start'}),50);
  }
- if(name==='cliques'&&(isAdmin||hasAutopostPro)){
-  loadClickStats().catch(error=>console.error('Erro ao carregar cliques:',error));
+ if(name==='cliques'&&(isAdmin||hasPaidMembership)){
+  if(hasAutopostPro||isAdmin)loadClickStats().catch(error=>console.error('Erro ao carregar cliques:',error));
   setTimeout(()=>section.scrollIntoView({behavior:'smooth',block:'start'}),50);
  }
 }
@@ -940,18 +939,25 @@ async function checkAutopostAccess() {
       }
     }
   }
+  const canSeeModule = isAdmin || hasPaidMembership;
   const tab = $('autopostTab');
-  if (tab) tab.classList.toggle('hidden', !isAdmin && !hasAutopostPro);
+  if (tab) tab.classList.toggle('hidden', !canSeeModule);
   const clicksTab = $('clicksTab');
-  if (clicksTab) clicksTab.classList.toggle('hidden', !isAdmin && !hasAutopostPro);
+  if (clicksTab) clicksTab.classList.toggle('hidden', !canSeeModule);
   const access = $('autopostAccess');
   if (access) access.textContent = isAdmin
     ? 'Acesso administrador: controle total da central.'
     : hasAutopostPro
-      ? 'Acesso PRO ativo: você administra somente suas próprias ofertas, canais e publicações.'
-      : 'Módulo bloqueado. Solicite o GE AUTOPOST AFILIADO PRO por R$ 1.000 ao ano.';
+      ? 'Módulo GE AUTOPOST ativo: você administra suas próprias ofertas, canais e publicações.'
+      : canSeeModule
+        ? 'Você já é assinante do RADAR. O GE AUTOPOST é um módulo adicional de R$ 500 por ano.'
+        : 'Faça uma assinatura do RADAR para visualizar as opções do GE AUTOPOST.';
   const work = $('autopostWorkspace');
   if (work) work.classList.toggle('hidden', !isAdmin && !hasAutopostPro);
+  const locked = $('autopostLocked');
+  if (locked) locked.classList.toggle('hidden', !canSeeModule || isAdmin || hasAutopostPro);
+  const clicksLocked = $('clicksLocked');
+  if (clicksLocked) clicksLocked.classList.toggle('hidden', !canSeeModule || isAdmin || hasAutopostPro);
 }
 
 async function loadClickStats() {
