@@ -428,7 +428,7 @@ main{padding:0 11px}
 </div>
 <div id="autopostWorkspace" class="hidden">
  <div class="stats">
-  <div class="stat"><strong id="apOfferCount">0</strong><small>Ofertas disponíveis</small></div>
+  <div class="stat"><strong id="apOfferCount">0</strong><small>Ofertas encontradas na Shopee</small></div>
   <div class="stat"><strong id="apChannelCount">0</strong><small>Meus canais</small></div>
   <div class="stat"><strong id="apQueueCount">0</strong><small>Na fila</small></div>
   <div class="stat"><strong id="apPublishedCount">0</strong><small>Publicações registradas</small></div>
@@ -861,13 +861,31 @@ async function signOut(){
  }
 }
 
+const RADAR_DISCOVERY_INTERVAL_MS=3*60*60*1000;
+let radarDiscoveryTimer=null;
+let radarDiscoveryRunning=false;
+function scheduleRadarDiscovery(delay=RADAR_DISCOVERY_INTERVAL_MS){
+ if(!isAdmin||!currentUser)return;
+ if(radarDiscoveryTimer)clearTimeout(radarDiscoveryTimer);
+ radarDiscoveryTimer=setTimeout(()=>{
+  radarDiscoveryTimer=null;
+  void runDailyRadarDiscovery();
+ },Math.max(1000,delay));
+}
 async function runDailyRadarDiscovery(){
  if(!isAdmin||!currentUser)return;
+ if(radarDiscoveryRunning){scheduleRadarDiscovery();return;}
  const storageKey='radarDailyDiscoveryLastRun';
  const lastRun=Number(localStorage.getItem(storageKey)||0);
- if(lastRun&&Date.now()-lastRun<20*60*60*1000)return;
- message('appMessage','Atualizando as oportunidades da Shopee automaticamente...','');
+ const elapsed=lastRun?Date.now()-lastRun:RADAR_DISCOVERY_INTERVAL_MS;
+ if(lastRun&&elapsed<RADAR_DISCOVERY_INTERVAL_MS){
+  scheduleRadarDiscovery(RADAR_DISCOVERY_INTERVAL_MS-elapsed);
+  return;
+ }
+ radarDiscoveryRunning=true;
  try{
+  localStorage.setItem(storageKey,String(Date.now()));
+  message('appMessage','Atualizando as oportunidades da Shopee...','');
   const {data,error}=await db.functions.invoke('radar-daily-opportunities',{body:{}});
   if(error){
    let detail=error.message||'Falha ao consultar a Shopee.';
@@ -883,9 +901,11 @@ async function runDailyRadarDiscovery(){
  }catch(error){
   console.error('Atualização automática RADAR SHOPEE:',error);
   message('appMessage','Não foi possível atualizar as ofertas da Shopee: '+(error.message||'erro desconhecido'),'error');
+ }finally{
+  radarDiscoveryRunning=false;
+  scheduleRadarDiscovery();
  }
 }
-
 async function handleSession(session){
  currentUser=session?.user||null;
  if(!currentUser){
@@ -1177,6 +1197,13 @@ function renderApSelectedOffer(){
  if(status)status.textContent=img?'Foto original carregada. Nenhuma arte promocional será criada.':'Esta oferta não tem foto original cadastrada.';
 }
 
+function updateShopeeOfferCount(){
+ const countEl=$('apOfferCount');
+ if(!countEl)return;
+ const count=(products||[]).filter(p=>p&&p.origem==='shopee').length;
+ countEl.textContent=count.toLocaleString('pt-BR');
+}
+
 async function loadAutopost() {
   if (!currentUser) return;
   await checkAutopostAccess();
@@ -1189,7 +1216,7 @@ async function loadAutopost() {
     apChannels = channels || [];
     apPublications = publications || [];
 
-    $('apOfferCount').textContent = apOffers.length;
+    updateShopeeOfferCount();
     $('apChannelCount').textContent = apChannels.length;
     $('apQueueCount').textContent = apPublications.filter(x => ['queued', 'draft'].includes(x.status)).length;
     $('apPublishedCount').textContent = apPublications.filter(x => x.status === 'published').length;
@@ -1796,6 +1823,7 @@ async function loadProducts(){
  renderTrends();
  renderDemandRadar();
  updateStats();
+ updateShopeeOfferCount();
  if($('semvendas')?.classList.contains('active'))renderWorthPosting();
 }
 
@@ -1888,6 +1916,7 @@ async function searchShopee(loadMore=false){
   shopeeHasNextPage=Boolean(data?.pageInfo?.hasNextPage??data?.data?.pageInfo?.hasNextPage);
   calculateOpportunityScores(shopeeProducts);
   products=[...shopeeProducts,...manualProducts];
+  updateShopeeOfferCount();
   try{localStorage.setItem('radarShopeeProducts',JSON.stringify(shopeeProducts));}catch(cacheError){console.warn('Não foi possível salvar o cache Shopee:',cacheError);}
   renderProducts();
   if($('semvendas')?.classList.contains('active'))renderWorthPosting();
