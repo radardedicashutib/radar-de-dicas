@@ -2533,7 +2533,150 @@ async function copyRadarLink(){
 let salesIaEdits={},salesIaVideos={};
 function loadSallesLocal(){try{salesIaEdits=JSON.parse(localStorage.getItem('salesIaEdits')||'{}');salesIaVideos=JSON.parse(localStorage.getItem('salesIaVideos')||'{}');}catch(e){salesIaEdits={};salesIaVideos={};}}
 function saveSallesLocal(){localStorage.setItem('salesIaEdits',JSON.stringify(salesIaEdits));localStorage.setItem('salesIaVideos',JSON.stringify(salesIaVideos));}
+let salesIaChannelsLoaded=false,salesIaChannelsLoading=false;
+async function salesIaLoadChannels(){
+ if(salesIaChannelsLoaded||salesIaChannelsLoading||!currentUser)return;
+ salesIaChannelsLoading=true;
+ try{
+  apChannels=await apApi('channels.list')||[];
+  salesIaChannelsLoaded=true;
+  renderSalles();
+ }catch(error){
+  message('salesIaMessage','Não foi possível carregar seus canais. Confira o acesso ao GE AUTOPOST: '+(error.message||'erro desconhecido'),'error');
+ }finally{salesIaChannelsLoading=false;}
+}
+async function salesIaEnsureOffer(product){
+ const affiliateUrl=apSafeUrl(product.link_afiliado);
+ if(!affiliateUrl)throw new Error('Esta oferta ainda não possui link de afiliado válido.');
+ if(!apOffers.length)apOffers=await apApi('offers.list')||[];
+ let offer=apOffers.find(x=>apSafeUrl(x.affiliate_url)===affiliateUrl);
+ if(!offer){
+  await apApi('offers.create',{
+   title:String(salesIaEdits[String(product.id)]?.title||product.nome||'Oferta Shopee').trim(),
+   description:String(product.descricao||'').trim(),
+   price:numericValue(product.preco)||null,
+   old_price:null,
+   original_url:apSafeUrl(product.link_produto)||null,
+   affiliate_url:affiliateUrl,
+   image_url:apSafeUrl(product.imagem_url)||null
+  });
+  apOffers=await apApi('offers.list')||[];
+  offer=apOffers.find(x=>apSafeUrl(x.affiliate_url)===affiliateUrl);
+ }
+ if(!offer)throw new Error('A oferta não apareceu no GE AUTOPOST. Atualize a central e tente novamente.');
+ return offer;
+}
+async function salesIaSignedVideoUrl(video,expiresSeconds=3600){
+ if(!video?.path) return '';
+ const {data,error}=await db.storage.from('radar-ugc-videos').createSignedUrl(video.path,expiresSeconds);
+ if(error||!data?.signedUrl)throw new Error('Não foi possível preparar o vídeo salvo: '+(error?.message||'link temporário indisponível'));
+ return new URL(data.signedUrl,SUPABASE_URL).href;
+}
+async function salesIaPublishNow(id){
+ const product=(products||[]).find(x=>String(x.id)===String(id));
+ if(!product)return message('salesIaMessage','Produto não encontrado no Radar.','error');
+ const channelId=$('salesIaChannel_'+id)?.value;
+ const channel=apChannels.find(x=>String(x.id)===String(channelId));
+ if(!channel)return message('salesIaMessage','Selecione um canal cadastrado antes de publicar.','error');
+ loadSallesLocal();
+ const caption=String($('salesIaCaption_'+id)?.value||'').trim();
+ salesIaEdits[id]={...(salesIaEdits[id]||{}),caption};saveSallesLocal();
+ try{
+  message('salesIaMessage','Preparando anúncio, vídeo e canal...','');
+  const offer=await salesIaEnsureOffer(product);
+  const video=salesIaVideos[String(id)];
+  const videoUrl=video?await salesIaSignedVideoUrl(video,3600):'';
+  const provider=String(channel.provider||'').toLowerCase();
+  if(provider==='facebook'){
+   const {data,error}=await db.functions.invoke('ge-autopost-facebook-publish',{body:{offer_id:offer.id,channel_id:channel.id,video_url:videoUrl,caption_override:caption}});
+   if(error||!data?.success)throw new Error(data?.error||error?.message||'Facebook não confirmou a publicação.');
+   await loadAutopost();
+   message('salesIaMessage','Publicado na Página '+(data.page_name||channel.name)+'. O produto ficou vinculado ao Robô Automático.','ok');
+   return;
+  }
+  if(provider==='instagram'){
+   const {data,error}=await db.functions.invoke('ge-autopost-instagram-publish',{body:{offer_id:offer.id,channel_id:channel.id,video_url:videoUrl,caption_override:caption}});
+   if(error||!data?.success)throw new Error(data?.error||error?.message||'Instagram não confirmou a publicação.');
+   await loadAutopost();
+   message('salesIaMessage','Publicado no Instagram '+(data.instagram_username?'@'+data.instagram_username:channel.name)+'.','ok');
+   return;
+  }
+  if(provider==='tiktok'){
+   const action=video?'video_init':'photo_init';
+   let body;
+   if(video){
+    const {data:blobData,error:blobError}=await db.storage.from('radar-ugc-videos').download(video.path);
+    if(blobError||!blobData)throw new Error('Não foi possível recuperar o vídeo salvo para o TikTok.');
+    const mime=video.type||blobData.type||'video/mp4';
+    const {data:init,error:initError}=await db.functions.invoke('ge-autopost-tiktok-oauth',{body:{action,video_size:blobData.size,mime_type:mime}});
+    if(initError||!init?.success)throw new Error(init?.error||initError?.message||'TikTok não iniciou o envio do vídeo.');
+    for(let start=0;start<blobData.size;start+=init.chunk_size){
+     const end=Math.min(start+init.chunk_size,blobData.size)-1;
+     const part=blobData.slice(start,end+1);
+     const upload=await fetch(init.upload_url,{method:'PUT',headers:{'Content-Type':mime,'Content-Range':'bytes '+start+'-'+end+'/'+blobData.size},body:part});
+     if(!upload.ok)throw new Error('TikTok recusou uma parte do vídeo (HTTP '+upload.status+').');
+    }
+    await navigator.clipboard?.writeText(caption+'\\n\\n'+String(product.link_afiliado||'')).catch(()=>{});
+    message('salesIaMessage','Vídeo enviado ao TikTok. Abra a caixa de entrada do TikTok para revisar e confirmar a publicação. ID: '+init.publish_id,'ok');
+    return;
+   }else{
+    const {data,error}=await db.functions.invoke('ge-autopost-tiktok-oauth',{body:{action:'photo_init',photo_url:apOfferImage(offer),title:offer.title,description:caption}});
+    if(error||!data?.success)throw new Error(data?.error||error?.message||'TikTok não aceitou a foto.');
+    message('salesIaMessage','Oferta enviada ao TikTok como rascunho. Confirme na caixa de entrada do aplicativo.','ok');return;
+   }
+  }
+  if(provider==='whatsapp'){
+   const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+   await navigator.clipboard?.writeText(text).catch(()=>{});
+   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+   message('salesIaMessage','WhatsApp aberto com a legenda e o link. Selecione o grupo e anexe o vídeo salvo antes de enviar.','ok');return;
+  }
+  if(provider==='telegram'){
+   const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+   await navigator.clipboard?.writeText(text).catch(()=>{});
+   window.open('https://t.me/share/url?url='+encodeURIComponent(product.link_afiliado)+'&text='+encodeURIComponent(caption),'_blank','noopener,noreferrer');
+   message('salesIaMessage','Telegram aberto com a legenda e o link. Anexe o vídeo salvo e confirme o envio.','ok');return;
+  }
+  const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+  await navigator.clipboard?.writeText(text).catch(()=>{});
+  message('salesIaMessage','Legenda e link copiados. Este canal exige anexar o vídeo e confirmar a publicação no próprio aplicativo.','ok');
+ }catch(error){
+  console.error('Sales IA publicar:',error);
+  message('salesIaMessage','Não foi possível publicar: '+(error.message||'erro desconhecido'),'error');
+ }
+}
+async function salesIaSchedule(id){
+ const product=(products||[]).find(x=>String(x.id)===String(id));
+ if(!product)return message('salesIaMessage','Produto não encontrado no Radar.','error');
+ const channelId=$('salesIaChannel_'+id)?.value;
+ const channel=apChannels.find(x=>String(x.id)===String(channelId));
+ if(!channel)return message('salesIaMessage','Selecione um canal cadastrado.','error');
+ if(String(channel.provider||'').toLowerCase()!=='facebook')return message('salesIaMessage','O agendamento automático pelo servidor está habilitado para Páginas do Facebook. Para outros canais, use Publicar agora.','error');
+ const dateValue=$('salesIaSchedule_'+id)?.value;
+ if(!dateValue)return message('salesIaMessage','Escolha a data e o horário da publicação.','error');
+ const scheduledAt=new Date(dateValue);
+ if(Number.isNaN(scheduledAt.getTime())||scheduledAt<=new Date())return message('salesIaMessage','Escolha um horário futuro.','error');
+ if(scheduledAt.getTime()>Date.now()+5*24*60*60*1000)return message('salesIaMessage','Para manter o vídeo disponível, agende em até 5 dias.','error');
+ loadSallesLocal();
+ const caption=String($('salesIaCaption_'+id)?.value||'').trim();
+ salesIaEdits[id]={...(salesIaEdits[id]||{}),caption};saveSallesLocal();
+ try{
+  message('salesIaMessage','Salvando agendamento...','');
+  const offer=await salesIaEnsureOffer(product);
+  const video=salesIaVideos[String(id)];
+  const mediaUrl=video?await salesIaSignedVideoUrl(video,6*24*60*60):null;
+  await apApi('publications.create',{offer_id:offer.id,channel_id:channel.id,status:'queued',scheduled_at:scheduledAt.toISOString(),media_url:mediaUrl,caption_override:caption});
+  apPublications=await apApi('publications.list')||[];
+  message('salesIaMessage','Agendamento salvo! O GE AUTOPOST publicará na Página do Facebook no horário escolhido.','ok');
+  const input=$('salesIaSchedule_'+id);if(input)input.value='';
+ }catch(error){
+  console.error('Sales IA agendamento:',error);
+  message('salesIaMessage','Não foi possível agendar: '+(error.message||'erro desconhecido'),'error');
+ }
+}
+
 function renderSalles(){
+ if(currentUser&&!salesIaChannelsLoaded&&!salesIaChannelsLoading)salesIaLoadChannels();
  if(currentUser&&$('salesBotEnabled')&&!$('salesBotEnabled').dataset.loaded){$('salesBotEnabled').dataset.loaded='1';salesBotLoad();}
  if(!isAdmin&&!hasPaidMembership)return;
  loadSallesLocal();
@@ -2547,7 +2690,8 @@ function renderSalles(){
   const id=String(p.id),edit=salesIaEdits[id]||{},video=salesIaVideos[id],title=edit.title||p.nome||'Produto';
   const caption=edit.caption||('🔥 Oferta encontrada no Radar! '+title+'. Confira os detalhes no link.');
   const image=p.imagem_url?'<img src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" style="width:100%;height:150px;object-fit:contain;background:#061329;border-radius:10px">':'';
-  return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button><button class="orange" type="button" onclick="salesIaPost(\''+esc(id)+'\')">🚀 Enviar para postar</button></div></article>';
+  const channelOptions='<option value="">Selecione o canal de publicação</option>'+apChannels.map(ch=>'<option value="'+esc(ch.id)+'">'+esc(ch.name)+' · '+esc(String(ch.provider||'').toUpperCase())+'</option>').join('');
+  return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button></div><label style="display:block;margin-top:12px">📡 Canal<select id="salesIaChannel_'+esc(id)+'">'+channelOptions+'</select></label><div class="actions" style="margin-top:10px"><button class="orange" type="button" onclick="salesIaPublishNow(\''+esc(id)+'\')">🚀 Publicar agora</button></div><label style="display:block;margin-top:10px">🗓️ Agendar para<input type="datetime-local" id="salesIaSchedule_'+esc(id)+'"></label><div class="actions"><button class="primary" type="button" onclick="salesIaSchedule(\''+esc(id)+'\')">🗓️ Agendar publicação</button></div></article>';
  }).join(''):'<div class="empty">Nenhum produto da Shopee carregado. Faça uma busca no Radar primeiro.</div>';
 }
 function salesIaEdit(id){
@@ -2571,12 +2715,7 @@ async function salesIaAttachVideo(id,input){
  }catch(error){console.error('Sales IA video upload:',error);message('salesIaMessage','Não foi possível enviar o vídeo: '+(error.message||'erro desconhecido'),'error');}
  finally{input.value='';}
 }
-async function salesIaPost(id){
- const p=(products||[]).find(x=>String(x.id)===String(id));if(!p){message('salesIaMessage','Produto não encontrado no Radar.','error');return;}
- loadSallesLocal();salesIaEdits[id]={...(salesIaEdits[id]||{}),caption:$('salesIaCaption_'+id)?.value||''};saveSallesLocal();
- if(!p.link_afiliado){message('salesIaMessage','Esta oferta ainda não possui link de afiliado.','error');return;}
- await apSendRadarProduct(id);
-}
+
 function resetSallesProductForm(){} function saveSallesProduct(){} function saveSallesKeyword(){} function saveSallesAds(){} function saveSallesFunnel(){} function exportSallesReport(){} function clearSallesData(){}
 
 
