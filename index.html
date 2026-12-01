@@ -2616,7 +2616,7 @@ async function salesIaPublishNow(id){
      const upload=await fetch(init.upload_url,{method:'PUT',headers:{'Content-Type':mime,'Content-Range':'bytes '+start+'-'+end+'/'+blobData.size},body:part});
      if(!upload.ok)throw new Error('TikTok recusou uma parte do vídeo (HTTP '+upload.status+').');
     }
-    await navigator.clipboard?.writeText(caption+'\\n\\n'+String(product.link_afiliado||'')).catch(()=>{});
+    await navigator.clipboard?.writeText(caption+'\n\n'+String(product.link_afiliado||'')).catch(()=>{});
     message('salesIaMessage','Vídeo enviado ao TikTok. Abra a caixa de entrada do TikTok para revisar e confirmar a publicação. ID: '+init.publish_id,'ok');
     return;
    }else{
@@ -2626,18 +2626,18 @@ async function salesIaPublishNow(id){
    }
   }
   if(provider==='whatsapp'){
-   const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+   const text=caption+'\n\n🛒 Compre aqui: '+product.link_afiliado;
    await navigator.clipboard?.writeText(text).catch(()=>{});
    window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
    message('salesIaMessage','WhatsApp aberto com a legenda e o link. Selecione o grupo e anexe o vídeo salvo antes de enviar.','ok');return;
   }
   if(provider==='telegram'){
-   const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+   const text=caption+'\n\n🛒 Compre aqui: '+product.link_afiliado;
    await navigator.clipboard?.writeText(text).catch(()=>{});
    window.open('https://t.me/share/url?url='+encodeURIComponent(product.link_afiliado)+'&text='+encodeURIComponent(caption),'_blank','noopener,noreferrer');
    message('salesIaMessage','Telegram aberto com a legenda e o link. Anexe o vídeo salvo e confirme o envio.','ok');return;
   }
-  const text=caption+'\\n\\n🛒 Compre aqui: '+product.link_afiliado;
+  const text=caption+'\n\n🛒 Compre aqui: '+product.link_afiliado;
   await navigator.clipboard?.writeText(text).catch(()=>{});
   message('salesIaMessage','Legenda e link copiados. Este canal exige anexar o vídeo e confirmar a publicação no próprio aplicativo.','ok');
  }catch(error){
