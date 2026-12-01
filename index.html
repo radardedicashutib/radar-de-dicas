@@ -1709,8 +1709,11 @@ async function apDelete(table, id) {
 }
 
 async function loadProducts(){
- // Busca todos os registros sem filtrar por 'ativo': produtos antigos também devem aparecer.
- // A ordenação é feita no navegador para não depender de um nome específico de coluna de data.
+ // Recupera também a última busca da Shopee salva neste aparelho.
+ try{
+  const cached=JSON.parse(localStorage.getItem('radarShopeeProducts')||'[]');
+  if(Array.isArray(cached))shopeeProducts=cached.filter(p=>p&&p.origem==='shopee');
+ }catch(e){console.warn('Cache Shopee inválido:',e);}
  try{
   const {data,error}=await db.from('produtos').select('*');
   if(error)throw error;
@@ -1720,12 +1723,28 @@ async function loadProducts(){
    const dbb=new Date(b.criado_em||b.created_at||b.createdAt||0).getTime()||0;
    return dbb-da;
   });
-  manualProducts=rows.map(p=>({...p,taxaComissao:p.taxa_comissao??p.taxaComissao??p.commission_rate??p.commissionRate,origem:'manual'}));
+  const savedShopee=rows.filter(p=>p.shop_id&&p.item_id).map(p=>({
+   ...p,
+   id:p.id,
+   origem:'shopee',
+   itemId:p.item_id,
+   shopId:p.shop_id,
+   taxaComissao:p.taxa_comissao??p.taxaComissao??p.commission_rate??p.commissionRate
+  }));
+  const cachedByItem=new Map();
+  savedShopee.forEach(p=>cachedByItem.set(String(p.itemId),p));
+  shopeeProducts.forEach(p=>cachedByItem.set(String(p.itemId||p.id),p));
+  shopeeProducts=Array.from(cachedByItem.values());
+  manualProducts=rows.filter(p=>!(p.shop_id&&p.item_id)).map(p=>({
+   ...p,
+   taxaComissao:p.taxa_comissao??p.taxaComissao??p.commission_rate??p.commissionRate,
+   origem:'manual'
+  }));
   products=[...shopeeProducts,...manualProducts];
-  if(isAdmin)message('appMessage',manualProducts.length+' produto(s) carregado(s) do cadastro.','ok');
+  localStorage.setItem('radarShopeeProducts',JSON.stringify(shopeeProducts));
+  if(isAdmin)message('appMessage',shopeeProducts.length+' oferta(s) Shopee e '+manualProducts.length+' produto(s) do cadastro carregados.','ok');
  }catch(error){
   console.error('Erro ao carregar produtos:',error);
-  // Não apaga da memória uma lista que já tenha sido carregada anteriormente.
   if(!manualProducts.length)manualProducts=[];
   products=[...shopeeProducts,...manualProducts];
   if(isAdmin)message('appMessage','Falha ao consultar produtos: '+(error.message||'erro desconhecido')+'. Os registros do banco não foram alterados.','error');
@@ -1827,6 +1846,7 @@ async function searchShopee(loadMore=false){
   shopeeHasNextPage=Boolean(data?.pageInfo?.hasNextPage??data?.data?.pageInfo?.hasNextPage);
   calculateOpportunityScores(shopeeProducts);
   products=[...shopeeProducts,...manualProducts];
+  try{localStorage.setItem('radarShopeeProducts',JSON.stringify(shopeeProducts));}catch(cacheError){console.warn('Não foi possível salvar o cache Shopee:',cacheError);}
   renderProducts();
   if(moreButton){
    moreButton.style.display=shopeeHasNextPage?'inline-flex':'none';
