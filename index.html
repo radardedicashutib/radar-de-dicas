@@ -850,6 +850,31 @@ async function signOut(){
  }
 }
 
+async function runDailyRadarDiscovery(){
+ if(!isAdmin||!currentUser)return;
+ const storageKey='radarDailyDiscoveryLastRun';
+ const lastRun=Number(localStorage.getItem(storageKey)||0);
+ if(lastRun&&Date.now()-lastRun<20*60*60*1000)return;
+ message('appMessage','Atualizando as oportunidades da Shopee automaticamente...','');
+ try{
+  const {data,error}=await db.functions.invoke('radar-daily-opportunities',{body:{}});
+  if(error){
+   let detail=error.message||'Falha ao consultar a Shopee.';
+   try{const body=await error.context?.json?.();detail=body?.error||body?.message||detail;}catch(_){}
+   throw new Error(detail);
+  }
+  if(!data?.success)throw new Error(data?.error||'A atualização automática não foi concluída.');
+  localStorage.setItem(storageKey,String(Date.now()));
+  await loadProducts();
+  const added=Number(data.products_inserted)||0,updated=Number(data.products_updated)||0;
+  message('appMessage','Radar atualizado: '+added+' nova(s) oferta(s) adicionada(s) e '+updated+' produto(s) atualizado(s) pela Shopee.','ok');
+  if(document.getElementById('salles')?.classList.contains('active'))renderSalles();
+ }catch(error){
+  console.error('Atualização automática RADAR SHOPEE:',error);
+  message('appMessage','Não foi possível atualizar as ofertas da Shopee: '+(error.message||'erro desconhecido'),'error');
+ }
+}
+
 async function handleSession(session){
  currentUser=session?.user||null;
  if(!currentUser){
@@ -869,6 +894,7 @@ async function handleSession(session){
  await loadPublicContent();
  await loadSharedVideo();
  renderDashboard();
+ if(isAdmin)runDailyRadarDiscovery();
 }
 
 async function checkMembership(){
