@@ -403,7 +403,7 @@ main{padding:0 11px}
   <p class="muted">Responde automaticamente aos novos comentários nas publicações da sua Página com uma mensagem e seu link de afiliado.</p>
   <label><input type="checkbox" id="salesBotEnabled"> Ativar respostas automáticas</label>
   <label style="display:block;margin-top:10px">Mensagem de resposta<textarea id="salesBotReply" rows="3" placeholder="Olá! 😊 Confira a oferta aqui: {link}"></textarea></label>
-  <label style="display:block;margin-top:10px">Link de afiliado padrão<input id="salesBotLink" type="url" placeholder="https://..."></label>
+  <p class="muted" style="margin-top:10px">🔗 O robô identifica automaticamente o produto de cada publicação feita pelo GE AUTOPOST e responde com o link de afiliado correspondente. Não é necessário cadastrar links manualmente.</p>
   <div class="actions"><button class="orange" type="button" onclick="salesBotSave()">💾 Salvar robô</button><button class="soft" type="button" onclick="salesBotLoad()">↻ Atualizar status</button></div>
   <p id="salesBotMessage" class="statusline" role="status" aria-live="polite">Configure a mensagem e o link. A ativação depende da assinatura do webhook no Meta.</p>
  </div>
@@ -1638,8 +1638,27 @@ async function apPublishNow() {
     destination = 'https://wa.me/?text=' + encodedCaption;
     instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
   } else if (provider === 'facebook') {
-    destination = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(trackedUrl) + '&quote=' + encodedCaption;
-    instruction = 'O Facebook será aberto para compartilhar o link de afiliado. Confira se a prévia mostra a foto normal do produto; se não aparecer, anexe a foto original manualmente antes de confirmar.';
+    try {
+      const { data, error } = await db.functions.invoke('ge-autopost-facebook-publish', {
+        body: { offer_id: offerId, channel_id: channelId }
+      });
+      if (error) {
+        let detail = data?.error || error.message || 'Falha ao publicar no Facebook.';
+        try {
+          const body = await error.context?.json?.();
+          detail = body?.error || body?.message || detail;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (!data?.success) throw new Error(data?.error || 'O Facebook não confirmou a publicação.');
+      await loadAutopost();
+      alert('✅ Publicação realizada na Página ' + (data.page_name || '') +
+        '.\\nO link desta oferta foi associado à publicação para o Robô Automático.\\nID: ' + data.provider_post_id);
+      return;
+    } catch (publishError) {
+      alert('Não foi possível publicar no Facebook: ' + (publishError.message || 'erro desconhecido'));
+      return;
+    }
   } else if (provider === 'instagram') {
     instruction = 'A legenda foi copiada. O Instagram não permite preencher automaticamente uma nova publicação pelo navegador; abra a criação, escolha a foto do produto, cole a legenda e publique.';
     destination = 'https://www.instagram.com/';
@@ -2521,11 +2540,11 @@ async function salesBotCall(action,payload={}){
  const result=await response.json().catch(()=>({}));if(!response.ok||result.success===false)throw new Error(result.error||'Falha ao comunicar com o robô.');return result;
 }
 async function salesBotLoad(){
- try{const r=await salesBotCall('get');$('salesBotEnabled').checked=!!r.settings?.enabled;$('salesBotReply').value=r.settings?.reply_text||'Olá! 😊 Confira a oferta aqui: {link}';$('salesBotLink').value=r.settings?.affiliate_url||'';message('salesBotMessage',r.page_name?'Página conectada: '+r.page_name+'. Configure e salve.':'Conecte uma Página do Facebook no GE AUTOPOST.','');}
+ try{const r=await salesBotCall('get');$('salesBotEnabled').checked=!!r.settings?.enabled;$('salesBotReply').value=r.settings?.reply_text||'Olá! 😊 Confira a oferta aqui: {link}';message('salesBotMessage',r.page_name?'Página conectada: '+r.page_name+'. O link de cada anúncio será identificado automaticamente.':'Conecte uma Página do Facebook no GE AUTOPOST.','');}
  catch(e){message('salesBotMessage',e.message,'error');}
 }
 async function salesBotSave(){
- try{const reply=String($('salesBotReply').value||'').trim(),link=String($('salesBotLink').value||'').trim();if(!reply.includes('{link}'))throw new Error('Inclua {link} na mensagem para inserir o link automaticamente.');if(!/^https:\/\//i.test(link))throw new Error('Informe um link de afiliado HTTPS válido.');const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:reply,affiliate_url:link});message('salesBotMessage',r.message||'Configuração salva. Falta confirmar a assinatura do webhook no Meta.','ok');}
+ try{const reply=String($('salesBotReply').value||'').trim();if(!reply.includes('{link}'))throw new Error('Inclua {link} na mensagem para inserir o link automaticamente.');const r=await salesBotCall('save',{enabled:$('salesBotEnabled').checked,reply_text:reply});message('salesBotMessage',r.message||'Configuração salva. O link será identificado pela publicação.','ok');}
  catch(e){message('salesBotMessage',e.message,'error');}
 }
 
