@@ -269,7 +269,7 @@ main{padding:0 11px}
 </section>  <nav class="tabs">
 <button type="button" class="active" data-tab="radar" onclick="showTab('radar')">🔎 Radar</button>
 <button type="button" data-tab="mais" onclick="showTab('mais')">🏆 O que mais vende</button>
-<button type="button" data-tab="semvendas" onclick="showTab('semvendas')">🆕 Produtos sem vendas na Shopee</button>
+<button type="button" data-tab="semvendas" onclick="showTab('semvendas')">💡 Vale a pena postar</button>
 <button type="button" data-tab="tendencias" onclick="showTab('tendencias')">🔥 Melhor pra postar nesta semana</button>
 <button type="button" data-tab="robot" id="robotTab" onclick="showTab('robot')">🤖 Robô Automático <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="video" onclick="showTab('video')">🎥 Minhas dicas</button>
@@ -331,7 +331,18 @@ main{padding:0 11px}
 </section>
 </section>
 <section id="semvendas" class="section">
-<div class="panel"><h2>🆕 Produtos sem vendas na Shopee</h2><p class="muted">Produtos cadastrados com zero vendas confirmadas. Itens sem retorno de vendas ficam separados como aguardando sincronização.</p><div id="zeroSalesList" class="products"><div class="empty">Carregando produtos...</div></div><h3 style="margin-top:20px">Aguardando sincronização</h3><div id="unknownSalesList" class="products"></div></div>
+<div class="panel">
+ <div class="demand-heading"><h2>💡 Vale a pena postar</h2><button class="soft" type="button" onclick="renderWorthPosting()">🔄 Atualizar</button></div>
+ <p class="muted">Ofertas que o Radar encontrou diretamente na Shopee e que o Sales IA recomenda avaliar para postagem.</p>
+ <div class="stats">
+  <div class="stat"><strong id="worthPostingAnalyzed">0</strong><small>Ofertas Shopee analisadas</small></div>
+  <div class="stat"><strong id="worthPostingReady">0</strong><small>Recomendadas pelo Sales IA</small></div>
+  <div class="stat"><strong id="worthPostingReview">0</strong><small>Precisam de revisão</small></div>
+ </div>
+ <p class="muted">O índice atual do Sales IA usa vendas, comissão e avaliação disponíveis. Tendência de crescimento e concorrência só aparecem quando a Shopee fornece esses dados; não são estimadas quando faltam.</p>
+ <div id="worthPostingMessage" class="statusline" role="status" aria-live="polite"></div>
+ <div id="worthPostingList" class="products"><div class="empty">Carregando ofertas da Shopee...</div></div>
+</div>
 </section>
 <section id="mais" class="section">
 <div class="panel">
@@ -708,7 +719,7 @@ function showTab(name){
  section.classList.add('active');
  if(name==='salvos')renderSaved();
  if(name==='mais')renderBest();
- if(name==='semvendas')loadZeroSalesProducts();
+ if(name==='semvendas')renderWorthPosting();
  if(name==='tendencias')renderTrends();
  if(name==='admin'&&isAdmin)loadAdminData();
  if(name==='salles'&&(isAdmin||hasPaidMembership)){
@@ -1785,7 +1796,7 @@ async function loadProducts(){
  renderTrends();
  renderDemandRadar();
  updateStats();
- if($('zeroSalesList'))loadZeroSalesProducts();
+ if($('semvendas')?.classList.contains('active'))renderWorthPosting();
 }
 
 /* NORMALIZAÇÃO DOS RESULTADOS DA SHOPEE */
@@ -1879,6 +1890,7 @@ async function searchShopee(loadMore=false){
   products=[...shopeeProducts,...manualProducts];
   try{localStorage.setItem('radarShopeeProducts',JSON.stringify(shopeeProducts));}catch(cacheError){console.warn('Não foi possível salvar o cache Shopee:',cacheError);}
   renderProducts();
+  if($('semvendas')?.classList.contains('active'))renderWorthPosting();
   if(moreButton){
    moreButton.style.display=shopeeHasNextPage?'inline-flex':'none';
    moreButton.disabled=false;
@@ -1983,22 +1995,63 @@ function clearFilters(){
 }
 
 /* PRODUTOS SEM VENDAS */
-async function loadZeroSalesProducts(){
- const zero=$('zeroSalesList');
- const unknown=$('unknownSalesList');
- if(!zero||!unknown)return;
-
- const list=products.filter(p=>p.origem==='manual');
- const noSales=list.filter(p=>p.vendas!==null&&p.vendas!==undefined&&Number(p.vendas)===0);
- const unknownSales=list.filter(p=>p.vendas===null||p.vendas===undefined||p.vendas==='');
-
- zero.innerHTML=noSales.length
-  ?noSales.map(productCard).join('')
-  :'<div class="empty">Nenhum produto com zero vendas informado.</div>';
-
- unknown.innerHTML=unknownSales.length
-  ?unknownSales.map(productCard).join('')
-  :'<div class="empty">Nenhum produto aguardando sincronização.</div>';
+function renderWorthPosting(){
+ const container=$('worthPostingList');
+ if(!container)return;
+ const fromShopee=(products||[]).filter(p=>p&&p.origem==='shopee');
+ calculateOpportunityScores(fromShopee);
+ const recommended=fromShopee
+  .filter(p=>Boolean(p.link_afiliado)&&commissionPercent(p)>0&&(Number(p.opportunityScore)||0)>=45)
+  .sort((a,b)=>(Number(b.opportunityScore)||0)-(Number(a.opportunityScore)||0));
+ $('worthPostingAnalyzed').textContent=fromShopee.length;
+ $('worthPostingReady').textContent=recommended.length;
+ $('worthPostingReview').textContent=Math.max(0,fromShopee.length-recommended.length);
+ if(!fromShopee.length){
+  container.innerHTML='<div class="empty">Ainda não há ofertas da Shopee carregadas. O Radar atualiza as ofertas automaticamente quando a conta administradora inicia a sessão.</div>';
+  return;
+ }
+ if(!recommended.length){
+  container.innerHTML='<div class="empty">O Sales IA analisou '+fromShopee.length+' oferta(s) da Shopee, mas nenhuma atingiu o critério atual de recomendação (link de afiliado, comissão informada e índice mínimo de 45).</div>';
+  return;
+ }
+ container.innerHTML=recommended.map(p=>{
+  const id=String(p.id||'');
+  const title=p.nome||'Produto Shopee';
+  const score=Number(p.opportunityScore)||0;
+  const sales=p.vendas===null||p.vendas===undefined||p.vendas===''?'Não informadas':numericValue(p.vendas).toLocaleString('pt-BR');
+  const commission=commissionPercent(p);
+  const competition=p.concorrencia===null||p.concorrencia===undefined||p.concorrencia===''?'Sem dado da Shopee':String(p.concorrencia);
+  const rawTrend=String(p.tendencia||'').trim();
+  const trend=!rawTrend||/sem informa|oferta shopee/i.test(rawTrend)?'Sem histórico de crescimento':rawTrend;
+  const image=p.imagem_url?'<img src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" loading="lazy" style="width:100%;height:160px;object-fit:contain;background:#061329;border-radius:10px">':'';
+  const busyButton=worthPostingBusy.has(id);
+  return '<article class="product">'+image+
+   '<span class="pill good">RECOMENDADO PELO SALES IA</span>'+
+   '<h3>'+esc(title)+'</h3>'+
+   '<div class="opportunity"><div class="opportunity-top"><b>ÍNDICE SALES IA</b><span class="opportunity-score">'+score+'/100</span></div><div class="opportunity-track"><div class="opportunity-fill" style="width:'+score+'%"></div></div></div>'+
+   '<div class="metrics"><div><b>'+sales+'</b><small>Vendas informadas</small></div><div><b>'+commission.toFixed(1)+'%</b><small>Comissão</small></div><div><b>'+esc(competition)+'</b><small>Concorrência</small></div></div>'+
+   '<p class="muted">Tendência: '+esc(trend)+'</p>'+
+   '<div class="actions"><button class="soft" type="button" onclick="openLink(\''+esc(id)+'\')">🔗 Abrir oferta</button>'+
+   '<button class="primary" type="button" data-worth-posting="'+esc(id)+'" onclick="worthPostingAddToAutopost(this.dataset.worthPosting)" '+(busyButton?'disabled':'')+'>'+(busyButton?'⏳ Adicionando...':'➕ Adicionar ao GE AUTOPOST')+'</button></div></article>';
+ }).join('');
+}
+const worthPostingBusy=new Set();
+async function worthPostingAddToAutopost(id){
+ const product=(products||[]).find(p=>String(p.id)===String(id)&&p.origem==='shopee');
+ if(!product)return message('worthPostingMessage','Oferta Shopee não encontrada. Atualize a lista.','error');
+ const button=Array.from(document.querySelectorAll('[data-worth-posting]')).find(el=>el.dataset.worthPosting===String(id));
+ if(button){button.disabled=true;button.textContent='⏳ Adicionando...';}
+ try{
+  await checkAutopostAccess();
+  if(!isAdmin&&!hasAutopostPro)throw new Error('O acesso ao GE AUTOPOST PRO é necessário para adicionar ofertas.');
+  apOffers=await apApi('offers.list')||[];
+  await salesIaEnsureOffer(product);
+  message('worthPostingMessage','Oferta Shopee adicionada à lista do GE AUTOPOST. Nenhuma publicação foi enviada.','ok');
+ }catch(error){
+  message('worthPostingMessage',error.message||'Não foi possível adicionar a oferta ao GE AUTOPOST.','error');
+ }finally{
+  if(button){button.disabled=false;button.textContent='➕ Adicionar ao GE AUTOPOST';}
+ }
 }
 
 /* LISTAS */
