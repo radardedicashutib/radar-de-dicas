@@ -1009,6 +1009,17 @@ async function checkAutopostAccess() {
   if (clicksLocked) clicksLocked.classList.toggle('hidden', !canSeeModule || isAdmin || hasAutopostPro);
 }
 
+let clickStatsRefreshTimer = null;
+function scheduleClickStatsRefresh() {
+  if (clickStatsRefreshTimer) clearTimeout(clickStatsRefreshTimer);
+  if (!currentUser || !document.getElementById('cliques')?.classList.contains('active')) return;
+  clickStatsRefreshTimer = setTimeout(() => {
+    clickStatsRefreshTimer = null;
+    if (currentUser && document.getElementById('cliques')?.classList.contains('active')) {
+      void loadClickStats();
+    }
+  }, 60 * 1000);
+}
 async function loadClickStats() {
   if (!currentUser || (!isAdmin && !hasAutopostPro)) {
     message('clickStatsMessage', 'Acesso exclusivo para assinantes PRO ativos.', 'error');
@@ -1041,6 +1052,7 @@ async function loadClickStats() {
     console.error('Relatório de cliques:', error);
     message('clickStatsMessage', 'Não foi possível consultar os cliques: ' + error.message, 'error');
   }
+  scheduleClickStatsRefresh();
 }
 
 function apSafeUrl(value) {
@@ -1530,15 +1542,24 @@ async function apGenerateCopy() {
     return;
   }
   $('apGeneratedText').value = 'Gerando link rastreável...';
+  let trackedUrl = '';
+  try {
+    const result = await apApi('clicks.create_link', { offer_id: String(x.id), destination_url: affiliateUrl });
+    trackedUrl = apSafeUrl(result?.tracking_url);
+    if (!trackedUrl) throw new Error('O servidor não retornou um link rastreável.');
+  } catch (error) {
+    $('apGeneratedText').value = '';
+    message('apGenerateMessage', 'Não foi possível preparar o link rastreável: ' + (error.message || 'erro desconhecido'), 'error');
+    return;
+  }
   const price = x.price ? `\n💰 Por ${money(x.price)}` : '';
   const old = x.old_price ? `\nAntes: ${money(x.old_price)}` : '';
   const publicDescription = apCleanPublicDescription(x.description) || 'Confira essa oportunidade!';
-  // Publica o link oficial de afiliado da Shopee para evitar exibir o domínio técnico do Supabase no Facebook.
-  $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${affiliateUrl}\n\n#oferta #promoção #achadinhos`;
+  $('apGeneratedText').value = `🔥 OFERTA DO DIA!\n${x.title}${price}${old}\n\n${publicDescription}\n\n🛒 Compre aqui: ${trackedUrl}\n\n#oferta #promoção #achadinhos`;
   renderApSelectedOffer();
   message('apGenerateMessage', apOfferImage(x)
-    ? 'Anúncio gerado. A foto original do produto será usada; não será criada arte promocional.'
-    : 'Anúncio gerado, mas esta oferta está sem foto original. Cadastre a imagem antes de publicar.', apOfferImage(x) ? 'ok' : 'error');
+    ? 'Anúncio gerado com link rastreável. A foto original do produto será usada; não será criada arte promocional.'
+    : 'Anúncio gerado com link rastreável, mas esta oferta está sem foto original. Cadastre a imagem antes de publicar.', apOfferImage(x) ? 'ok' : 'error');
 }
 
 async function apCopyText() {
