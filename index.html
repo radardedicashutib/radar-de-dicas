@@ -363,7 +363,7 @@ main{padding:0 11px}
 <p class="muted">Para trocar o vídeo atual, selecione outro arquivo e clique no botão abaixo. O novo vídeo substituirá o anterior.</p>
 <input type="file" id="videoFile" accept="video/*">
 <div class="row">
-<button class="primary" type="button" onclick="loadVideo()">TROCAR / MUDAR VÍDEO</button>
+<button class="primary" type="button" onclick="loadVideo()">ADICIONAR / TROCAR VÍDEO</button>
 <button class="soft" type="button" onclick="removeVideo()">Remover vídeo publicado</button>
 </div>
 </div>
@@ -889,6 +889,9 @@ async function handleSession(session){
  await checkMembership();
  await activateCpfTrialIfNeeded();
  await checkMembership();
+ // Show admin video controls before unrelated async panel loading can fail.
+ $('videoAdminControls').classList.toggle('hidden',!isAdmin);
+ $('mainVideoAdminControls')?.classList.toggle('hidden',!isAdmin);
  await loadProducts();
  await loadSaved();
  await loadPublicContent();
