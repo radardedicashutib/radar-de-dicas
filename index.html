@@ -2674,18 +2674,27 @@ async function salesIaPublishNow(id){
  const channelId=$('salesIaChannel_'+id)?.value;
  const channel=apChannels.find(x=>String(x.id)===String(channelId));
  if(!channel)return message('salesIaMessage','Selecione um canal cadastrado antes de publicar.','error');
+ const isFacebook=String(channel.provider||'').toLowerCase()==='facebook';
+ const publishButton=$('salesIaPublishButton_'+id);
+ const publishStatus=$('salesIaPublishStatus_'+id);
+ const setPublishStatus=(text,type='')=>{if(publishStatus){publishStatus.textContent=text;publishStatus.className='statusline '+type;}};
+ if(isFacebook&&publishButton?.disabled)return;
+ if(isFacebook&&publishButton){publishButton.disabled=true;publishButton.textContent='⏳ Publicando...';}
  loadSallesLocal();
  const caption=String($('salesIaCaption_'+id)?.value||'').trim();
  salesIaEdits[id]={...(salesIaEdits[id]||{}),caption};saveSallesLocal();
  try{
   message('salesIaMessage','Preparando anúncio, vídeo e canal...','');
+  if(isFacebook)setPublishStatus('Preparando publicação para o Facebook...');
   const offer=await salesIaEnsureOffer(product);
   const video=salesIaVideos[String(id)];
   const videoUrl=video?await salesIaSignedVideoUrl(video,3600):'';
   const provider=String(channel.provider||'').toLowerCase();
   if(provider==='facebook'){
+   setPublishStatus('Enviando para a Página '+channel.name+'...');
    const {data,error}=await db.functions.invoke('ge-autopost-facebook-publish',{body:{offer_id:offer.id,channel_id:channel.id,video_url:videoUrl,caption_override:caption}});
    if(error||!data?.success)throw new Error(data?.error||error?.message||'Facebook não confirmou a publicação.');
+   setPublishStatus('✅ Publicado na Página '+(data.page_name||channel.name)+'.');
    await loadAutopost();
    message('salesIaMessage','Publicado na Página '+(data.page_name||channel.name)+'. O produto ficou vinculado ao Robô Automático.','ok');
    return;
@@ -2738,7 +2747,11 @@ async function salesIaPublishNow(id){
   message('salesIaMessage','Legenda e link copiados. Este canal exige anexar o vídeo e confirmar a publicação no próprio aplicativo.','ok');
  }catch(error){
   console.error('Sales IA publicar:',error);
-  message('salesIaMessage','Não foi possível publicar: '+(error.message||'erro desconhecido'),'error');
+  const errorMessage='Não foi possível publicar: '+(error.message||'erro desconhecido');
+  if(isFacebook)setPublishStatus(errorMessage,'error');
+  message('salesIaMessage',errorMessage,'error');
+ }finally{
+  if(isFacebook&&publishButton){publishButton.disabled=false;publishButton.textContent='🚀 Publicar agora';}
  }
 }
 async function salesIaSchedule(id){
@@ -2787,7 +2800,7 @@ function renderSalles(){
   const caption=edit.caption||('🔥 Oferta encontrada no Radar! '+title+'. Confira os detalhes no link.');
   const image=p.imagem_url?'<img src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" style="width:100%;height:150px;object-fit:contain;background:#061329;border-radius:10px">':'';
   const channelOptions='<option value="">Selecione o canal de publicação</option>'+apChannels.map(ch=>'<option value="'+esc(ch.id)+'">'+esc(ch.name)+' · '+esc(String(ch.provider||'').toUpperCase())+'</option>').join('');
-  return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button></div><label style="display:block;margin-top:12px">📡 Canal<select id="salesIaChannel_'+esc(id)+'">'+channelOptions+'</select></label><div class="actions" style="margin-top:10px"><button class="orange" type="button" onclick="salesIaPublishNow(\''+esc(id)+'\')">🚀 Publicar agora</button></div><label style="display:block;margin-top:10px">🗓️ Agendar para<input type="datetime-local" id="salesIaSchedule_'+esc(id)+'"></label><div class="actions"><button class="primary" type="button" onclick="salesIaSchedule(\''+esc(id)+'\')">🗓️ Agendar publicação</button></div><small class="muted">Agendamento automático disponível para Página do Facebook. Outros canais podem ser publicados agora.</small></article>';
+  return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button></div><label style="display:block;margin-top:12px">📡 Canal<select id="salesIaChannel_'+esc(id)+'">'+channelOptions+'</select></label><div id="salesIaPublishStatus_'+esc(id)+'" class="statusline" role="status" aria-live="polite"></div><div class="actions" style="margin-top:10px"><button id="salesIaPublishButton_'+esc(id)+'" class="orange" type="button" onclick="salesIaPublishNow(\''+esc(id)+'\')">🚀 Publicar agora</button></div><label style="display:block;margin-top:10px">🗓️ Agendar para<input type="datetime-local" id="salesIaSchedule_'+esc(id)+'"></label><div class="actions"><button class="primary" type="button" onclick="salesIaSchedule(\''+esc(id)+'\')">🗓️ Agendar publicação</button></div><small class="muted">Agendamento automático disponível para Página do Facebook. Outros canais podem ser publicados agora.</small></article>';
  }).join(''):'<div class="empty">Nenhum produto da Shopee carregado. Faça uma busca no Radar primeiro.</div>';
 }
 function salesIaEdit(id){
