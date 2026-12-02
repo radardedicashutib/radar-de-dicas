@@ -2694,9 +2694,11 @@ async function salesIaPublishNow(id){
    setPublishStatus('Enviando para a Página '+channel.name+'...');
    const {data,error}=await db.functions.invoke('ge-autopost-facebook-publish',{body:{offer_id:offer.id,channel_id:channel.id,video_url:videoUrl,caption_override:caption}});
    if(error||!data?.success)throw new Error(data?.error||error?.message||'Facebook não confirmou a publicação.');
-   setPublishStatus('✅ Publicado na Página '+(data.page_name||channel.name)+'.');
-   await loadAutopost();
-   message('salesIaMessage','Publicado na Página '+(data.page_name||channel.name)+'. O produto ficou vinculado ao Robô Automático.','ok');
+   const publishedMessage='✅ Publicado na Página '+(data.page_name||channel.name)+'.';
+   setPublishStatus(publishedMessage);
+   message('salesIaMessage',publishedMessage+' O produto ficou vinculado ao Robô Automático.','ok');
+   alert(publishedMessage);
+   try{await loadAutopost();}catch(refreshError){console.error('Facebook publicado, mas não foi possível atualizar a lista:',refreshError);}
    return;
   }
   if(provider==='instagram'){
