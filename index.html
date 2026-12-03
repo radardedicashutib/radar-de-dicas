@@ -1615,7 +1615,7 @@ async function apQueuePublication(e) {
       const saved = await apQueueWhatsAppSchedule(payload.offer_id, payload.channel_id, new Date(scheduled));
       if (!saved) return;
       $('apPublicationForm').reset();
-      alert('Agendamento automático salvo para ' + saved.quando.toLocaleString('pt-BR') + '. O computador e o WhatsApp precisam permanecer ligados nesse horário.');
+      alert('Agendamento automático salvo para ' + saved.quando.toLocaleString('pt-BR') + '. Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp. Se ficar desconectado, o agendamento permanece na fila até reconectar.');
       return;
     }
     await apApi('publications.create', payload);
@@ -1647,7 +1647,7 @@ async function apQueueWhatsAppSchedule(offerId, channelId, scheduledAt) {
   const texto = $('apGeneratedText')?.value?.trim();
   if (!texto || texto === 'Gerando link rastreável...') throw new Error('Não foi possível preparar o anúncio e o link rastreável.');
   const quando = new Date(scheduledAt);
-  if (!confirm('Confirmar o envio automático aos grupos cadastrados do GE AUTOPOST em ' + quando.toLocaleString('pt-BR') + '?')) return null;
+  if (!confirm('Confirmar o envio automático aos grupos cadastrados do GE AUTOPOST em ' + quando.toLocaleString('pt-BR') + '? Se algum dispositivo ficar desconectado, a publicação permanece na fila até reconectar.')) return null;
   const result = await apApi('publications.create', {
     offer_id: offerId, channel_id: channelId, status: 'queued',
     scheduled_at: quando.toISOString(), caption_override: texto, media_url: imagem
@@ -1671,7 +1671,7 @@ async function apScheduleGenerated() {
       const saved = await apQueueWhatsAppSchedule(offerId, channelId, scheduledAt);
       if (!saved) return;
       $('apGeneratedScheduleAt').value = '';
-      message('apGenerateMessage', 'Agendamento registrado no RADAR para ' + saved.quando.toLocaleString('pt-BR') + '. O computador com GE AUTOPOST e o WhatsApp precisam estar ligados nesse horário.', 'ok');
+      message('apGenerateMessage', 'Agendamento registrado no RADAR para ' + saved.quando.toLocaleString('pt-BR') + '. Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp. Se ficar desconectado, o agendamento permanece na fila até reconectar.', 'ok');
       return;
     }
     await apApi('publications.create', {
@@ -1750,7 +1750,7 @@ async function apPublishNow() {
       return;
     }
   } else if (provider === 'whatsapp') {
-    if (!confirm('Confirmar o envio desta oferta aos grupos cadastrados do GE AUTOPOST? O computador e o WhatsApp precisam estar ligados.')) return;
+    if (!confirm('Confirmar o envio desta oferta aos grupos cadastrados do GE AUTOPOST? Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp.')) return;
     try {
       const scheduledAt = new Date(Date.now() + 10000);
       const result = await apApi('publications.create', {
@@ -1758,7 +1758,7 @@ async function apPublishNow() {
         scheduled_at: scheduledAt.toISOString(), caption_override: caption, media_url: apOfferImage(offer)
       });
       await loadAutopost();
-      alert('✅ Oferta encaminhada ao GE AUTOPOST para envio aos grupos cadastrados. O computador precisa estar ligado e conectado.');
+      alert('✅ Oferta encaminhada ao GE AUTOPOST para envio aos grupos cadastrados. Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp.');
       return;
     } catch (erro) {
       alert('Não foi possível colocar a oferta na fila: ' + (erro.message || 'erro desconhecido'));
