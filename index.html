@@ -1646,21 +1646,13 @@ async function apQueueWhatsAppSchedule(offerId, channelId, scheduledAt) {
   await apGenerateCopy();
   const texto = $('apGeneratedText')?.value?.trim();
   if (!texto || texto === 'Gerando link rastreável...') throw new Error('Não foi possível preparar o anúncio e o link rastreável.');
-  const response = await fetch('http://127.0.0.1:3210/destinos');
-  if (!response.ok) throw new Error('Não foi possível consultar os grupos do GE AUTOPOST.');
-  const data = await response.json();
-  const grupos = (data.destinos || []).filter(d => d.ativo && d.tipo === 'grupo');
-  if (!grupos.length) throw new Error('Nenhum grupo ativo está cadastrado.');
   const quando = new Date(scheduledAt);
-  const lista = grupos.map(g => g.nome).join('\\n• ');
-  if (!confirm('Confirmar o envio automático em ' + quando.toLocaleString('pt-BR') + ' para estes grupos?\\n\\n• ' + lista)) return null;
-  const queued = await fetch('http://127.0.0.1:3210/agendar', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto, imagem, scheduledAt: quando.toISOString() })
+  if (!confirm('Confirmar o envio automático aos grupos cadastrados do GE AUTOPOST em ' + quando.toLocaleString('pt-BR') + '?')) return null;
+  const result = await apApi('publications.create', {
+    offer_id: offerId, channel_id: channelId, status: 'queued',
+    scheduled_at: quando.toISOString(), caption_override: texto, media_url: imagem
   });
-  const result = await queued.json();
-  if (!queued.ok || !result.sucesso) throw new Error(result.erro || 'O servidor local não aceitou o agendamento.');
-  return { result, grupos, quando };
+  return { result, quando };
 }
 
 async function apScheduleGenerated() {
@@ -1679,7 +1671,7 @@ async function apScheduleGenerated() {
       const saved = await apQueueWhatsAppSchedule(offerId, channelId, scheduledAt);
       if (!saved) return;
       $('apGeneratedScheduleAt').value = '';
-      message('apGenerateMessage', 'Agendamento salvo no GE AUTOPOST local para ' + saved.quando.toLocaleString('pt-BR') + '. O computador e o WhatsApp precisam permanecer ligados nesse horário.', 'ok');
+      message('apGenerateMessage', 'Agendamento registrado no RADAR para ' + saved.quando.toLocaleString('pt-BR') + '. O computador com GE AUTOPOST e o WhatsApp precisam estar ligados nesse horário.', 'ok');
       return;
     }
     await apApi('publications.create', {
@@ -1758,23 +1750,18 @@ async function apPublishNow() {
       return;
     }
   } else if (provider === 'whatsapp') {
-    const destinos = await fetch('http://127.0.0.1:3210/destinos').then(r => { if (!r.ok) throw new Error('Não foi possível consultar os grupos cadastrados.'); return r.json(); });
-    const grupos = (destinos.destinos || []).filter(d => d.ativo && d.tipo === 'grupo');
-    if (!grupos.length) { alert('Nenhum grupo de ofertas ativo está cadastrado no GE AUTOPOST.'); return; }
-    const nomes = grupos.map(g => g.nome).join('\\n• ');
-    if (!confirm('Confirmar publicação desta oferta em todos estes grupos?\\n\\n• ' + nomes)) return;
+    if (!confirm('Confirmar o envio desta oferta aos grupos cadastrados do GE AUTOPOST? O computador e o WhatsApp precisam estar ligados.')) return;
     try {
-      const resposta = await fetch('http://127.0.0.1:3210/publicar', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ texto: caption, imagem: apOfferImage(offer) })
+      const scheduledAt = new Date(Date.now() + 10000);
+      const result = await apApi('publications.create', {
+        offer_id: offerId, channel_id: channelId, status: 'queued',
+        scheduled_at: scheduledAt.toISOString(), caption_override: caption, media_url: apOfferImage(offer)
       });
-      const resultado = await resposta.json();
-      if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.erro || 'Falha ao enviar aos grupos.');
       await loadAutopost();
-      alert('✅ Oferta enviada aos grupos: ' + resultado.enviados.join(', '));
+      alert('✅ Oferta encaminhada ao GE AUTOPOST para envio aos grupos cadastrados. O computador precisa estar ligado e conectado.');
       return;
     } catch (erro) {
-      alert('Não foi possível publicar nos grupos: ' + (erro.message || 'erro desconhecido') + '\\nVerifique se o GE AUTOPOST está ativo neste computador.');
+      alert('Não foi possível colocar a oferta na fila: ' + (erro.message || 'erro desconhecido'));
       return;
     }
   } else if (provider === 'facebook') {
