@@ -1713,8 +1713,25 @@ async function apPublishNow() {
       return;
     }
   } else if (provider === 'whatsapp') {
-    destination = 'https://wa.me/?text=' + encodedCaption;
-    instruction = 'O WhatsApp será aberto com o texto preenchido. Escolha a conversa ou grupo e confirme o envio. A imagem do produto deve ser anexada no WhatsApp.';
+    const destinos = await fetch('http://127.0.0.1:3210/destinos').then(r => { if (!r.ok) throw new Error('Não foi possível consultar os grupos cadastrados.'); return r.json(); });
+    const grupos = (destinos.destinos || []).filter(d => d.ativo && d.tipo === 'grupo');
+    if (!grupos.length) { alert('Nenhum grupo de ofertas ativo está cadastrado no GE AUTOPOST.'); return; }
+    const nomes = grupos.map(g => g.nome).join('\\n• ');
+    if (!confirm('Confirmar publicação desta oferta em todos estes grupos?\\n\\n• ' + nomes)) return;
+    try {
+      const resposta = await fetch('http://127.0.0.1:3210/publicar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texto: caption, imagem: apOfferImage(offer) })
+      });
+      const resultado = await resposta.json();
+      if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.erro || 'Falha ao enviar aos grupos.');
+      await loadAutopost();
+      alert('✅ Oferta enviada aos grupos: ' + resultado.enviados.join(', '));
+      return;
+    } catch (erro) {
+      alert('Não foi possível publicar nos grupos: ' + (erro.message || 'erro desconhecido') + '\\nVerifique se o GE AUTOPOST está ativo neste computador.');
+      return;
+    }
   } else if (provider === 'facebook') {
     try {
       const { data, error } = await db.functions.invoke('ge-autopost-facebook-publish', {
