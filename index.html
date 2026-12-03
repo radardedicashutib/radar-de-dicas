@@ -1688,6 +1688,22 @@ async function apScheduleGenerated() {
   }
 }
 
+function apShowPublishNotice(message) {
+  let notice = document.getElementById('apPublishSuccessNotice');
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'apPublishSuccessNotice';
+    notice.setAttribute('role', 'status');
+    notice.setAttribute('aria-live', 'polite');
+    notice.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:99999;max-width:calc(100vw - 28px);padding:14px 22px;border-radius:14px;background:#063d2d;color:#fff;border:1px solid #00d68f;box-shadow:0 8px 28px #0008;font-weight:800;text-align:center;font-size:15px;';
+    document.body.appendChild(notice);
+  }
+  notice.textContent = message;
+  notice.style.display = 'block';
+  clearTimeout(notice._hideTimer);
+  notice._hideTimer = setTimeout(() => { notice.style.display = 'none'; }, 4500);
+}
+
 async function apPublishNow() {
   if (!currentUser || (!isAdmin && !hasAutopostPro)) return;
   const offerId = $('apPublicationOffer').value;
@@ -1741,9 +1757,7 @@ async function apPublishNow() {
       }
       if (!data?.success) throw new Error(data?.error || 'A Meta não confirmou a publicação.');
       await loadAutopost();
-      alert('✅ Publicação enviada diretamente ao Instagram' +
-        (data.instagram_username ? ' @' + data.instagram_username : '') +
-        '.\nID da publicação: ' + data.provider_post_id);
+      apShowPublishNotice('Publicado com sucesso no Instagram!');
       return;
     } catch (publishError) {
       alert('Não foi possível publicar diretamente: ' + (publishError.message || 'erro desconhecido'));
@@ -1758,7 +1772,7 @@ async function apPublishNow() {
         scheduled_at: scheduledAt.toISOString(), caption_override: caption, media_url: apOfferImage(offer)
       });
       await loadAutopost();
-      alert('✅ Oferta encaminhada ao GE AUTOPOST para envio aos grupos cadastrados. Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp.');
+      apShowPublishNotice('Oferta encaminhada para a fila do WhatsApp.');
       return;
     } catch (erro) {
       alert('Não foi possível colocar a oferta na fila: ' + (erro.message || 'erro desconhecido'));
@@ -1779,8 +1793,7 @@ async function apPublishNow() {
       }
       if (!data?.success) throw new Error(data?.error || 'O Facebook não confirmou a publicação.');
       await loadAutopost();
-      alert('✅ Publicação realizada na Página ' + (data.page_name || '') +
-        '.\\nO link desta oferta foi associado à publicação para o Robô Automático.\\nID: ' + data.provider_post_id);
+      apShowPublishNotice('Publicado com sucesso no Facebook!');
       return;
     } catch (publishError) {
       alert('Não foi possível publicar no Facebook: ' + (publishError.message || 'erro desconhecido'));
@@ -1797,7 +1810,7 @@ async function apPublishNow() {
       });
       if (error || !data?.success) throw new Error(data?.error || error?.message || 'O TikTok não aceitou a foto.');
       await navigator.clipboard?.writeText(caption).catch(() => {});
-      alert('✅ Foto da oferta enviada ao TikTok como rascunho. Abra a caixa de entrada do TikTok e confirme a publicação.\nID: ' + data.publish_id + '\n\nObservação: o link de afiliado está na legenda preparada; confira como o TikTok o apresenta antes de publicar.');
+      apShowPublishNotice('Foto enviada ao TikTok. Confirme a publicação no aplicativo.');
       return;
     } catch (e) {
       alert('Não foi possível enviar a foto ao TikTok: ' + (e.message || 'erro desconhecido') + '\n\nSe aparecer url_ownership_unverified, será necessário verificar o domínio da imagem no TikTok Developers.');
