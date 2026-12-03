@@ -209,6 +209,14 @@ main{padding:0 11px}
 .ap-promo-wrap{min-width:0}
 #apPromoCanvas{display:block;width:100%;max-width:560px;height:auto;margin:12px auto;border-radius:16px;border:1px solid #3976a6;background:#071a35;box-shadow:0 12px 30px #0005}
 
+
+/* GE AUTOPOST: conexão local de leitura */
+#apLocalBridge{border-color:#2b7fbc;margin:14px 0 18px}
+.ap-local-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.ap-local-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-top:10px}
+.ap-local-destination{padding:10px 12px;border:1px solid #1c5482;border-radius:12px;background:#071a35}
+.ap-local-destination b{display:block;color:#fff}
+.ap-local-meta{font-size:12px;color:#b8c9df;margin-top:4px}
 </style>
 </head>
 <body>
@@ -439,6 +447,17 @@ main{padding:0 11px}
   <button type="button" data-ap-tab="channels" onclick="showAutopostTab('channels')">📘 Meus canais</button>
   <button type="button" data-ap-tab="schedule" onclick="showAutopostTab('schedule')">🗓️ Agendamento automático</button>
  </nav>
+
+ <div class="panel" id="apLocalBridge" aria-labelledby="apLocalBridgeTitle">
+  <div class="demand-heading"><h3 id="apLocalBridgeTitle">📱 WhatsApp do GE AUTOPOST neste computador</h3><span id="apLocalStatus" class="pill">Aguardando teste</span></div>
+  <p class="muted">Consulte a conexão do servidor local e os destinos já cadastrados.</p>
+  <div class="ap-local-toolbar">
+   <span id="apLocalWhatsapp" class="muted">WhatsApp: ainda não verificado</span>
+   <button class="soft" type="button" id="apLocalTestButton" onclick="testApLocalConnection()">🔄 Testar conexão e carregar destinos</button>
+  </div>
+  <div id="apLocalDestinations" class="ap-local-grid" aria-live="polite"><div class="empty">Clique em “Testar conexão e carregar destinos”.</div></div>
+  <p class="muted" style="font-size:12px;margin-bottom:0">Esta tela consulta informações. O servidor local não oferece envio de mensagens por esta integração.</p>
+ </div>
 
  <section id="apTabOffers" class="ap-subsection active">
   <div class="panel">
@@ -3179,6 +3198,72 @@ async function initializeRadar(){
  }catch(error){
   console.error('Erro ao iniciar o Radar:',error);
   message('authMessage','Não foi possível conectar ao sistema: '+(error?.message||String(error)),'error');
+ }
+}
+
+
+// Conexão de leitura com o servidor GE AUTOPOST do próprio computador.
+async function testApLocalConnection(){
+ const button=$('apLocalTestButton');
+ const status=$('apLocalStatus');
+ const whatsapp=$('apLocalWhatsapp');
+ const list=$('apLocalDestinations');
+ if(!button||!status||!whatsapp||!list)return;
+ button.disabled=true;
+ status.textContent='Conectando…';
+ status.className='pill hot';
+ whatsapp.textContent='WhatsApp: verificando…';
+ list.replaceChildren();
+ const loading=document.createElement('div');
+ loading.className='empty';
+ loading.textContent='Consultando os destinos cadastrados…';
+ list.appendChild(loading);
+ try{
+  const base='http://127.0.0.1:3210';
+  const responses=await Promise.all([
+   fetch(base+'/health',{method:'GET',cache:'no-store',mode:'cors'}),
+   fetch(base+'/status',{method:'GET',cache:'no-store',mode:'cors'}),
+   fetch(base+'/destinos',{method:'GET',cache:'no-store',mode:'cors'})
+  ]);
+  if(responses.some(response=>!response.ok))throw new Error('O servidor local não respondeu a todas as consultas.');
+  const [health,connection,destinationsData]=await Promise.all(responses.map(response=>response.json()));
+  if(health?.erro||connection?.erro||destinationsData?.erro)throw new Error('O servidor local retornou um erro.');
+  status.textContent=health?.servidor||'Servidor GE AUTOPOST ativo';
+  status.className='pill good';
+  whatsapp.textContent='WhatsApp: '+(connection?.conectado?'Conectado':(connection?.whatsapp||'Aguardando conexão'));
+  const destinations=Array.isArray(destinationsData?.destinos)?destinationsData.destinos:(Array.isArray(destinationsData)?destinationsData:[]);
+  list.replaceChildren();
+  if(!destinations.length){
+   const empty=document.createElement('div');
+   empty.className='empty';
+   empty.textContent='Nenhum destino cadastrado no servidor local.';
+   list.appendChild(empty);
+  }else{
+   destinations.forEach(destination=>{
+    const card=document.createElement('div');
+    card.className='ap-local-destination';
+    const name=document.createElement('b');
+    name.textContent=destination?.nome||'Destino sem nome';
+    const meta=document.createElement('div');
+    meta.className='ap-local-meta';
+    meta.textContent=(destination?.tipo||'destino')+' · '+(destination?.ativo?'Ativo':'Inativo');
+    card.append(name,meta);
+    list.appendChild(card);
+   });
+  }
+ }catch(error){
+  status.textContent='Servidor local indisponível';
+  status.className='pill';
+  whatsapp.textContent='Não foi possível consultar o WhatsApp.';
+  list.replaceChildren();
+  const notice=document.createElement('div');
+  notice.className='notice';
+  notice.setAttribute('role','status');
+  notice.textContent='Verifique se o servidor GE AUTOPOST está aberto neste computador e tente novamente.';
+  list.appendChild(notice);
+  console.error('Erro ao consultar o servidor GE AUTOPOST local:',error);
+ }finally{
+  button.disabled=false;
  }
 }
 
