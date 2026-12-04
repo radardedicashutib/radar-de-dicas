@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "radar-ge-v12";
+const CACHE_NAME = "radar-ge-v13";
 
 const APP_SHELL = [
   "./",
