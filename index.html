@@ -1614,8 +1614,9 @@ async function apQueuePublication(e) {
       if (!scheduled) throw new Error('Escolha a data e o horário para agendar no WhatsApp.');
       const saved = await apQueueWhatsAppSchedule(payload.offer_id, payload.channel_id, new Date(scheduled));
       if (!saved) return;
+      await loadAutopost();
       $('apPublicationForm').reset();
-      alert('Agendamento automático salvo para ' + saved.quando.toLocaleString('pt-BR') + '. Um dispositivo com GE AUTOPOST precisa estar ligado e conectado ao WhatsApp. Se ficar desconectado, o agendamento permanece na fila até reconectar.');
+      alert('Agendamento registrado na fila do GE AUTOPOST para ' + saved.quando.toLocaleString('pt-BR') + '. O grupo Shopee ativo receberá a publicação pelo serviço conectado.');
       return;
     }
     await apApi('publications.create', payload);
