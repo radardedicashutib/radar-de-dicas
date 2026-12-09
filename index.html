@@ -870,6 +870,7 @@ async function resetPassword(){
 }
 
 async function signOut(){
+ document.getElementById('gebot')?.remove();
  try{
   await ensureSupabase();
   await db.auth.signOut();
@@ -931,6 +932,7 @@ async function handleSession(session){
 
 async function checkMembership(){
  if(!currentUser)return;
+ document.getElementById('gebot')?.remove();
  isAdmin=currentUser.id===ADMIN_USER_ID;
  hasActiveMembership=false;
  hasPaidMembership=false;
@@ -2968,6 +2970,7 @@ function handleAuthStateChange(event,session){
   setTimeout(()=>handleSession(session),0);
  }
  if(event==='SIGNED_OUT'){
+ document.getElementById('gebot')?.remove();
   currentUser=null;
   isAdmin=false;
   hasActiveMembership=false;
