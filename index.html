@@ -282,6 +282,7 @@ main{padding:0 11px}
 <button type="button" data-tab="robot" id="robotTab" onclick="showTab('robot')">🤖 Robô Automático <span class="pill hot">PRO</span></button>
 <button type="button" data-tab="video" onclick="showTab('video')">🎥 Minhas dicas</button>
 <button type="button" data-tab="viral" id="viralTab" onclick="showTab('viral')">🎬 Criar vídeo UGC-POV VIRAIS</button>
+<button type="button" data-tab="gebot" onclick="showTab('gebot')">🤖 GE BOT INTELLIGENCE PRO</button>
 <button type="button" data-tab="salles" id="sallesTab" onclick="showTab('salles')">🧠 Sales IA</button>
 <button type="button" data-tab="planos" onclick="showTab('planos')">💳 Assinaturas</button>
 <button type="button" data-tab="autopost" id="autopostTab" onclick="showTab('autopost')">🚀 GE AUTOPOST AFILIADO <span class="pill hot">PRO</span></button>
@@ -709,6 +710,13 @@ function commissionPercent(p){
 }
 
 function showTab(name){
+ if(name==='gebot'&&(!currentUser||!isAdmin)){alert('Painel experimental exclusivo do administrador.');return;}
+ if(name==='gebot'&&!document.getElementById('gebot')){
+ const section=document.createElement('section');section.id='gebot';section.className='section';
+ const frame=document.createElement('iframe');frame.title='GE BOT INTELLIGENCE PRO';frame.style.cssText='width:100%;min-height:850px;border:0';frame.addEventListener('load',()=>{if(currentUser&&isAdmin){frame.contentWindow.geBotHostClient=db;}});frame.src='./ge-bot/index.html';section.append(frame);
+ document.getElementById('salles').insertAdjacentElement('afterend',section);
+ }
+
  if(name==='salles'&&!isAdmin&&!hasPaidMembership){
   alert('O Salles IA é exclusivo para assinantes pagos ativos.');
   return;
@@ -862,6 +870,7 @@ async function resetPassword(){
 }
 
 async function signOut(){
+ document.getElementById('gebot')?.remove();
  try{
   await ensureSupabase();
   await db.auth.signOut();
@@ -923,6 +932,7 @@ async function handleSession(session){
 
 async function checkMembership(){
  if(!currentUser)return;
+ document.getElementById('gebot')?.remove();
  isAdmin=currentUser.id===ADMIN_USER_ID;
  hasActiveMembership=false;
  hasPaidMembership=false;
@@ -2960,6 +2970,7 @@ function handleAuthStateChange(event,session){
   setTimeout(()=>handleSession(session),0);
  }
  if(event==='SIGNED_OUT'){
+ document.getElementById('gebot')?.remove();
   currentUser=null;
   isAdmin=false;
   hasActiveMembership=false;
