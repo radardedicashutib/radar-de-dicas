@@ -46,3 +46,21 @@ export async function createPausedCampaign(account:unknown,name:unknown,confirme
  const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();
  try{const res=await fetch('https://graph.facebook.com/v27.0/'+account+'/campaigns',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:name.trim(),objective:'OUTCOME_TRAFFIC',status:'PAUSED',special_ad_categories:'[]',is_adset_budget_sharing_enabled:'0'}),signal:AbortSignal.timeout(15000)});const data=await res.json();if(!res.ok||data.error)return {status:'meta_creation_denied',code:data.error?.code??null,subcode:data.error?.error_subcode??null};if(typeof data.id!=='string'||!/^\d+$/.test(data.id))return {status:'creation_unconfirmed_do_not_retry'};return {status:'campaign_created_paused',id:data.id};}catch{return {status:'creation_unconfirmed_do_not_retry'};}
 }
+
+export async function createPausedAdSet(body:Record<string,unknown>){
+ const id=body.campaign, min=Number(body.min), max=Number(body.max), budget=Number(body.budget), days=Number(body.days);
+ if(body.confirmed!==true||typeof id!=='string'||!/^\d{5,30}$/.test(id)||!Number.isInteger(min)||!Number.isInteger(max)||min<18||max>65||min>max||budget!==30||days!==3)return {status:'invalid_parameters'};
+ const permission=await probeMetaManagement();if(!permission.permissionVerified)return {status:permission.status};
+ const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();const headers={Authorization:'Bearer '+token};
+ const base='https://graph.facebook.com/v27.0/';
+ try{
+ const cr=await fetch(base+id+'?fields=id,account_id,status,effective_status,objective',{headers,signal:AbortSignal.timeout(10000)});const c=await cr.json();
+ if(!cr.ok||c.id!==id||c.status!=='PAUSED'||c.effective_status!=='PAUSED'||c.objective!=='OUTCOME_TRAFFIC'||!/^\d+$/.test(String(c.account_id)))return {status:'campaign_not_verified_paused'};
+ const account='act_'+c.account_id;const accounts=await probeMetaAds();if(!accounts.accounts?.some(a=>a.id===account&&a.currency==='BRL'&&a.accountStatus===1))return {status:'account_not_authorized'};
+ const existing=await fetch(base+id+'/adsets?fields=id,name,status&limit=1',{headers,signal:AbortSignal.timeout(10000)});const ex=await existing.json();if(!existing.ok||!Array.isArray(ex.data))return {status:'existing_check_failed'};if(ex.data.length||ex.paging?.next)return {status:'adset_already_exists',id:ex.data[0]?.id};
+ const start=new Date(Date.now()+3600000),end=new Date(start.getTime()+days*86400000);
+ const params=new URLSearchParams({name:'GE - Teste de tráfego 3 dias',campaign_id:id,status:'PAUSED',lifetime_budget:'3000',start_time:start.toISOString(),end_time:end.toISOString(),billing_event:'IMPRESSIONS',optimization_goal:'LINK_CLICKS',bid_strategy:'LOWEST_COST_WITHOUT_CAP',destination_type:'WEBSITE',targeting:JSON.stringify({geo_locations:{countries:['BR']},age_min:min,age_max:max,publisher_platforms:['facebook','instagram'],targeting_automation:{advantage_audience:0}})});
+ const res=await fetch(base+account+'/adsets',{method:'POST',headers:{...headers,'Content-Type':'application/x-www-form-urlencoded'},body:params,signal:AbortSignal.timeout(15000)});const d=await res.json();if(!res.ok||d.error)return {status:'meta_adset_denied',code:d.error?.code??null,subcode:d.error?.error_subcode??null};if(typeof d.id!=='string'||!/^\d+$/.test(d.id))return {status:'creation_unconfirmed_do_not_retry'};
+ const vr=await fetch(base+d.id+'?fields=id,status,effective_status,lifetime_budget,start_time,end_time',{headers,signal:AbortSignal.timeout(10000)});const v=await vr.json();return {status:vr.ok&&v.status==='PAUSED'?'adset_created_paused':'adset_created_verify_manually',id:d.id,start:start.toISOString(),end:end.toISOString()};
+ }catch{return {status:'creation_unconfirmed_do_not_retry'};}
+}
