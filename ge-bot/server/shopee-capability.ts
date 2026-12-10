@@ -5,7 +5,7 @@ export async function probeShopee(){
  const end=Math.floor(Date.now()/1000),start=end-7*86400;
  const sample=[];let cursor='',pages=0,more=true,stopReason='page_limit';const seen=new Set<string>();const ids=new Set<string>();let duplicates=0,unverified=0;
  try{
- for(let i=0;i<3;i++){
+ for(let i=0;i<10;i++){
  const args='purchaseTimeStart:'+start+', purchaseTimeEnd:'+end+', limit:20'+(cursor?', scrollId:'+JSON.stringify(cursor):'');
  const payload=JSON.stringify({query:'query { conversionReport('+args+') { nodes { conversionId conversionStatus netCommission grossCommission estimatedTotalCommission totalCommission utmContent } pageInfo { page limit hasNextPage scrollId } } }'});
  const timestamp=Math.floor(Date.now()/1000);
@@ -21,5 +21,5 @@ export async function probeShopee(){
  }
  }catch{stopReason='request_failed';}
  if(!pages)return {status:stopReason};
- return {status:'financial_sample',days:7,sampleCount:sample.length,requestedLimit:20,completeReport:false,duplicatesExcluded:duplicates,unverifiedExcluded:unverified,pagination:{page:pages,limit:20,possiblyMore:more,stopReason},sample};
+ return {status:'financial_sample',days:7,sampleCount:sample.length,requestedLimit:20,completeReport:!more&&unverified===0&&duplicates===0,duplicatesExcluded:duplicates,unverifiedExcluded:unverified,pagination:{page:pages,limit:20,possiblyMore:more,stopReason},sample};
 }
