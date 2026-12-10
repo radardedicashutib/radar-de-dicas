@@ -1,17 +1,18 @@
 // Server-only capability probe; never return credentials.
 export async function probeMetaAds(){
- const token=Deno.env.get('GE_BOT_META_READ_TOKEN');
+ const token=Deno.env.get('GE_BOT_META_READ_TOKEN')?.trim();
  if(!token)return {status:'authorization_required',permissionVerified:false};
+ if(!/^[A-Za-z0-9_-]+$/.test(token))return {status:'token_format_invalid',permissionVerified:false};
  try{
  const url=new URL('https://graph.facebook.com/v27.0/me/adaccounts');
  url.searchParams.set('fields','id,name,currency,account_status');
  url.searchParams.set('limit','100');
  const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
- const data=await response.json();
- if(!response.ok||data.error)return {status:'provider_denied',permissionVerified:false};
+ let data;try{data=await response.json();}catch{return {status:'meta_non_json_http_'+response.status,permissionVerified:false};}
+ if(!response.ok||data.error)return {status:'meta_http_'+response.status+'_code_'+(Number.isInteger(data.error?.code)?data.error.code:'unknown'),permissionVerified:false};
  if(!Array.isArray(data.data))return {status:'unexpected_response',permissionVerified:false};
  return {status:'accounts_retrieved',permissionVerified:true,accounts:data.data.map((a:{id:string,name:string,currency:string,account_status:number})=>({id:a.id,name:a.name,currency:a.currency,accountStatus:a.account_status})),hasMore:Boolean(data.paging?.next)};
- }catch{return {status:'provider_unavailable',permissionVerified:false};}
+ }catch(e){return {status:e instanceof Error&&['TimeoutError','AbortError'].includes(e.name)?'meta_timeout':'meta_network_error',permissionVerified:false};}
 }
 
 export async function readMetaCampaigns(account:unknown,period:unknown){
@@ -20,15 +21,15 @@ export async function readMetaCampaigns(account:unknown,period:unknown){
  if(accounts.status!=='accounts_retrieved')return {status:accounts.status};
  const selected=accounts.accounts?.find(a=>a.id===account);
  if(!selected)return {status:'account_not_authorized'};
- const token=Deno.env.get('GE_BOT_META_READ_TOKEN');
+ const token=Deno.env.get('GE_BOT_META_READ_TOKEN')?.trim();
  const url=new URL('https://graph.facebook.com/v27.0/'+account+'/insights');
  for(const [k,v] of Object.entries({level:'campaign',fields:'campaign_id,campaign_name,spend,impressions,clicks,inline_link_clicks,date_start,date_stop',date_preset:String(period),limit:'100'}))url.searchParams.set(k,v);
  try{
  const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
- const data=await res.json();
+ let data;try{data=await res.json();}catch{return {status:'meta_non_json_http_'+res.status};}
  if(!res.ok||data.error||!Array.isArray(data.data))return {status:'provider_denied'};
  const num=(v:unknown)=>typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
  const campaigns=data.data.map((c:Record<string,unknown>)=>({id:String(c.campaign_id??''),name:String(c.campaign_name??''),spend:num(c.spend),impressions:num(c.impressions),clicks:num(c.clicks),linkClicks:num(c.inline_link_clicks),start:c.date_start,end:c.date_stop}));
  return {status:'campaigns_retrieved',currency:selected.currency,campaigns,hasMore:Boolean(data.paging?.next)};
- }catch{return {status:'provider_unavailable'};}
+ }catch(e){return {status:e instanceof Error&&['TimeoutError','AbortError'].includes(e.name)?'meta_timeout':'meta_network_error'};}
 }
