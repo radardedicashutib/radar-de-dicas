@@ -13,3 +13,22 @@ export async function probeMetaAds(){
  return {status:'accounts_retrieved',permissionVerified:true,accounts:data.data.map((a:{id:string,name:string,currency:string,account_status:number})=>({id:a.id,name:a.name,currency:a.currency,accountStatus:a.account_status})),hasMore:Boolean(data.paging?.next)};
  }catch{return {status:'provider_unavailable',permissionVerified:false};}
 }
+
+export async function readMetaCampaigns(account:unknown,period:unknown){
+ if(typeof account!=='string'||!/^act_\d{5,30}$/.test(account)||!['last_7d','last_30d','yesterday'].includes(String(period)))return {status:'invalid_parameters'};
+ const accounts=await probeMetaAds();
+ if(accounts.status!=='accounts_retrieved')return {status:accounts.status};
+ const selected=accounts.accounts?.find(a=>a.id===account);
+ if(!selected)return {status:'account_not_authorized'};
+ const token=Deno.env.get('GE_BOT_META_READ_TOKEN');
+ const url=new URL('https://graph.facebook.com/v27.0/'+account+'/insights');
+ for(const [k,v] of Object.entries({level:'campaign',fields:'campaign_id,campaign_name,spend,impressions,clicks,inline_link_clicks,date_start,date_stop',date_preset:String(period),limit:'100'}))url.searchParams.set(k,v);
+ try{
+ const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
+ const data=await res.json();
+ if(!res.ok||data.error||!Array.isArray(data.data))return {status:'provider_denied'};
+ const num=(v:unknown)=>typeof v==='string'&&v.trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
+ const campaigns=data.data.map((c:Record<string,unknown>)=>({id:String(c.campaign_id??''),name:String(c.campaign_name??''),spend:num(c.spend),impressions:num(c.impressions),clicks:num(c.clicks),linkClicks:num(c.inline_link_clicks),start:c.date_start,end:c.date_stop}));
+ return {status:'campaigns_retrieved',currency:selected.currency,campaigns,hasMore:Boolean(data.paging?.next)};
+ }catch{return {status:'provider_unavailable'};}
+}
