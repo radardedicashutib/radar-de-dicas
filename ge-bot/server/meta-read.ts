@@ -33,3 +33,8 @@ export async function readMetaCampaigns(account:unknown,period:unknown){
  return {status:'campaigns_retrieved',currency:selected.currency,campaigns,hasMore:Boolean(data.paging?.next)};
  }catch(e){return {status:e instanceof Error&&['TimeoutError','AbortError'].includes(e.name)?'meta_timeout':'meta_network_error'};}
 }
+
+export async function probeMetaManagement(){
+ const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();if(!token||! /^[A-Za-z0-9_-]+$/.test(token))return {status:'management_token_missing_or_invalid',permissionVerified:false};
+ try{const res=await fetch('https://graph.facebook.com/v27.0/me/permissions',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});const data=await res.json();if(!res.ok||!Array.isArray(data.data))return {status:'management_provider_denied',permissionVerified:false};const granted=data.data.some((p:{permission:string,status:string})=>p.permission==='ads_management'&&p.status==='granted');return {status:granted?'management_authorized':'management_not_granted',permissionVerified:granted};}catch{return {status:'management_probe_failed',permissionVerified:false};}
+}
