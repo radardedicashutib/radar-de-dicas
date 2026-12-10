@@ -1,3 +1,4 @@
+import {probeMetaAds} from './meta-read.ts';
 import {generateShopeeLink} from './shopee-generate-link.ts';
 import {inspectLinkSchema} from './shopee-link-schema.ts';
 import {authorizeDiagnostic} from './admin-guard.ts';
@@ -10,6 +11,7 @@ export function createDiagnosticHandler(getUser:(token:string)=>Promise<{id:stri
  if(!auth.allowed)return reply(auth.status,{status:'access_denied'});
  if(Deno.env.get('GE_BOT_SHOPEE_DIAGNOSTIC_ENABLED')!=='true')return reply(503,{status:'diagnostic_disabled'});
  let body;try{body=await req.json();}catch{return reply(400,{status:'invalid_body'});}
+ if(body?.action==='meta_accounts')return reply(200,await probeMetaAds());
  if(body?.action==='generate_link'){
  const result=await generateShopeeLink(body.originUrl,body.subId);
  if(result.status!=='link_generated')return reply(200,result);
