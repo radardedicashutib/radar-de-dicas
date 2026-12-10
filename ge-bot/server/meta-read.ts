@@ -38,3 +38,11 @@ export async function probeMetaManagement(){
  const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();if(!token||! /^[A-Za-z0-9_-]+$/.test(token))return {status:'management_token_missing_or_invalid',permissionVerified:false};
  try{const res=await fetch('https://graph.facebook.com/v27.0/me/permissions',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});const data=await res.json();if(!res.ok||!Array.isArray(data.data))return {status:'management_provider_denied',permissionVerified:false};const granted=data.data.some((p:{permission:string,status:string})=>p.permission==='ads_management'&&p.status==='granted');return {status:granted?'management_authorized':'management_not_granted',permissionVerified:granted};}catch{return {status:'management_probe_failed',permissionVerified:false};}
 }
+
+export async function createPausedCampaign(account:unknown,name:unknown,confirmed:unknown){
+ if(confirmed!==true||typeof account!=='string'||!/^act_\d{5,30}$/.test(account)||typeof name!=='string'||name.trim().length<3||name.length>120)return {status:'invalid_parameters'};
+ const permission=await probeMetaManagement();if(!permission.permissionVerified)return {status:permission.status};
+ const accounts=await probeMetaAds();if(!accounts.accounts?.some(a=>a.id===account&&a.currency==='BRL'&&a.accountStatus===1))return {status:'account_not_authorized'};
+ const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();
+ try{const res=await fetch('https://graph.facebook.com/v27.0/'+account+'/campaigns',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:name.trim(),objective:'OUTCOME_TRAFFIC',status:'PAUSED',special_ad_categories:'[]',is_adset_budget_sharing_enabled:'0'}),signal:AbortSignal.timeout(15000)});const data=await res.json();if(!res.ok||data.error)return {status:'meta_creation_denied',code:data.error?.code??null,subcode:data.error?.error_subcode??null};if(typeof data.id!=='string'||!/^\d+$/.test(data.id))return {status:'creation_unconfirmed_do_not_retry'};return {status:'campaign_created_paused',id:data.id};}catch{return {status:'creation_unconfirmed_do_not_retry'};}
+}
