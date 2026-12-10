@@ -932,8 +932,8 @@ async function handleSession(session){
 
 async function checkMembership(){
  if(!currentUser)return;
- document.getElementById('gebot')?.remove();
  isAdmin=currentUser.id===ADMIN_USER_ID;
+ if(!isAdmin)document.getElementById('gebot')?.remove();
  hasActiveMembership=false;
  hasPaidMembership=false;
  hasTrialAccess=false;
