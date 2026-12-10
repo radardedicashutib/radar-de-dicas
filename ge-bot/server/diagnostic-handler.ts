@@ -1,4 +1,4 @@
-import {probeMetaAds,readMetaCampaigns,probeMetaManagement,createPausedCampaign,createPausedAdSet} from './meta-read.ts';
+import {probeMetaAds,readMetaCampaigns,probeMetaManagement,createPausedCampaign,createPausedAdSet,readMetaPages} from './meta-read.ts';
 import {generateShopeeLink} from './shopee-generate-link.ts';
 import {inspectLinkSchema} from './shopee-link-schema.ts';
 import {authorizeDiagnostic} from './admin-guard.ts';
@@ -11,6 +11,7 @@ export function createDiagnosticHandler(getUser:(token:string)=>Promise<{id:stri
  if(!auth.allowed)return reply(auth.status,{status:'access_denied'});
  if(Deno.env.get('GE_BOT_SHOPEE_DIAGNOSTIC_ENABLED')!=='true')return reply(503,{status:'diagnostic_disabled'});
  let body;try{body=await req.json();}catch{return reply(400,{status:'invalid_body'});}
+ if(body?.action==='meta_pages')return reply(200,await readMetaPages());
  if(body?.action==='meta_create_adset')return reply(200,await createPausedAdSet(body));
  if(body?.action==='meta_create_paused')return reply(200,await createPausedCampaign(body.account,body.name,body.confirmed));
  if(body?.action==='meta_management_check')return reply(200,await probeMetaManagement());
