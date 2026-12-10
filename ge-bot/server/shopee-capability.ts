@@ -1,8 +1,8 @@
 // Admin-only bounded pagination test; never expose cursor or order identifiers.
-export async function probeShopee(){
+export async function probeShopee(period='7'){
  const appId=Deno.env.get('SHOPEE_APP_ID'),secret=Deno.env.get('SHOPEE_APP_SECRET');
  if(!appId||!secret)return {status:'missing_credentials'};
- const end=Math.floor(Date.now()/1000),start=end-7*86400;
+ const now=Math.floor(Date.now()/1000);const midnight=Math.floor((now-10800)/86400)*86400+10800;const days=period==='today'||period==='yesterday'?1:Number(period);const start=period==='today'?midnight:period==='yesterday'?midnight-86400:now-days*86400;const end=period==='yesterday'?midnight-1:now;
  const sample=[];let cursor='',pages=0,more=true,stopReason='page_limit';const seen=new Set<string>();const ids=new Set<string>();let duplicates=0,unverified=0;
  try{
  for(let i=0;i<10;i++){
@@ -21,5 +21,5 @@ export async function probeShopee(){
  }
  }catch{stopReason='request_failed';}
  if(!pages)return {status:stopReason};
- return {status:'financial_sample',days:7,sampleCount:sample.length,requestedLimit:20,completeReport:!more&&unverified===0&&duplicates===0,duplicatesExcluded:duplicates,unverifiedExcluded:unverified,pagination:{page:pages,limit:20,possiblyMore:more,stopReason},sample};
+ return {status:'financial_sample',days,period,sampleCount:sample.length,requestedLimit:20,completeReport:!more&&unverified===0&&duplicates===0,duplicatesExcluded:duplicates,unverifiedExcluded:unverified,pagination:{page:pages,limit:20,possiblyMore:more,stopReason},sample};
 }
