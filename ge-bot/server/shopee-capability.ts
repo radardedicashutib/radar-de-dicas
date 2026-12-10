@@ -4,7 +4,7 @@ export async function probeShopee(){
  const appId=Deno.env.get('SHOPEE_APP_ID'),secret=Deno.env.get('SHOPEE_APP_SECRET');
  if(!appId||!secret)return {status:'missing_credentials'};
  const end=Math.floor(Date.now()/1000),start=end-7*86400;
- const payload=JSON.stringify({query:'query { conversionReport(purchaseTimeStart:'+start+', purchaseTimeEnd:'+end+', limit:20) { nodes { conversionStatus netCommission grossCommission estimatedTotalCommission totalCommission utmContent } pageInfo { page limit } } }'});
+ const payload=JSON.stringify({query:'query { conversionReport(purchaseTimeStart:'+start+', purchaseTimeEnd:'+end+', limit:20) { nodes { conversionStatus netCommission grossCommission estimatedTotalCommission totalCommission utmContent } pageInfo { page limit __typename } } }'});
  const timestamp=Math.floor(Date.now()/1000);
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(appId+timestamp+payload+secret));
  const signature=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
@@ -15,6 +15,6 @@ export async function probeShopee(){
  if(body.errors?.length)return {status:'report_query_rejected',permissionVerified:false,errorCodes:body.errors.map(e=>String(e.extensions?.code??'unknown').slice(0,80))};
  const report=body.data?.conversionReport;
  if(!Array.isArray(report?.nodes))return {status:'unexpected_report_format'};
- return {status:'financial_sample',days:7,sampleCount:report.nodes.length,requestedLimit:20,completeReport:false,sample:report.nodes.map(n=>({conversionStatus:n.conversionStatus,netCommission:n.netCommission,grossCommission:n.grossCommission,estimatedTotalCommission:n.estimatedTotalCommission,totalCommission:n.totalCommission,trackingPresent:typeof n.utmContent==='string'&&n.utmContent.length>0}))};
+ return {status:'financial_sample',days:7,sampleCount:report.nodes.length,requestedLimit:20,completeReport:false,pagination:{page:report.pageInfo?.page??null,limit:report.pageInfo?.limit??null,possiblyMore:report.nodes.length>=20},sample:report.nodes.map(n=>({conversionStatus:n.conversionStatus,netCommission:n.netCommission,grossCommission:n.grossCommission,estimatedTotalCommission:n.estimatedTotalCommission,totalCommission:n.totalCommission,trackingPresent:typeof n.utmContent==='string'&&n.utmContent.length>0}))};
  }catch{return {status:'request_failed'};}
 }
