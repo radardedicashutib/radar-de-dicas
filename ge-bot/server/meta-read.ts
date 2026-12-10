@@ -64,3 +64,18 @@ export async function createPausedAdSet(body:Record<string,unknown>){
  const vr=await fetch(base+d.id+'?fields=id,status,effective_status,lifetime_budget,start_time,end_time',{headers,signal:AbortSignal.timeout(10000)});const v=await vr.json();return {status:vr.ok&&v.status==='PAUSED'?'adset_created_paused':'adset_created_verify_manually',id:d.id,start:start.toISOString(),end:end.toISOString()};
  }catch{return {status:'creation_unconfirmed_do_not_retry'};}
 }
+
+export async function readMetaPages(){
+ const token=Deno.env.get('GE_BOT_META_MANAGEMENT_TOKEN')?.trim();
+ if(!token||!/^[A-Za-z0-9_-]+$/.test(token))return {status:'management_token_missing_or_invalid'};
+ try{
+ const url=new URL('https://graph.facebook.com/v27.0/me/accounts');
+ url.searchParams.set('fields','id,name,tasks');
+ url.searchParams.set('limit','100');
+ const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
+ const data=await res.json();
+ if(!res.ok||data.error||!Array.isArray(data.data))return {status:'pages_provider_denied',code:data.error?.code??null};
+ const pages=data.data.filter((p:any)=>typeof p.id==='string'&&/^\d+$/.test(p.id)&&Array.isArray(p.tasks)&&p.tasks.includes('ADVERTISE')).map((p:any)=>({id:p.id,name:String(p.name??''),canAdvertise:true}));
+ return {status:'pages_retrieved',pages,hasMore:Boolean(data.paging?.next)};
+ }catch{return {status:'pages_probe_failed'};}
+}
