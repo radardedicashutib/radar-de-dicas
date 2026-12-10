@@ -744,6 +744,7 @@ function showTab(name){
  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
  section.classList.add('active');
+ if(isAdmin){try{localStorage.setItem('geBotResume',name==='gebot'?'1':'0');}catch{}}
  if(name==='salvos')renderSaved();
  if(name==='mais')renderBest();
  if(name==='semvendas')renderWorthPosting();
@@ -870,6 +871,7 @@ async function resetPassword(){
 }
 
 async function signOut(){
+ try{localStorage.removeItem('geBotResume');localStorage.removeItem('geBotDraft');}catch{}
  document.getElementById('gebot')?.remove();
  try{
   await ensureSupabase();
@@ -919,6 +921,7 @@ async function handleSession(session){
  await checkMembership();
  await activateCpfTrialIfNeeded();
  await checkMembership();
+ if(isAdmin){try{if(localStorage.getItem('geBotResume')==='1'&&!document.getElementById('gebot'))showTab('gebot');}catch{}}
  // Show admin video controls before unrelated async panel loading can fail.
  $('videoAdminControls').classList.toggle('hidden',!isAdmin);
  $('mainVideoAdminControls')?.classList.toggle('hidden',!isAdmin);
@@ -2971,6 +2974,7 @@ function handleAuthStateChange(event,session){
  }
  if(event==='SIGNED_OUT'){
  document.getElementById('gebot')?.remove();
+  try{localStorage.removeItem('geBotResume');localStorage.removeItem('geBotDraft');}catch{}
   currentUser=null;
   isAdmin=false;
   hasActiveMembership=false;
