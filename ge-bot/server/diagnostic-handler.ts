@@ -7,6 +7,8 @@ export function createDiagnosticHandler(getUser:(token:string)=>Promise<{id:stri
  const auth=await authorizeDiagnostic(req,getUser);
  if(!auth.allowed)return reply(auth.status,{status:'access_denied'});
  if(Deno.env.get('GE_BOT_SHOPEE_DIAGNOSTIC_ENABLED')!=='true')return reply(503,{status:'diagnostic_disabled'});
- return reply(200,await probeShopee());
+ let body;try{body=await req.json();}catch{return reply(400,{status:'invalid_body'});}
+ const period=body?.period??'7';if(!['today','yesterday','7','15','30'].includes(period))return reply(400,{status:'invalid_period'});
+ return reply(200,await probeShopee(period));
  };
 }
