@@ -21,3 +21,12 @@ export function reconcileCampaign({subId,spend,conversions,clickWindowEnd,now=Da
  return {subId,spend,...totals,approvedNetBeforeOtherCosts:totals.approved-spend,windowClosed,
  decision:'manual_review',automaticOptimization:false};
 }
+
+// Internal tracking identifiers; not a Shopee link generator.
+export function campaignSubId(channel, campaign, variant='01') {
+ const channels=['meta','whatsapp','instagram','facebook','organic'];
+ if(!channels.includes(channel))throw new Error('Canal inválido');
+ const slug=String(campaign).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,24);
+ if(!slug||!/^\d{2,4}$/.test(variant))throw new Error('Campanha ou variante inválida');
+ return 'ge'+channel+slug+variant;
+}
