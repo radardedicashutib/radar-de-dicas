@@ -7,7 +7,7 @@ export async function loadCatalog(db,{pageSize=200,maxPages=100}={}) {
  if(authError||!auth?.user) throw new Error('Entre novamente no Radar.');
  const rows=[];
  for(let page=0;page<maxPages;page++){
-  const {data,error}=await db.from('produtos').select('id,nome,categoria,preco,comissao,vendas,ativo,link_afiliado,ultima_sincronizacao').eq('ativo',true).order('id').range(page*pageSize,(page+1)*pageSize-1);
+  const {data,error}=await db.from('produtos').select('id,nome,categoria,preco,comissao,vendas,ativo,link_afiliado,link_produto,shop_id,item_id,ultima_sincronizacao').eq('ativo',true).order('id').range(page*pageSize,(page+1)*pageSize-1);
   if(error) throw new Error('Não foi possível consultar o catálogo: '+error.message);
   rows.push(...(data||[]));
   if(!data||data.length<pageSize) return {products:rows.map(p=>({...p,diagnostic:validateProduct(p)})),complete:true};
