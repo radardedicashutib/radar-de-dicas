@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateProduct,simulate} from '../validator.mjs';
-import {reconcileCampaign} from '../attribution.mjs';
+import {reconcileCampaign,campaignSubId} from '../attribution.mjs';
 import {campaignMetrics} from '../ads-metrics.mjs';
 import {recommend} from '../optimizer.mjs';
 test('profit and break-even',()=>{const r=simulate({commission:50,conversionRate:.02,cpc:.5});assert.equal(r.netBeforeOtherCosts,50);assert.equal(r.breakEvenCpc,1)});
@@ -13,3 +13,6 @@ const base={spend:50,approved:100,pending:0,unknown:0,windowClosed:true,dataVeri
 test('open attribution window prevents scaling',()=>assert.equal(recommend({...base,windowClosed:false}).action,'monitor'));
 test('spend limit takes precedence',()=>assert.equal(recommend({...base,spendLimit:50}).action,'consider_pause'));
 test('recommendations never execute automatically',()=>assert.equal(recommend(base).automatic,false));
+
+test('tracking identifiers distinguish channels and variants',()=>{assert.equal(campaignSubId('meta','Compressor','01'),'gemetacompressor01');assert.notEqual(campaignSubId('meta','Compressor','01'),campaignSubId('whatsapp','Compressor','01'));assert.notEqual(campaignSubId('meta','Compressor','01'),campaignSubId('meta','Compressor','02'));});
+test('tracking identifiers reject invalid channels and empty names',()=>{assert.throws(()=>campaignSubId('invalid','Compressor'));assert.throws(()=>campaignSubId('meta','!!!'));});
