@@ -4,7 +4,7 @@ export async function probeShopee(){
  const appId=Deno.env.get('SHOPEE_APP_ID'),secret=Deno.env.get('SHOPEE_APP_SECRET');
  if(!appId||!secret)return {status:'missing_credentials'};
  const end=Math.floor(Date.now()/1000),start=end-7*86400;
- const payload=JSON.stringify({query:'query { conversionReport(purchaseTimeStart:'+start+', purchaseTimeEnd:'+end+', limit:1) { __typename } }'});
+ const payload=JSON.stringify({query:'query { conversionReport(purchaseTimeStart:'+start+', purchaseTimeEnd:'+end+', limit:1) { nodes { conversionId } } }'});
  const timestamp=Math.floor(Date.now()/1000);
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(appId+timestamp+payload+secret));
  const signature=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
@@ -14,6 +14,6 @@ export async function probeShopee(){
  const body=await res.json();
  if(body.errors?.length)return {status:'report_query_rejected',permissionVerified:false,errorCodes:body.errors.map(e=>String(e.extensions?.code??'unknown').slice(0,80))};
  if(!body.data?.conversionReport)return {status:'report_unavailable',permissionVerified:false};
- return {status:'report_query_accepted',permissionVerified:true,days:7,reportType:body.data.conversionReport.__typename,recordsRetrieved:false};
+ const nodes=body.data.conversionReport.nodes; if(!Array.isArray(nodes))return {status:'unexpected_report_format',permissionVerified:false}; return {status:'report_sample_accepted',permissionVerified:true,days:7,sampleCount:nodes.length,recordsRetrieved:nodes.length>0};
  }catch{return {status:'request_failed'};}
 }
