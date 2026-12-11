@@ -713,7 +713,7 @@ function showTab(name){
  if(name==='gebot'&&(!currentUser||!isAdmin)){alert('Painel experimental exclusivo do administrador.');return;}
  if(name==='gebot'&&!document.getElementById('gebot')){
  const section=document.createElement('section');section.id='gebot';section.className='section';
- const frame=document.createElement('iframe');frame.title='GE BOT INTELLIGENCE PRO';frame.style.cssText='width:100%;min-height:850px;border:0';frame.addEventListener('load',()=>{if(currentUser&&isAdmin){frame.contentWindow.geBotHostClient=db;}});frame.src='./ge-bot/index.html?rev=20261211-adonai1';section.append(frame);
+ const frame=document.createElement('iframe');frame.title='GE BOT INTELLIGENCE PRO';frame.style.cssText='width:100%;min-height:850px;border:0';frame.addEventListener('load',()=>{if(currentUser&&isAdmin){frame.contentWindow.geBotHostClient=db;}});frame.src='./ge-bot/index.html?rev=20261211-autolink12';section.append(frame);
  document.getElementById('salles').insertAdjacentElement('afterend',section);
  }
 
