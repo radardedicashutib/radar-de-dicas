@@ -5,7 +5,7 @@ main,section,nav,select{min-width:0;max-width:100%}h2,h3,p,output{overflow-wrap:
 import {simulate} from './validator.mjs';
 import {loadCatalog,selectCandidates} from './catalog.mjs';
 import {renderCatalog} from './catalog-ui.mjs';
-import {renderOrganic} from './organic-ui.mjs';
+import {renderOrganic} from './organic-ui.mjs?v=20261210-premium-1';
 const modules=[['Radar de Produtos','Consulta ao catálogo existente: integração autenticada pendente.'],['Validador Inteligente','Motor de classificação criado. Conexão ao catálogo e testes pendentes.'],['Central Multicanal','Prepare campanhas no Google Ads, YouTube, TikTok e Pinterest. Meta preservada, temporariamente fora do fluxo.'],['Rastreamento de Vendas','SubIDs e relatórios de conversão Shopee pendentes.'],['Diagnóstico Financeiro','Simule cenários hipotéticos de rentabilidade.'],['Robô de Otimização','Desativado. Depende de dados de conversão, limites e autorização.'],['Meta Ads (em pausa)','Integração preservada. Não utilize enquanto a conta estiver restrita.']];
 const nav=document.querySelector('#nav'),panel=document.querySelector('#panel');
 const buttons=modules.map(([name],i)=>{const b=document.createElement('button');const icon=document.createElement('span');icon.textContent=['◉','◇','↗','▥','▣','⚙','◎'][i];icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=['Radar','Validador','Campanhas','Vendas','Financeiro','Robô','Meta (pausa)'][i];b.append(icon,label);b.setAttribute('aria-label',name);b.setAttribute('aria-selected','false');b.onclick=()=>show(i);nav.append(b);return b});
