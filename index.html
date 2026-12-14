@@ -1205,9 +1205,9 @@ function renderApSelectedOffer(){
  const el=$('apSelectedOfferPreview'); if(!el)return;
  if(!o){el.innerHTML='';return;}
  const img=apOfferImage(o);
- el.innerHTML=`<div class="content-card">${img?`<img src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:220px;object-fit:contain;background:#061329;border-radius:10px">`:'<div class="empty">Foto original não cadastrada para esta oferta.</div>'}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
+ el.innerHTML=`<div class="content-card">${img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="${esc(o.title||'Produto')}" style="width:100%;max-height:220px;object-fit:contain;background:#061329;border-radius:10px">`:'<div class="empty">Foto original não cadastrada para esta oferta.</div>'}<b>${esc(o.title||'Oferta')}</b><p>${apOfferPrice(o)?money(apOfferPrice(o)):'Preço não informado'}</p></div>`;
  const photo=$('apOriginalPhotoPreview');
- if(photo)photo.innerHTML=img?`<div class="content-card"><img src="${esc(img)}" alt="${esc(o.title||'Foto original do produto')}" style="display:block;width:100%;max-height:340px;object-fit:contain;background:#061329;border-radius:10px"><p class="muted">Imagem original cadastrada na oferta.</p></div>`:'<div class="empty">Foto original não cadastrada. Atualize a imagem da oferta antes de publicar.</div>';
+ if(photo)photo.innerHTML=img?`<div class="content-card"><img loading="lazy" decoding="async" src="${esc(img)}" alt="${esc(o.title||'Foto original do produto')}" style="display:block;width:100%;max-height:340px;object-fit:contain;background:#061329;border-radius:10px"><p class="muted">Imagem original cadastrada na oferta.</p></div>`:'<div class="empty">Foto original não cadastrada. Atualize a imagem da oferta antes de publicar.</div>';
  const status=$('apPromoMessage');
  if(status)status.textContent=img?'Foto original carregada. Nenhuma arte promocional será criada.':'Esta oferta não tem foto original cadastrada.';
 }
@@ -2910,7 +2910,7 @@ function renderSalles(){
  $('sallesProductList').innerHTML=list.length?list.map(p=>{
   const id=String(p.id),edit=salesIaEdits[id]||{},video=salesIaVideos[id],title=edit.title||p.nome||'Produto';
   const caption=edit.caption||('🔥 Oferta encontrada no Radar! '+title+'. Confira os detalhes no link.');
-  const image=p.imagem_url?'<img src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" style="width:100%;height:150px;object-fit:contain;background:#061329;border-radius:10px">':'';
+  const image=p.imagem_url?'<img loading="lazy" decoding="async" src="'+esc(p.imagem_url)+'" alt="'+esc(title)+'" style="width:100%;height:150px;object-fit:contain;background:#061329;border-radius:10px">':'';
   const channelOptions='<option value="">Selecione o canal de publicação</option>'+apChannels.map(ch=>'<option value="'+esc(ch.id)+'">'+esc(ch.name)+' · '+esc(String(ch.provider||'').toUpperCase())+'</option>').join('');
   return '<article class="product">'+image+'<span class="pill">'+((p.link_afiliado&&commissionPercent(p)>0)?'Oferta identificada':'Revisar oferta')+'</span><h3>'+esc(title)+'</h3><p class="muted">Índice '+(Number(p.opportunityScore)||0)+'/100 · Comissão '+commissionPercent(p).toFixed(1)+'% · Vendas '+numericValue(p.vendas)+'</p><label style="font-size:12px;font-weight:800">Legenda<textarea id="salesIaCaption_'+esc(id)+'" rows="3">'+esc(caption)+'</textarea></label><p class="muted">'+(video?'🎥 '+esc(video.name):'Nenhum vídeo selecionado')+'</p><input type="file" accept="video/mp4,video/quicktime,video/webm" id="salesIaVideo_'+esc(id)+'" style="display:none" onchange="salesIaAttachVideo(\''+esc(id)+'\',this)"><div class="actions"><button class="soft" type="button" onclick="salesIaEdit(\''+esc(id)+'\')">✏️ Editar</button><button class="soft" type="button" onclick="document.getElementById(\'salesIaVideo_'+esc(id)+'\').click()">🎥 Adicionar vídeo</button></div><label style="display:block;margin-top:12px">📡 Canal<select id="salesIaChannel_'+esc(id)+'">'+channelOptions+'</select></label><div id="salesIaPublishStatus_'+esc(id)+'" class="statusline" role="status" aria-live="polite"></div><div class="actions" style="margin-top:10px"><button id="salesIaPublishButton_'+esc(id)+'" class="orange" type="button" onclick="salesIaPublishNow(\''+esc(id)+'\')">🚀 Publicar agora</button></div><label style="display:block;margin-top:10px">🗓️ Agendar para<input type="datetime-local" id="salesIaSchedule_'+esc(id)+'"></label><div class="actions"><button class="primary" type="button" onclick="salesIaSchedule(\''+esc(id)+'\')">🗓️ Agendar publicação</button></div><small class="muted">Agendamento automático disponível para Página do Facebook. Outros canais podem ser publicados agora.</small></article>';
  }).join(''):'<div class="empty">Nenhum produto da Shopee carregado. Faça uma busca no Radar primeiro.</div>';
@@ -2999,7 +2999,13 @@ function renderProducts(){
  );
  if(k==='popular')list.sort((a,b)=>numericValue(b.vendas)-numericValue(a.vendas));
  const container=$('productList');
- if(container)container.innerHTML=list.length?list.map(productCard).join(''):'<div class="empty">Nenhum produto encontrado com esses filtros.</div>';
+ if(container){
+ const pageSize=20;
+ let shown=pageSize;
+ const draw=()=>{container.innerHTML=list.length?list.slice(0,shown).map(productCard).join(''):'<div class="empty">Nenhum produto encontrado com esses filtros.</div>';
+ if(shown<list.length){const more=document.createElement('button');more.type='button';more.textContent='Carregar mais produtos ('+Math.min(shown,list.length)+' de '+list.length+')';more.onclick=()=>{shown+=pageSize;draw();};container.appendChild(more);}};
+ draw();
+ }
  updateStats();
  renderDemandRadar();
 }
@@ -3049,7 +3055,7 @@ function renderDemandRadar(){
   let picks=bySales.filter(p=>numericValue(p.vendas)>0).slice(0,3);
   if(!picks.length)picks=source.slice(0,3);
   if(hasTrialAccess&&!hasPaidMembership&&!isAdmin)picks=picks.slice(0,1);
-  weekly.innerHTML=picks.length?picks.map(p=>`<button type="button" class="recommendation-item" style="text-align:left;color:inherit;cursor:pointer" data-product="${esc(p.id)}" onclick="showProductInRadar(this.dataset.product)">${p.imagem_url?`<img src="${esc(p.imagem_url)}" alt="${esc(p.nome)}">`:''}<strong>${esc(p.nome)}</strong><small>${numericValue(p.vendas)>0?numericValue(p.vendas)+' vendas informadas':'Produto cadastrado pelo administrador'}</small><p class="muted">Toque para abrir o produto na lista.</p></button>`).join(''):'<div class="empty">Nenhum produto cadastrado para recomendação.</div>';
+  weekly.innerHTML=picks.length?picks.map(p=>`<button type="button" class="recommendation-item" style="text-align:left;color:inherit;cursor:pointer" data-product="${esc(p.id)}" onclick="showProductInRadar(this.dataset.product)">${p.imagem_url?`<img loading="lazy" decoding="async" src="${esc(p.imagem_url)}" alt="${esc(p.nome)}">`:''}<strong>${esc(p.nome)}</strong><small>${numericValue(p.vendas)>0?numericValue(p.vendas)+' vendas informadas':'Produto cadastrado pelo administrador'}</small><p class="muted">Toque para abrir o produto na lista.</p></button>`).join(''):'<div class="empty">Nenhum produto cadastrado para recomendação.</div>';
  }
  updateStats();
 }
