@@ -1877,14 +1877,27 @@ async function apDelete(table, id) {
   } catch (e) { alert('Erro ao excluir: ' + e.message); }
 }
 
-async function loadProducts(){
+let radarCatalogCache=null;
+let radarCatalogCacheAt=0;
+let radarCatalogCacheUser=null;
+async function loadProducts(force=false){
  // Recupera também a última busca da Shopee salva neste aparelho.
  try{
   const cached=JSON.parse(localStorage.getItem('radarShopeeProducts')||'[]');
   if(Array.isArray(cached))shopeeProducts=cached.filter(p=>p&&p.origem==='shopee');
  }catch(e){console.warn('Cache Shopee inválido:',e);}
  try{
-  const {data,error}=await db.from('produtos').select('*');
+  const owner=currentUser?.id||null;
+  let data;
+  if(!force&&owner&&radarCatalogCacheUser===owner&&radarCatalogCache&&Date.now()-radarCatalogCacheAt<900000){
+   data=radarCatalogCache;
+  }else{
+   const result=await db.from('produtos').select('*');
+   if(result.error)throw result.error;
+   data=result.data;
+   radarCatalogCache=data;radarCatalogCacheAt=Date.now();radarCatalogCacheUser=owner;
+  }
+  const error=null;
   if(error)throw error;
   const rows=Array.isArray(data)?data:[];
   rows.sort((a,b)=>{
@@ -2341,7 +2354,7 @@ async function saveProduct(event){
  }
 
  clearProductForm();
- await loadProducts();
+ await loadProducts(true);
  alert('Produto salvo com sucesso!');
 }
 
@@ -2379,7 +2392,7 @@ async function deleteProduct(id){
  if(!isAdmin||!confirm('Deseja excluir este produto?'))return;
  const{error}=await db.from('produtos').delete().eq('id',id);
  if(error){alert('Erro ao excluir: '+error.message);return;}
- await loadProducts();
+ await loadProducts(true);
 }
 
 /* CONTEÚDO PÚBLICO E BIBLIOTECAS */
