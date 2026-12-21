@@ -4,6 +4,8 @@
 <head>  
 <meta charset="utf-8">  
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Radar de Dicas: ferramenta de apoio para afiliados e guias educativos sobre escolha de produtos, conteúdo original e divulgação transparente.">
+<meta name="robots" content="index,follow">
 <meta name="theme-color" content="#10284f">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -230,7 +232,7 @@ main{padding:0 11px}
 <button type="button" onclick="shareRadar()">📤 Compartilhar</button>
 <button type="button" onclick="copyRadarLink()">🔗 Copiar link</button>
 <button type="button" id="accountButton" onclick="switchAccount()">Entrar / trocar conta</button>
-<button onclick="showTab('planos')">Planos de acesso</button>
+<button onclick="showTab('planos')">Planos de acesso</button><a href="./guias-para-afiliados.html" style="display:inline-block;padding:11px 14px;border:1px solid #4383bd88;border-radius:12px;color:#e8f4ff;text-decoration:none;font-weight:850">📚 Guias gratuitos</a>
 </div>
 </div>
 </header>  <main>
@@ -247,7 +249,21 @@ main{padding:0 11px}
 <div class="video" id="heroVideo">
 <div class="video-placeholder">▶<b>10 DICAS PARA VENDER MAIS</b><small>O vídeo ficará disponível aqui para os assinantes ativos.</small></div>
 </div>
-</section>  <div class="notice" id="notice">
+</section>
+<section class="panel" aria-labelledby="editorial-title" style="background:#f8fbff;color:#17263b;border-color:#cbd8e6">
+<div style="max-width:980px;margin:auto">
+<span style="color:#075985;font-size:12px;font-weight:900;letter-spacing:1px">CONTEÚDO EDUCATIVO GRATUITO</span>
+<h2 id="editorial-title" style="color:#17385e;font-size:26px;margin:8px 0">Aprenda a divulgar produtos como afiliado com informação e transparência</h2>
+<p style="color:#34465c;line-height:1.65">O marketing de afiliados consiste em recomendar produtos ou serviços por meio de links rastreáveis. Quando uma compra atende às regras do programa, o afiliado pode receber comissão. Para fazer isso com responsabilidade, pesquise o produto, produza conteúdo próprio e informe claramente quando existe uma relação comercial.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0">
+<div style="padding:14px;background:white;border:1px solid #d9e2ec;border-radius:12px"><h3 style="color:#17385e;margin:0 0 6px">Escolha consciente</h3><p style="color:#52647a;margin:0">Compare especificações, avaliações recentes, preço, disponibilidade e adequação ao público.</p></div>
+<div style="padding:14px;background:white;border:1px solid #d9e2ec;border-radius:12px"><h3 style="color:#17385e;margin:0 0 6px">Conteúdo original</h3><p style="color:#52647a;margin:0">Mostre detalhes e usos reais. Não invente testes, resultados ou características.</p></div>
+<div style="padding:14px;background:white;border:1px solid #d9e2ec;border-radius:12px"><h3 style="color:#17385e;margin:0 0 6px">Transparência</h3><p style="color:#52647a;margin:0">Avise quando o link é de afiliado e que uma compra elegível pode gerar comissão.</p></div>
+</div>
+<p style="color:#34465c;line-height:1.65">Depois de publicar, acompanhe visualizações, cliques, pedidos atribuídos e comissões aprovadas separadamente. Preço, estoque e regras de atribuição podem mudar; confirme os dados diretamente na plataforma antes de cada divulgação.</p>
+<a href="./guias-para-afiliados.html" style="display:inline-block;background:#075985;color:white;text-decoration:none;font-weight:850;padding:12px 17px;border-radius:10px">Ler os guias completos de marketing de afiliados →</a>
+</div></section>
+<div class="notice" id="notice">
 <b>Importante:</b> os dados de vendas, comissão e concorrência dependem das informações disponíveis. No teste grátis, a busca automática na Shopee fica bloqueada; os produtos demonstrativos são cadastrados pelo administrador. O Radar consulta a Shopee automaticamente a cada 3 horas e envia recomendações ao GE AUTOPOST para revisão. Nenhuma oferta é publicada sem uma ação de publicação. O Índice de Oportunidade é uma estimativa, não garantia de vendas.
 </div>  <section class="authbox panel" id="authPanel">
 <h2>Acesse sua conta</h2>
@@ -612,7 +628,7 @@ main{padding:0 11px}
 </div>
 </section>
 </div>
-<div class="footer">RADAR DE DICAS PARA VOCÊ COMEÇAR A VENDER • Dados exibidos dependem das informações cadastradas e de fontes autorizadas.</div>
+<div class="footer">RADAR DE DICAS • Ferramenta de apoio e conteúdo educativo.<br><a href="./guias-para-afiliados.html">Guias de marketing de afiliados</a> · <a href="./politica-de-privacidade.html">Privacidade</a> · <a href="./termos-de-uso.html">Termos de uso</a></div>
 </main>
 <script>
 const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
