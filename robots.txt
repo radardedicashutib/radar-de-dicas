@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /ge-bot/
+Sitemap: https://radardedicashutib.github.io/radar-de-dicas/sitemap.xml
