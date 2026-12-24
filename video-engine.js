@@ -199,9 +199,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   }
   const chunks = [];
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+  let stopTimer;
   const stopped = new Promise((resolve, reject) => {
-    recorder.onstop = resolve;
-    recorder.onerror = () => reject(new Error("Falha ao gravar o vídeo no navegador."));
+    stopTimer = setTimeout(() => reject(new Error("A gravação não foi finalizada pelo navegador. Tente novamente e mantenha o aplicativo aberto.")), 15000);
+    recorder.onstop = () => {
+      clearTimeout(stopTimer);
+      resolve();
+    };
+    recorder.onerror = () => {
+      clearTimeout(stopTimer);
+      reject(new Error("Falha ao gravar o vídeo no navegador."));
+    };
   });
 
   const fallbackScenes = [
