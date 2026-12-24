@@ -262,7 +262,7 @@ async function backupVideoLibrary(){
       manifest.videos.push({filename,title:String(video.title||'Vídeo de produto'),createdAt:video.createdAt,size:Number(video.size)||video.blob?.size||0});
     });
     zip.file('manifest.json',JSON.stringify(manifest,null,2));
-    const archive=await zip.generateAsync({type:'blob',compression:'STORE'});
+    const archive=await zip.generateAsync({type:'blob',compression:'STORE'},metadata=>{if(button)button.textContent='⏳ MONTANDO BACKUP '+Math.round(Number(metadata?.percent)||0)+'%...';});
     const url=URL.createObjectURL(archive);
     const link=document.createElement('a');
     link.href=url;
