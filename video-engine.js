@@ -139,7 +139,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       throw new Error('Não foi possível preparar o áudio. Use MP3, WAV ou M4A. ' + (error?.message || ''));
     }
   }
-  const recorder = new MediaRecorder(recordingStream, { mimeType: mime, videoBitsPerSecond: quality === 'light' ? 2500000 : 4500000 });
+  let recorder;
+  try {
+    recorder = new MediaRecorder(recordingStream, { mimeType: mime, videoBitsPerSecond: quality === 'light' ? 2500000 : 4500000 });
+  } catch (error) {
+    recordingStream.getTracks().forEach(track => track.stop());
+    if (audioContext) await audioContext.close().catch(() => {});
+    throw new Error('Não foi possível iniciar a gravação neste aparelho. Feche outros aplicativos e tente novamente. ' + (error?.message || ''));
+  }
   const chunks = [];
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
   const stopped = new Promise((resolve, reject) => {
@@ -251,9 +258,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     recorder.stop();
     await stopped;
   } catch (error) {
-    if (recorder.state !== "inactive") recorder.stop();
+    if (recorder.state !== "inactive") {
+      try { recorder.stop(); } catch {}
+    }
+    // Wait for the recorder to settle before releasing its stream and audio context.
+    await stopped.catch(() => {});
     recordingStream.getTracks().forEach(track => track.stop());
     if (audioContext) await audioContext.close().catch(() => {});
+    chunks.length = 0;
     throw error;
   }
   recordingStream.getTracks().forEach(track => track.stop());
