@@ -159,14 +159,20 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
       const imageRatio = image.width / image.height;
-      const maxZoom = imageRatio < 0.82 ? 0.065 : imageRatio > 1.35 ? 0.105 : 0.13;
-      const zoomIn = sceneIndex === 1 || sceneIndex === 2;
-      const scale = zoomIn ? 1.01 + ease * maxZoom : 1.01 + (1 - ease) * maxZoom * 0.45;
-      const direction = zoomIn ? 1 : -1;
+      const maxZoom = imageRatio < 0.82 ? 0.055 : imageRatio > 1.35 ? 0.085 : 0.105;
+      // Distinct, gentle camera moves keep repeated photos from feeling like duplicated scenes.
+      const motionPresets = [
+        { from: 1.015, to: 1.015 + maxZoom, x: -1, y: 0.35 },
+        { from: 1.015 + maxZoom, to: 1.015, x: 1, y: -0.35 },
+        { from: 1.02, to: 1.02 + maxZoom * 0.8, x: 0.35, y: 1 },
+        { from: 1.02 + maxZoom * 0.8, to: 1.02, x: -0.35, y: -1 }
+      ];
+      const motion = motionPresets[sceneIndex] || motionPresets[0];
+      const scale = motion.from + (motion.to - motion.from) * ease;
       const fit = Math.min(620 / image.width, 760 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const panX = Math.sin(local * Math.PI * 1.2) * Math.min(16, dw * 0.012) * direction;
-      const panY = Math.cos(local * Math.PI) * Math.min(8, dh * 0.008) * direction;
+      const panX = Math.sin(local * Math.PI) * Math.min(14, dw * 0.01) * motion.x;
+      const panY = Math.sin(local * Math.PI) * Math.min(7, dh * 0.007) * motion.y;
       const dx = (W - dw) / 2 + panX;
       const dy = 240 + (760 - dh) / 2 + panY;
       ctx.fillStyle = "#102d50";
