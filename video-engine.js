@@ -76,6 +76,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
       audioSource = audioContext.createBufferSource();
       audioSource.buffer = buffer;
+      audioSource.loop = true;
       audioDestination = audioContext.createMediaStreamDestination();
       audioSource.connect(audioDestination);
       audioSource.start(0);
@@ -171,7 +172,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     await ffmpeg.writeFile("input.webm", await fetchFile(webm));
     const hasAudio = Boolean(audioUrl);
     const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
-    if (hasAudio) args.push("-c:a", "aac", "-b:a", "128k", "-shortest"); else args.push("-an");
+    if (hasAudio) args.push("-c:a", "aac", "-b:a", "128k", "-t", "16"); else args.push("-an");
     args.push("output.mp4");
     const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
