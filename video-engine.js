@@ -95,9 +95,10 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
 
-  const sources = imageUrls.length ? imageUrls : [imageUrl];
-  const images = (await Promise.all(sources.slice(0, 8).map(loadImage))).filter(Boolean);
-  if (!images.length) throw new Error('Adicione pelo menos uma foto válida do produto.');
+  const sources = (imageUrls.length ? imageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
+  const imageResults = await Promise.allSettled(sources.map(loadImage));
+  const images = imageResults.filter(result => result.status === 'fulfilled').map(result => result.value);
+  if (!images.length) throw new Error('Nenhuma foto do produto pôde ser carregada. Confira sua conexão ou envie fotos salvas no aparelho.');
   // Rank photos by usable resolution and a mild portrait/landscape balance.
   // Keep upload order as the tie-breaker; never infer product features from pixels.
   const imagePriority = images.map((image, index) => {
