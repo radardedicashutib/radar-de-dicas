@@ -125,6 +125,7 @@ let recordedNarrationBlob=null;
 let narrationRecorder=null;
 let narrationStream=null;
 let narrationChunks=[];
+let narrationRecordingFailed=false;
 function releaseNarrationStream(){narrationStream?.getTracks().forEach(track=>track.stop());narrationStream=null;}
 function resetNarrationControls(){if($("recordNarrationBtn"))$("recordNarrationBtn").disabled=false;if($("stopNarrationBtn"))$("stopNarrationBtn").disabled=true;}
 async function startNarrationRecording(){
@@ -134,10 +135,12 @@ async function startNarrationRecording(){
     releaseNarrationStream();
     narrationStream=await navigator.mediaDevices.getUserMedia({audio:true});
     narrationChunks=[];
+    narrationRecordingFailed=false;
     const preferred=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
     narrationRecorder=preferred?new MediaRecorder(narrationStream,{mimeType:preferred}):new MediaRecorder(narrationStream);
     narrationRecorder.ondataavailable=e=>{if(e.data?.size)narrationChunks.push(e.data);};
     narrationRecorder.onerror=()=>{
+      narrationRecordingFailed=true;
       narrationChunks=[];
       recordedNarrationBlob=null;
       releaseNarrationStream();
@@ -149,9 +152,10 @@ async function startNarrationRecording(){
       narrationChunks=[];
       releaseNarrationStream();
       resetNarrationControls();
-      if(!blob.size){
+      if(narrationRecordingFailed||!blob.size){
         recordedNarrationBlob=null;
-        msg("narrationStatus","Nenhum áudio foi gravado. Confira o microfone e tente novamente.","error");
+        msg("narrationStatus",narrationRecordingFailed?"A gravação falhou. Verifique o microfone e tente novamente.":"Nenhum áudio foi gravado. Confira o microfone e tente novamente.","error");
+        narrationRecordingFailed=false;
         return;
       }
       recordedNarrationBlob=blob;
