@@ -259,7 +259,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   recordingStream.getTracks().forEach(track => track.stop());
   if (audioContext) await audioContext.close().catch(() => {});
 
-  const webm = new Blob(chunks, { type: "video/webm" });
+  let webm = new Blob(chunks, { type: "video/webm" });
+  chunks.length = 0;
   if (!webm.size) throw new Error("O navegador não gerou o arquivo de vídeo.");
 
   if (previewOnly) { onProgress(100); return webm; }
@@ -280,7 +281,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       throw new Error("O motor MP4 não conseguiu carregar. Verifique a internet, atualize o Chrome e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
     }
 
-    await ffmpeg.writeFile("input.webm", await fetchFile(webm));
+    const inputBytes = await fetchFile(webm);
+    await ffmpeg.writeFile("input.webm", inputBytes);
+    webm = null;
     const hasAudio = Boolean(audioUrl || musicUrl);
     const args = ["-i", "input.webm", "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "superfast", "-profile:v", "baseline", "-level", "3.1", "-pix_fmt", "yuv420p", "-tag:v", "avc1", "-r", "30", "-movflags", "+faststart"];
     if (quality === "light") args.push("-vf", "scale=540:960:flags=lanczos", "-crf", "28"); else args.push("-crf", "22");
@@ -288,11 +291,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     args.push("output.mp4");
     const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
-    const data = await ffmpeg.readFile("output.mp4");
+    let data = await ffmpeg.readFile("output.mp4");
     if (!data?.length) throw new Error("A conversão terminou sem gerar um arquivo MP4 válido.");
     const isMp4 = data.length >= 12 && data[4] === 0x66 && data[5] === 0x74 && data[6] === 0x79 && data[7] === 0x70;
     if (!isMp4) throw new Error("O arquivo exportado não passou na verificação MP4. Tente gerar novamente.");
     const output = new Blob([data], { type: "video/mp4" });
+    data = null;
     if (output.size < 1024) throw new Error("O MP4 ficou incompleto. Tente gerar novamente.");
     onProgress(100);
     return output;
@@ -300,6 +304,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     if (error instanceof Error) throw error;
     throw new Error("Não foi possível concluir a conversão para MP4.");
   } finally {
+    webm = null;
+    chunks.length = 0;
     if (loaded) {
       try { await ffmpeg.deleteFile("input.webm"); } catch {}
       try { await ffmpeg.deleteFile("output.mp4"); } catch {}
