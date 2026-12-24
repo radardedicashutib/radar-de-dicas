@@ -301,6 +301,9 @@ async function restoreVideoLibraryBackup(file){
       seenFilenames.add(filename);
       const entry=zip.file(filename);
       if(!entry||entry.dir)throw new Error('Não foi encontrado um vídeo listado no manifesto: '+filename);
+      const declaredSize=Number(entry._data?.uncompressedSize);
+      if(Number.isFinite(declaredSize)&&declaredSize>500*1024*1024)throw new Error('Um vídeo do backup ultrapassa o limite individual de 500 MB.');
+      if(Number.isFinite(declaredSize)&&declaredSize>0&&totalRestoredBytes+declaredSize>1024*1024*1024)throw new Error('O conteúdo descompactado ultrapassa o limite total de 1 GB.');
       const blob=await entry.async('blob');
       if(!blob.size)throw new Error('Um dos vídeos do backup está vazio.');
       if(blob.size>500*1024*1024)throw new Error('Um vídeo do backup ultrapassa o limite individual de 500 MB.');
