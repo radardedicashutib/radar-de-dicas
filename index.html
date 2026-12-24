@@ -172,9 +172,18 @@ async function startNarrationRecording(){
   }
 }
 function stopNarrationRecording(){
-  if(narrationRecorder&&narrationRecorder.state==="recording"){
-    try{narrationRecorder.requestData();narrationRecorder.stop();}
-    catch(error){releaseNarrationStream();resetNarrationControls();msg("narrationStatus","Não foi possível finalizar a gravação. Tente novamente.","error");}
+  if(!narrationRecorder||narrationRecorder.state!=="recording")return;
+  try{
+    if(typeof narrationRecorder.requestData==="function")narrationRecorder.requestData();
+    narrationRecorder.stop();
+  }catch(error){
+    narrationRecordingFailed=true;
+    try{if(narrationRecorder.state!=="inactive")narrationRecorder.stop();}catch{}
+    releaseNarrationStream();
+    narrationChunks=[];
+    recordedNarrationBlob=null;
+    resetNarrationControls();
+    msg("narrationStatus","Não foi possível finalizar a gravação. O áudio não foi salvo; tente novamente.","error");
   }
 }
 window.addEventListener("pagehide",()=>{
