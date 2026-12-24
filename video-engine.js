@@ -292,11 +292,19 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     await stopped.catch(() => {});
     recordingStream.getTracks().forEach(track => track.stop());
     if (audioContext) await audioContext.close().catch(() => {});
+    pendingAudioSources.forEach(source => { try { source.buffer = null; } catch {} });
+    pendingAudioSources.length = 0;
+    images.length = 0;
     chunks.length = 0;
     throw error;
   }
   recordingStream.getTracks().forEach(track => track.stop());
   if (audioContext) await audioContext.close().catch(() => {});
+  // Release decoded audio and source image references before MP4 encoding,
+  // which can otherwise overlap large media buffers on mobile devices.
+  pendingAudioSources.forEach(source => { try { source.buffer = null; } catch {} });
+  pendingAudioSources.length = 0;
+  images.length = 0;
 
   let webm = new Blob(chunks, { type: "video/webm" });
   chunks.length = 0;
