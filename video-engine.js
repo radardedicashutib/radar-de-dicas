@@ -43,7 +43,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, brandName = '', ctaText = 'Confira na Shopee!', brandColor = '#ffbd45', logoUrl = null, onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -51,6 +51,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const sources = imageUrls.length ? imageUrls : [imageUrl];
   const images = (await Promise.all(sources.slice(0, 8).map(loadImage))).filter(Boolean);
   if (!images.length) throw new Error('Adicione pelo menos uma foto válida do produto.');
+  let logo = null;
+  if (logoUrl) { try { logo = await loadImage(logoUrl); } catch { throw new Error('Não foi possível carregar o logotipo. Envie outra imagem ou remova o arquivo.'); } }
+  const accent = /^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#ffbd45";
+  const storeLabel = String(brandName || "").trim().slice(0, 40);
+  const callToAction = String(ctaText || "Confira na Shopee!").trim().slice(0, 70);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -99,7 +104,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     { start: 0, end: 4, headline: "OLHA SÓ ESTA OPÇÃO!", sub: title },
     { start: 4, end: 9, headline: "CONHEÇA OS DETALHES", sub: title },
     { start: 9, end: 13, headline: price ? "PREÇO INFORMADO: " + price : "CONFIRA O ANÚNCIO", sub: "Consulte as informações atualizadas na Shopee." },
-    { start: 13, end: 16, headline: "GOSTOU?", sub: "Toque no produto e confira na Shopee!" }
+    { start: 13, end: 16, headline: "GOSTOU?", sub: callToAction }
   ];
 
   try {
@@ -125,16 +130,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
       ctx.drawImage(image, dx, dy, dw, dh);
       ctx.restore();
-      ctx.fillStyle = "#ffbd45";
+      ctx.fillStyle = accent;
       ctx.fillRect(28, 70, 12, 70);
       ctx.font = "900 34px Arial";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("OFERTA EM DESTAQUE", 55, 118);
+      ctx.fillText(storeLabel || "OFERTA EM DESTAQUE", 55, 118);
+      if (logo) { const side = 76, ratio = Math.min(side / logo.width, side / logo.height); const lw = logo.width * ratio, lh = logo.height * ratio; ctx.save(); ctx.beginPath(); ctx.roundRect(600, 62, 76, 76, 12); ctx.clip(); ctx.fillStyle = "#ffffff"; ctx.fillRect(600, 62, 76, 76); ctx.drawImage(logo, 600 + (76-lw)/2, 62 + (76-lh)/2, lw, lh); ctx.restore(); }
       drawText(ctx, scene.headline, 1040, 47);
       ctx.font = "600 29px Arial";
       ctx.fillStyle = "#dcecff";
       wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1165 + i * 38));
-      ctx.fillStyle = "#ffbd45";
+      ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
       onProgress(Math.min(65, Math.round(t / duration * 65)));
       await wait(33);
