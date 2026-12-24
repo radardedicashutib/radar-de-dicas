@@ -43,7 +43,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, quality = 'standard', title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -89,7 +89,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       throw new Error('Não foi possível preparar o áudio. Use MP3, WAV ou M4A. ' + (error?.message || ''));
     }
   }
-  const recorder = new MediaRecorder(recordingStream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+  const recorder = new MediaRecorder(recordingStream, { mimeType: mime, videoBitsPerSecond: quality === 'light' ? 2500000 : 4500000 });
   const chunks = [];
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
   const stopped = new Promise((resolve, reject) => {
@@ -197,7 +197,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     await ffmpeg.writeFile("input.webm", await fetchFile(webm));
     const hasAudio = Boolean(audioUrl);
     const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
-    if (hasAudio) args.push("-c:a", "aac", "-b:a", "128k", "-t", "16"); else args.push("-an");
+    if (quality === "light") args.push("-vf", "scale=540:960", "-crf", "29"); else args.push("-crf", "23");
+    if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", "16"); else args.push("-an");
     args.push("output.mp4");
     const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
