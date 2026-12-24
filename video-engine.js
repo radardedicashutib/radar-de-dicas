@@ -135,7 +135,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(28, 190, 664, 800);
       ctx.save();
       ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
-      const transition = Math.min(1, local / 0.42);
+      const transition = sceneIndex === 0 ? 1 : Math.min(1, local / 0.42);
       const drawSoftBackdrop = (source, alpha) => {
         const cover = Math.max(664 / source.width, 800 / source.height);
         const bw = source.width * cover * 1.12;
