@@ -119,7 +119,11 @@ async function generateProductVideo(previewOnly=false){
   if(!selectedProduct){msg('renderStatus','Primeiro cole o link ou selecione um produto.','error');return;}
   const btn=previewOnly?$('previewBtn'):$('renderBtn');
   const temporaryUrls=[];
-  btn.disabled=true;
+  const previewButton=$('previewBtn'), finalButton=$('renderBtn');
+  previewButton.disabled=true;
+  finalButton.disabled=true;
+  previewButton.textContent='⏳ AGUARDE...';
+  finalButton.textContent='⏳ AGUARDE...';
   if(!previewOnly)$('downloadVideo').classList.add('hidden');
   $('renderPreview').classList.add('hidden');
   msg('renderStatus',previewOnly?'Montando prévia para conferir cenas e áudio...':'Gerando o MP4 final...');
@@ -145,7 +149,16 @@ async function generateProductVideo(previewOnly=false){
       ctaText:$('brandCta').value.trim()||'Gostou? Aproveite agora!',
       brandColor:$('brandColor').value||'#ffbd45',
       scriptScenes:currentVideoScriptScenes,
-      onProgress:value=>msg('renderStatus',(previewOnly?'Preparando prévia: ':'Gerando MP4: ')+value+'%')
+      onProgress:value=>{
+        const percent=Math.max(0,Math.min(100,Math.round(Number(value)||0)));
+        let stage;
+        if(previewOnly)stage=percent<65?'Montando cenas e movimentos':'Finalizando a prévia';
+        else if(percent<10)stage='Preparando imagens e áudio';
+        else if(percent<65)stage='Montando cenas e movimentos';
+        else if(percent<99)stage='Convertendo e otimizando o MP4';
+        else stage='Concluindo o arquivo';
+        msg('renderStatus',stage+' — '+percent+'%');
+      }
     });
     if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
     generatedVideoUrl=URL.createObjectURL(blob);
@@ -166,8 +179,17 @@ async function generateProductVideo(previewOnly=false){
         msg('renderStatus','Vídeo criado e disponível para baixar, mas não foi salvo na biblioteca: '+(saveError.message||'armazenamento indisponível'),'error');
       }
     }
-  }catch(e){msg('renderStatus',e.message||'Não foi possível gerar o vídeo.','error');}
-  finally{temporaryUrls.forEach(url=>URL.revokeObjectURL(url));btn.disabled=false;}
+  }catch(e){
+    const detail=String(e?.message||'').trim();
+    msg('renderStatus',(previewOnly?'Não foi possível gerar a prévia. ':'Não foi possível gerar o MP4. ')+(detail||'Confira as imagens, o áudio e a conexão e tente novamente.'),'error');
+  }
+  finally{
+    temporaryUrls.forEach(url=>URL.revokeObjectURL(url));
+    previewButton.disabled=false;
+    finalButton.disabled=false;
+    previewButton.textContent='👀 GERAR PRÉVIA';
+    finalButton.textContent='🎬 GERAR MP4 FINAL';
+  }
 }
 let currentVideoScriptScenes=[];
 function prepareVideoScript(){
