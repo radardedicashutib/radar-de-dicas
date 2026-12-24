@@ -66,7 +66,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', previewOnly = false, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -231,6 +231,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
 
   const webm = new Blob(chunks, { type: "video/webm" });
   if (!webm.size) throw new Error("O navegador não gerou o arquivo de vídeo.");
+
+  if (previewOnly) { onProgress(100); return webm; }
 
   onProgress(68);
   const ffmpeg = new FFmpeg();
