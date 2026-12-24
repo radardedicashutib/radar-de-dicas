@@ -121,11 +121,13 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillStyle = "#07172d";
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
-      const scale = 1.015 + ease * 0.15;
+      const zoomIn = sceneIndex % 2 === 0;
+      const scale = zoomIn ? 1.015 + ease * 0.15 : 1.165 - ease * 0.15;
+      const direction = zoomIn ? 1 : -1;
       const fit = Math.min(620 / image.width, 760 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const dx = (W - dw) / 2 + Math.sin(local * Math.PI * 1.2) * 16;
-      const dy = 240 + (760 - dh) / 2 + Math.cos(local * Math.PI) * 8;
+      const dx = (W - dw) / 2 + Math.sin(local * Math.PI * 1.2) * 16 * direction;
+      const dy = 240 + (760 - dh) / 2 + Math.cos(local * Math.PI) * 8 * direction;
       ctx.fillStyle = "#102d50";
       ctx.fillRect(28, 190, 664, 800);
       ctx.save();
