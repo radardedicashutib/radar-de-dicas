@@ -294,7 +294,8 @@ async function restoreVideoLibraryBackup(file){
     const restored=[];
     const seenFilenames=new Set();
     let totalRestoredBytes=0;
-    for(const item of manifest.videos){
+    for(const [index,item] of manifest.videos.entries()){
+      if(button)button.textContent='⏳ RESTAURANDO '+(index+1)+'/'+manifest.videos.length+'...';
       const filename=String(item.filename||'');
       if(!filename.startsWith('videos/')||!/^[0-9]{2}-[a-zA-Z0-9_-]+\.mp4$/.test(filename.slice(7))||seenFilenames.has(filename))throw new Error('O backup contém um nome de vídeo inválido ou duplicado.');
       seenFilenames.add(filename);
@@ -303,6 +304,7 @@ async function restoreVideoLibraryBackup(file){
       const blob=await entry.async('blob');
       if(!blob.size)throw new Error('Um dos vídeos do backup está vazio.');
       if(blob.size>500*1024*1024)throw new Error('Um vídeo do backup ultrapassa o limite individual de 500 MB.');
+      if(Number.isFinite(Number(item.size))&&Number(item.size)>0&&Number(item.size)!==blob.size)throw new Error('O tamanho de um vídeo não corresponde ao manifesto do backup: '+filename);
       totalRestoredBytes+=blob.size;
       if(totalRestoredBytes>1024*1024*1024)throw new Error('O conteúdo descompactado ultrapassa o limite total de 1 GB.');
       restored.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,10),title:String(item.title||'Vídeo restaurado').slice(0,180),createdAt:item.createdAt&& !Number.isNaN(Date.parse(item.createdAt))?item.createdAt:new Date().toISOString(),size:blob.size,blob:new Blob([blob],{type:'video/mp4'})});
