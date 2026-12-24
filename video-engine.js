@@ -112,7 +112,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     const requested = Number(sceneImageIndexes[index]);
     return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
   });
-  const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
+  const audioEnabled = Boolean((audioUrl && Number(narrationVolume) > 0) || (musicUrl && Number(musicVolume) > 0));
+  const audioDuration = audioUrl && Number(narrationVolume) > 0 ? await getAudioDuration(audioUrl) : 0;
   const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
   if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
   const accent = /^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#ffbd45";
@@ -133,7 +134,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   let audioContext = null, audioDestination = null;
   const pendingAudioSources = [];
   let recordingStream = stream;
-  if (audioUrl || musicUrl) {
+  if (audioEnabled) {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error('Áudio não suportado neste navegador.');
@@ -359,7 +360,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     await ffmpeg.writeFile("input.webm", inputBytes);
     inputBytes = null;
     webm = null;
-    const hasAudio = Boolean(audioUrl || musicUrl);
+    const hasAudio = audioEnabled;
     const args = ["-i", "input.webm", "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "superfast", "-profile:v", "baseline", "-level", "3.1", "-pix_fmt", "yuv420p", "-tag:v", "avc1", "-r", "30", "-movflags", "+faststart"];
     if (quality === "light") args.push("-vf", "scale=540:960:flags=lanczos", "-crf", "28"); else args.push("-crf", "22");
     if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", duration.toFixed(2)); else args.push("-an");
