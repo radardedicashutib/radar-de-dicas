@@ -202,9 +202,16 @@ function prepareVideoScript(){
   };
   const chosen=templates[style]||templates['UGC — demonstração natural'];
   currentVideoScriptScenes=chosen.map(scene=>({...scene}));
-  const labels=['CENA 1 — GANCHO','CENA 2 — INTERESSE','CENA 3 — CONFERIR','CENA 4 — CHAMADA PARA VENDAS'];
+  // User-provided notes are the only optional source of extra product-specific details.
+  const notes=String($('videoNotes')?.value||'').replace(/\s+/g,' ').trim().slice(0,110);
+  if(notes){
+    currentVideoScriptScenes[1].sub='Um detalhe para observar: '+notes;
+    currentVideoScriptScenes[2].sub='Confira esse ponto e veja as demais informações no anúncio.';
+  }
+  const labels=['CENA 1 — GANCHO','CENA 2 — DESTAQUE','CENA 3 — CONFERÊNCIA','CENA 4 — CHAMADA PARA VENDAS'];
   let script='ROTEIRO COMERCIAL — VÍDEO VERTICAL 9:16\\nDuração: 16 segundos\\nEstilo: '+style+'\\n\\n';
   currentVideoScriptScenes.forEach((scene,i)=>{script+=labels[i]+'\\nTexto na tela: '+scene.headline+'\\nNarração: “'+scene.sub+'”\\n\\n';});
+  if(notes)script+='DESTAQUE INFORMADO POR VOCÊ: '+notes+'\nUse esse detalhe apenas como foi fornecido, sem ampliar ou prometer resultados.\n\n';
   script+='PADRÃO: sem nome de produto, marca, logotipo, preço ou desconto. Não acrescentar características, benefícios ou resultados que não estejam confirmados no anúncio.';
   $('scriptOutput').textContent=script;
   $('copyScriptBtn').classList.remove('hidden');
