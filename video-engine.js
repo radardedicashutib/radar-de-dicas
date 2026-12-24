@@ -79,6 +79,7 @@ async function loadImage(url) {
       clearTimeout(timer);
       image.onload = null;
       image.onerror = null;
+      if (callback === reject) image.src = "data:,";
       callback(value);
     };
     const timer = setTimeout(() => finish(reject, new Error("A imagem demorou demais para carregar. Verifique a conexão ou envie a foto salva no aparelho.")), 15000);
