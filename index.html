@@ -484,6 +484,8 @@ async function generateProductVideo(previewOnly=false){
       msg('renderStatus','Prévia pronta! Assista e confira imagens, textos e áudio antes de gerar o MP4 final.','ok');
     }else{
       $('downloadVideo').href=generatedVideoUrl;
+      const downloadName=String(selectedProduct.name||'video-produto').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto';
+      $('downloadVideo').download=downloadName+'.mp4';
       $('downloadVideo').classList.remove('hidden');
       msg('renderStatus','MP4 final criado! Salvando uma cópia na biblioteca deste aparelho...','ok');
       try{
