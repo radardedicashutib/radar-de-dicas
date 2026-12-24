@@ -62,8 +62,8 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
 <div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
-<button id="renderBtn" onclick="generateProductVideo()">🎬 GERAR MEU VÍDEO MP4</button>
-<div id="renderStatus" class="status muted">O vídeo será montado no seu navegador. A primeira conversão pode demorar um pouco porque o motor gratuito precisa carregar.</div>
+<div class="row"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
+<div id="renderStatus" class="status muted">Gere uma prévia para conferir imagens, textos e áudio. Depois gere o MP4 final.</div>
 <video id="renderPreview" class="hidden" controls playsinline style="width:100%;max-height:560px;margin-top:12px;background:#000;border-radius:12px"></video>
 <a id="downloadVideo" class="hidden" download="robo-criador-video.mp4" style="display:inline-block;margin-top:12px;color:#ffbd45;font-weight:800">⬇ Baixar vídeo MP4</a>
 <section class="panel" id="videoLibraryPanel"><div class="row"><div><h3>📚 Minha biblioteca de vídeos</h3><div class="muted">Seus vídeos ficam salvos neste navegador e aparelho.</div></div><button class="secondary" style="flex:0 0 auto" onclick="loadVideoLibrary()">Atualizar</button></div><div id="videoLibraryStatus" class="status muted">Carregando biblioteca...</div><div id="videoLibraryList"></div></section>
@@ -115,7 +115,60 @@ async function saveVideoToLibrary(blob,title){const localDb=await openVideoLibra
 async function loadVideoLibrary(){const status=$('videoLibraryStatus'),list=$('videoLibraryList');if(!status||!list)return;libraryObjectUrls.forEach(url=>URL.revokeObjectURL(url));libraryObjectUrls=[];status.textContent='Abrindo biblioteca local...';list.innerHTML='';let localDb;try{localDb=await openVideoLibraryDb();const videos=await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readonly');const request=tx.objectStore('videos').getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);});videos.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));if(!videos.length){status.textContent='Sua biblioteca ainda está vazia. Gere um vídeo para ele aparecer aqui.';return;}status.textContent=videos.length+' vídeo(s) salvo(s) neste aparelho.';list.innerHTML=videos.map(video=>{const url=URL.createObjectURL(video.blob);libraryObjectUrls.push(url);const date=new Date(video.createdAt);const dateLabel=Number.isNaN(date.getTime())?'Data indisponível':date.toLocaleString('pt-BR');const size=(video.size/1048576).toFixed(1)+' MB';return '<article class="product"><div style="display:flex;align-items:center;justify-content:center;font-size:30px">🎬</div><div><h3>'+escapeHtml(video.title)+'</h3><div class="metric">'+escapeHtml(dateLabel)+' • '+size+'</div><div class="row"><a href="'+url+'" download="video-produto.mp4" style="color:#ffbd45;font-weight:800">⬇ Baixar</a><button class="secondary" style="flex:0 0 auto;padding:8px 10px" onclick="deleteLibraryVideo('+JSON.stringify(video.id).replace(/"/g,'&quot;')+')">Excluir</button></div></div></article>';}).join('');}catch(error){status.textContent=error.message||'Não foi possível abrir a biblioteca local.';}finally{if(localDb)localDb.close();}}
 async function deleteLibraryVideo(id){if(!confirm('Deseja excluir este vídeo salvo neste aparelho?'))return;let localDb;try{localDb=await openVideoLibraryDb();await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readwrite');tx.objectStore('videos').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await loadVideoLibrary();}catch(error){msg('videoLibraryStatus',error.message||'Não foi possível excluir.','error');}finally{if(localDb)localDb.close();}}
 
-async function generateProductVideo(){if(!selectedProduct){msg('renderStatus','Primeiro cole o link ou selecione um produto.','error');return;}const btn=$('renderBtn');const temporaryImageUrls=[];btn.disabled=true;$('downloadVideo').classList.add('hidden');$('renderPreview').classList.add('hidden');msg('renderStatus','Preparando imagens e renderizador...');try{const files=Array.from($('fallbackImage').files||[]).slice(0,8);let imageUrls=files.map(file=>{const url=URL.createObjectURL(file);temporaryImageUrls.push(url);return url;});if(!imageUrls.length&&safe(selectedProduct.image))imageUrls=[safe(selectedProduct.image)];if(!imageUrls.length)throw Error('A Shopee não forneceu imagem. Envie pelo menos uma foto do produto.');const module=await import('./video-engine.js');const price=selectedProduct.priceMin!=null?'R$ '+Number(selectedProduct.priceMin).toFixed(2):'';let audioUrl=null;const audioFile=$('videoAudio').files?.[0];if(audioFile){if(!audioFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de narração válido.');audioUrl=URL.createObjectURL(audioFile);temporaryImageUrls.push(audioUrl);}else if(recordedNarrationBlob){audioUrl=URL.createObjectURL(recordedNarrationBlob);temporaryImageUrls.push(audioUrl);}let musicUrl=null;const musicFile=$('videoMusic').files?.[0];if(musicFile){if(!musicFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de música válido.');musicUrl=URL.createObjectURL(musicFile);temporaryImageUrls.push(musicUrl);}const blob=await module.createProductVideo({imageUrl:imageUrls[0],imageUrls,audioUrl,musicUrl,narrationVolume:Number($('narrationVolume').value)/100,musicVolume:Number($('musicVolume').value)/100,quality:$('videoQuality').value||'standard',title:'Produto',price:'',ctaText:$('brandCta').value.trim()||'Gostou? Aproveite agora!',brandColor:$('brandColor').value||'#ffbd45',scriptScenes:currentVideoScriptScenes,onProgress:value=>msg('renderStatus','Gerando vídeo no seu aparelho: '+value+'%')});if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);generatedVideoUrl=URL.createObjectURL(blob);$('renderPreview').src=generatedVideoUrl;$('renderPreview').classList.remove('hidden');$('downloadVideo').href=generatedVideoUrl;$('downloadVideo').classList.remove('hidden');msg('renderStatus','Vídeo MP4 criado! Salvando uma cópia na biblioteca deste aparelho...','ok');try{await saveVideoToLibrary(blob,selectedProduct.name||'Vídeo de produto');await loadVideoLibrary();msg('renderStatus','Vídeo MP4 criado e salvo na biblioteca deste aparelho!','ok');}catch(saveError){msg('renderStatus','Vídeo criado e disponível para baixar, mas não foi salvo na biblioteca: '+(saveError.message||'armazenamento indisponível'),'error');}}catch(e){msg('renderStatus',e.message||'Não foi possível gerar o vídeo.','error');}finally{temporaryImageUrls.forEach(url=>URL.revokeObjectURL(url));btn.disabled=false;}}
+async function generateProductVideo(previewOnly=false){
+  if(!selectedProduct){msg('renderStatus','Primeiro cole o link ou selecione um produto.','error');return;}
+  const btn=previewOnly?$('previewBtn'):$('renderBtn');
+  const temporaryUrls=[];
+  btn.disabled=true;
+  if(!previewOnly)$('downloadVideo').classList.add('hidden');
+  $('renderPreview').classList.add('hidden');
+  msg('renderStatus',previewOnly?'Montando prévia para conferir cenas e áudio...':'Gerando o MP4 final...');
+  try{
+    const files=Array.from($('fallbackImage').files||[]).slice(0,8);
+    let imageUrls=files.map(file=>{const url=URL.createObjectURL(file);temporaryUrls.push(url);return url;});
+    if(!imageUrls.length&&safe(selectedProduct.image))imageUrls=[safe(selectedProduct.image)];
+    if(!imageUrls.length)throw Error('A Shopee não forneceu imagem. Envie pelo menos uma foto do produto.');
+    const module=await import('./video-engine.js');
+    let audioUrl=null;
+    const audioFile=$('videoAudio').files?.[0];
+    if(audioFile){if(!audioFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de narração válido.');audioUrl=URL.createObjectURL(audioFile);temporaryUrls.push(audioUrl);}
+    else if(recordedNarrationBlob){audioUrl=URL.createObjectURL(recordedNarrationBlob);temporaryUrls.push(audioUrl);}
+    let musicUrl=null;
+    const musicFile=$('videoMusic').files?.[0];
+    if(musicFile){if(!musicFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de música válido.');musicUrl=URL.createObjectURL(musicFile);temporaryUrls.push(musicUrl);}
+    const blob=await module.createProductVideo({
+      imageUrl:imageUrls[0],imageUrls,audioUrl,musicUrl,previewOnly,
+      narrationVolume:Number($('narrationVolume').value)/100,
+      musicVolume:Number($('musicVolume').value)/100,
+      quality:$('videoQuality').value||'standard',
+      title:'Produto',price:'',
+      ctaText:$('brandCta').value.trim()||'Gostou? Aproveite agora!',
+      brandColor:$('brandColor').value||'#ffbd45',
+      scriptScenes:currentVideoScriptScenes,
+      onProgress:value=>msg('renderStatus',(previewOnly?'Preparando prévia: ':'Gerando MP4: ')+value+'%')
+    });
+    if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
+    generatedVideoUrl=URL.createObjectURL(blob);
+    $('renderPreview').src=generatedVideoUrl;
+    $('renderPreview').classList.remove('hidden');
+    if(previewOnly){
+      $('downloadVideo').classList.add('hidden');
+      msg('renderStatus','Prévia pronta! Assista e confira imagens, textos e áudio antes de gerar o MP4 final.','ok');
+    }else{
+      $('downloadVideo').href=generatedVideoUrl;
+      $('downloadVideo').classList.remove('hidden');
+      msg('renderStatus','MP4 final criado! Salvando uma cópia na biblioteca deste aparelho...','ok');
+      try{
+        await saveVideoToLibrary(blob,selectedProduct.name||'Vídeo de produto');
+        await loadVideoLibrary();
+        msg('renderStatus','MP4 final criado e salvo na biblioteca deste aparelho!','ok');
+      }catch(saveError){
+        msg('renderStatus','Vídeo criado e disponível para baixar, mas não foi salvo na biblioteca: '+(saveError.message||'armazenamento indisponível'),'error');
+      }
+    }
+  }catch(e){msg('renderStatus',e.message||'Não foi possível gerar o vídeo.','error');}
+  finally{temporaryUrls.forEach(url=>URL.revokeObjectURL(url));btn.disabled=false;}
+}
 let currentVideoScriptScenes=[];
 function prepareVideoScript(){
   if(!selectedProduct){msg('scriptOutput','Primeiro selecione um produto.','error');return;}
