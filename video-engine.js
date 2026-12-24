@@ -165,8 +165,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const t = (performance.now() - started) / 1000;
       const sceneIndex = Math.max(0, scenes.findIndex(item => t >= item.start && t < item.end));
       const scene = scenes[sceneIndex] || scenes[3];
-      const imageIndex = sceneImageIndexes[sceneIndex] ?? sceneImageIndexes[0];
-      const previousImageIndex = sceneImageIndexes[(sceneIndex - 1 + sceneImageIndexes.length) % sceneImageIndexes.length];
+      const imageIndex = selectedSceneImageIndexes[sceneIndex] ?? selectedSceneImageIndexes[0];
+      const previousImageIndex = selectedSceneImageIndexes[(sceneIndex - 1 + sceneImageIndexes.length) % sceneImageIndexes.length];
       const image = images[imageIndex];
       const local = (t - scene.start) / (scene.end - scene.start);
       ctx.fillStyle = "#07172d";
