@@ -296,7 +296,7 @@ async function restoreVideoLibraryBackup(file){
     let totalRestoredBytes=0;
     for(const item of manifest.videos){
       const filename=String(item.filename||'');
-      if(!filename.startsWith('videos/')||! /^[0-9]{2}-[a-zA-Z0-9_-]+\\.mp4$/.test(filename.slice(7))||seenFilenames.has(filename))throw new Error('O backup contém um nome de vídeo inválido ou duplicado.');
+      if(!filename.startsWith('videos/')||!/^[0-9]{2}-[a-zA-Z0-9_-]+\.mp4$/.test(filename.slice(7))||seenFilenames.has(filename))throw new Error('O backup contém um nome de vídeo inválido ou duplicado.');
       seenFilenames.add(filename);
       const entry=zip.file(filename);
       if(!entry||entry.dir)throw new Error('Não foi encontrado um vídeo listado no manifesto: '+filename);
