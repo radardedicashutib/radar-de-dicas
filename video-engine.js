@@ -142,9 +142,33 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       audioDestination = audioContext.createMediaStreamDestination();
       const addTrack = async (url, volume, loop) => {
         if (!url || volume <= 0) return;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Não foi possível ler um dos arquivos de áudio.');
-        const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+        const controller = new AbortController();
+        let fetchTimer;
+        let buffer;
+        try {
+          const response = await Promise.race([
+            fetch(url, { signal: controller.signal }),
+            new Promise((_, reject) => {
+              fetchTimer = setTimeout(() => {
+                controller.abort();
+                reject(new Error('O carregamento de um arquivo de áudio demorou demais. Verifique o arquivo e tente novamente.'));
+              }, 20000);
+            })
+          ]);
+          if (!response.ok) throw new Error('Não foi possível ler um dos arquivos de áudio.');
+          const audioBytes = await response.arrayBuffer();
+          if (!audioBytes.byteLength) throw new Error('Um dos arquivos de áudio está vazio.');
+          buffer = await withTimeout(
+            () => audioContext.decodeAudioData(audioBytes),
+            30000,
+            'A preparação do áudio demorou demais. Tente um arquivo MP3, WAV ou M4A menor.'
+          );
+        } finally {
+          if (fetchTimer) clearTimeout(fetchTimer);
+        }
+        if (!buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0) {
+          throw new Error('Um dos arquivos de áudio não pôde ser preparado corretamente.');
+        }
         const source = audioContext.createBufferSource();
         const gain = audioContext.createGain();
         source.buffer = buffer;
