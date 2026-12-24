@@ -4,6 +4,20 @@ import { fetchFile, toBlobURL } from "https://esm.sh/@ffmpeg/util@0.12.1";
 const W = 720, H = 1280;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function withTimeout(task, ms, message) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(task),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function wrap(ctx, text, maxWidth) {
   const words = String(text || "").split(/\\s+/);
   const lines = [];
@@ -284,10 +298,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     ffmpeg.on("progress", ({ progress }) => onProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
     const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
     try {
-      await ffmpeg.load({
-        coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
-        wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
-      });
+      await withTimeout(async () => {
+        await ffmpeg.load({
+          coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
+          wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
+        });
+      }, 90000, "O motor MP4 demorou demais para iniciar. Verifique a conexão e tente novamente.");
       loaded = true;
     } catch (error) {
       throw new Error("O motor MP4 não conseguiu carregar. Verifique a internet, atualize o Chrome e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
@@ -301,7 +317,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     if (quality === "light") args.push("-vf", "scale=540:960:flags=lanczos", "-crf", "28"); else args.push("-crf", "22");
     if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", duration.toFixed(2)); else args.push("-an");
     args.push("output.mp4");
-    const exitCode = await ffmpeg.exec(args);
+    const exitCode = await withTimeout(
+      () => ffmpeg.exec(args),
+      180000,
+      "A conversão do MP4 demorou demais. Tente novamente com vídeo mais curto ou qualidade leve."
+    );
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
     let data = await ffmpeg.readFile("output.mp4");
     if (!data?.length) throw new Error("A conversão terminou sem gerar um arquivo MP4 válido.");
