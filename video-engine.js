@@ -327,10 +327,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     await stoppedWithTimeout;
   } catch (error) {
     if (recorder.state !== "inactive") {
-      try { stopRecorder(); } catch {}
+      try {
+        stopRecorder();
+        // Wait for the recorder to settle before releasing its stream and audio context.
+        await stoppedWithTimeout.catch(() => {});
+      } catch {}
     }
-    // Wait for the recorder to settle before releasing its stream and audio context.
-    await stoppedWithTimeout.catch(() => {});
     recordingStream.getTracks().forEach(track => track.stop());
     if (audioContext) await audioContext.close().catch(() => {});
     pendingAudioSources.forEach(source => { try { source.buffer = null; } catch {} });
