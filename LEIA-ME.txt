@@ -1,14 +1,11 @@
-RADAR GEESPORTESRÚSTICO — arquivos PWA
+ROBÔ CRIADOR DE VÍDEOS — arquivos da aplicação
 
-Envie estes 4 arquivos para a mesma pasta onde está o index.html no GitHub:
-- manifest.json
-- sw.js
-- icon-192.png
-- icon-512.png
+A aplicação utiliza:
+- Supabase existente para autenticação, banco de dados e armazenamento;
+- planos e assinaturas já existentes;
+- checkout Asaas já configurado (PIX e cartão);
+- Edge Function radar-shopee para consulta da API de afiliados Shopee.
 
-Depois, faça as 3 alterações no index.html indicadas na conversa:
-1) adicionar o link do manifest no <head>;
-2) adicionar os botões Instalar e Compartilhar no cabeçalho;
-3) adicionar o script de instalação/compartilhamento e registro do service worker antes de </body>.
+A interface principal está em index.html. O manifesto PWA e o service worker são manifest.json e sw.js.
 
-O site precisa estar publicado em HTTPS (GitHub Pages já fornece HTTPS).
+A geração automática de MP4 ainda depende da integração com um provedor de renderização de vídeo. Não publique essa funcionalidade como ativa antes da conexão e dos testes.
