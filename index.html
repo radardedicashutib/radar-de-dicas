@@ -306,10 +306,12 @@ function renderStudioImagePreview(files){
       scenePhotoAssignments[sceneIndex]=Number(select.value);
       assignedPhoto.src=studioImagePreviewUrls[scenePhotoAssignments[sceneIndex]];
       photoCaption.textContent='Foto '+(scenePhotoAssignments[sceneIndex]+1)+' nesta cena';
+      if(currentVideoScriptScenes.length)renderScenePreview(currentVideoScriptScenes);
     });
     wrapper.append(label,assignedPhoto,select,photoCaption);
     assignment.append(wrapper);
   });
+  if(currentVideoScriptScenes.length)renderScenePreview(currentVideoScriptScenes);
 }
 function resetScenePhotoAssignments(){
   const files=Array.from($('fallbackImage')?.files||[]).slice(0,8);
