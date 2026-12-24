@@ -330,8 +330,10 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       throw new Error("O motor MP4 não conseguiu carregar. Verifique a internet, atualize o Chrome e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
     }
 
-    const inputBytes = await fetchFile(webm);
+    let inputBytes = await fetchFile(webm);
+    if (!inputBytes?.length) throw new Error("Não foi possível preparar o vídeo para conversão. Gere a gravação novamente.");
     await ffmpeg.writeFile("input.webm", inputBytes);
+    inputBytes = null;
     webm = null;
     const hasAudio = Boolean(audioUrl || musicUrl);
     const args = ["-i", "input.webm", "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "superfast", "-profile:v", "baseline", "-level", "3.1", "-pix_fmt", "yuv420p", "-tag:v", "avc1", "-r", "30", "-movflags", "+faststart"];
@@ -357,6 +359,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     if (error instanceof Error) throw error;
     throw new Error("Não foi possível concluir a conversão para MP4.");
   } finally {
+    // Drop the source Blob and recorder chunks on every success or failure path.
     webm = null;
     chunks.length = 0;
     if (loaded) {
