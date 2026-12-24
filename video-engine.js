@@ -120,16 +120,29 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const local = (t - scene.start) / (scene.end - scene.start);
       ctx.fillStyle = "#07172d";
       ctx.fillRect(0, 0, W, H);
-      const scale = 1.02 + local * 0.12;
+      const ease = local * local * (3 - 2 * local);
+      const scale = 1.015 + ease * 0.15;
       const fit = Math.min(620 / image.width, 760 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const dx = (W - dw) / 2 + Math.sin(local * Math.PI) * 12;
-      const dy = 240 + (760 - dh) / 2;
+      const dx = (W - dw) / 2 + Math.sin(local * Math.PI * 1.2) * 16;
+      const dy = 240 + (760 - dh) / 2 + Math.cos(local * Math.PI) * 8;
       ctx.fillStyle = "#102d50";
       ctx.fillRect(28, 190, 664, 800);
       ctx.save();
       ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
+      const transition = Math.min(1, local / 0.42);
+      if (sceneIndex > 0 && transition < 1) {
+        const previous = images[Math.min(sceneIndex - 1, images.length - 1)];
+        const previousFit = Math.min(620 / previous.width, 760 / previous.height);
+        const previousScale = 1.015 + (1 - transition) * 0.08;
+        const pw = previous.width * previousFit * previousScale;
+        const ph = previous.height * previousFit * previousScale;
+        ctx.globalAlpha = 1 - transition;
+        ctx.drawImage(previous, (W - pw) / 2, 240 + (760 - ph) / 2, pw, ph);
+      }
+      ctx.globalAlpha = transition;
       ctx.drawImage(image, dx, dy, dw, dh);
+      ctx.globalAlpha = 1;
       ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 70, 12, 70);
@@ -137,10 +150,15 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillStyle = "#ffffff";
       ctx.fillText("OFERTA ESPECIAL", 55, 118);
 
+      const textFade = Math.min(1, Math.max(0, (local - 0.08) / 0.28));
+      ctx.save();
+      ctx.globalAlpha = textFade;
+      ctx.translate(0, (1 - textFade) * 18);
       drawText(ctx, scene.headline, 1040, 47);
       ctx.font = "600 29px Arial";
       ctx.fillStyle = "#dcecff";
       wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1165 + i * 38));
+      ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
       onProgress(Math.min(65, Math.round(t / duration * 65)));
