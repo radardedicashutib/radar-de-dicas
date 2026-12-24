@@ -194,19 +194,30 @@ let libraryObjectUrls=[];
 const VIDEO_LIBRARY_DB='robo-criador-videos-local';
 function openVideoLibraryDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Este navegador não oferece armazenamento local.'));return;}const request=indexedDB.open(VIDEO_LIBRARY_DB,1);let settled=false;request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('videos')){const store=db.createObjectStore('videos',{keyPath:'id'});store.createIndex('createdAt','createdAt');}};request.onsuccess=()=>{const db=request.result;if(settled){db.close();return;}settled=true;db.onversionchange=()=>db.close();resolve(db);};request.onerror=()=>{if(settled)return;settled=true;reject(request.error||new Error('Falha ao abrir a biblioteca.'));};request.onblocked=()=>{if(settled)return;settled=true;reject(new Error('A biblioteca está aberta em outra aba. Feche as outras abas do robô e tente novamente.'));};});}
 async function saveVideoToLibrary(blob,title){
+  const maxVideoBytes=500*1024*1024,maxLibraryBytes=1024*1024*1024,maxVideos=100;
   if(!(blob instanceof Blob)||!blob.size)throw new Error('O arquivo de vídeo está vazio ou inválido. Gere o MP4 novamente.');
-  if(blob.type&&!/video\/(mp4|webm|quicktime)/i.test(blob.type))throw new Error('O formato do vídeo não é compatível com a biblioteca.');
+  if(blob.type&&!/video\\/(mp4|webm|quicktime)/i.test(blob.type))throw new Error('O formato do vídeo não é compatível com a biblioteca.');
+  if(blob.size>maxVideoBytes)throw new Error('Este vídeo ultrapassa 500 MB e não pode ser salvo na biblioteca. Gere uma versão em qualidade leve.');
   const localDb=await openVideoLibraryDb();
   try{
     await new Promise((resolve,reject)=>{
       const tx=localDb.transaction('videos','readwrite');
-      tx.objectStore('videos').put({id:Date.now()+'-'+Math.random().toString(36).slice(2,8),title:String(title||'Vídeo de produto').slice(0,180),createdAt:new Date().toISOString(),size:blob.size,blob});
+      const store=tx.objectStore('videos');
+      const request=store.getAll();
+      request.onsuccess=()=>{
+        const valid=request.result.filter(video=>video&&video.blob instanceof Blob&&video.blob.size>0);
+        if(valid.length>=maxVideos){tx.abort();reject(new Error('A biblioteca atingiu o limite de 100 vídeos. Baixe um backup e exclua vídeos antigos antes de salvar outro.'));return;}
+        const usedBytes=valid.reduce((sum,video)=>sum+video.blob.size,0);
+        if(usedBytes+blob.size>maxLibraryBytes){tx.abort();reject(new Error('A biblioteca atingiu o limite de 1 GB. Baixe um backup e exclua vídeos antigos antes de salvar outro.'));return;}
+        store.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,8),title:String(title||'Vídeo de produto').slice(0,180),createdAt:new Date().toISOString(),size:blob.size,blob});
+      };
+      request.onerror=()=>reject(tx.error||new Error('Não foi possível conferir o espaço da biblioteca.'));
       tx.oncomplete=resolve;
       tx.onerror=()=>reject(tx.error||new Error('Falha ao salvar o vídeo.'));
       tx.onabort=()=>reject(tx.error||new Error('Salvamento cancelado.'));
     });
   }catch(error){
-    const quotaError=error?.name==='QuotaExceededError'||error?.cause?.name==='QuotaExceededError'||localDb.transaction?.error?.name==='QuotaExceededError';
+    const quotaError=error?.name==='QuotaExceededError'||error?.cause?.name==='QuotaExceededError';
     if(quotaError)throw new Error('O armazenamento deste aparelho está cheio. Baixe seus vídeos importantes e exclua alguns da biblioteca para liberar espaço.');
     throw error;
   }finally{localDb.close();}
