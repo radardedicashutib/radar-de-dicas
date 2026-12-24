@@ -136,7 +136,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.font = "900 34px Arial";
       ctx.fillStyle = "#ffffff";
       ctx.fillText("OFERTA ESPECIAL", 55, 118);
-      if (logo) { const side = 76, ratio = Math.min(side / logo.width, side / logo.height); const lw = logo.width * ratio, lh = logo.height * ratio; ctx.save(); ctx.beginPath(); ctx.roundRect(600, 62, 76, 76, 12); ctx.clip(); ctx.fillStyle = "#ffffff"; ctx.fillRect(600, 62, 76, 76); ctx.drawImage(logo, 600 + (76-lw)/2, 62 + (76-lh)/2, lw, lh); ctx.restore(); }
+
       drawText(ctx, scene.headline, 1040, 47);
       ctx.font = "600 29px Arial";
       ctx.fillStyle = "#dcecff";
