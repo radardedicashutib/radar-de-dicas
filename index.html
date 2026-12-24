@@ -61,7 +61,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <label>Fotos do produto (opcional — até 8 fotos)<input id="fallbackImage" type="file" accept="image/*" multiple></label><div class="muted">Se enviar várias fotos, o robô alternará entre elas nas cenas. Se não enviar, tentará usar a imagem do anúncio.</div><label>Áudio do vídeo (opcional — narração ou música)<input id="videoAudio" type="file" accept="audio/*"></label><div class="muted">Envie um áudio que você tenha direito de usar. O vídeo terá a duração do roteiro; o áudio será ajustado ao tempo do vídeo.</div>
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
-<div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><div id="scriptCopyStatus" class="status muted"></div></div>
+<div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
 <button id="renderBtn" onclick="generateProductVideo()">🎬 GERAR MEU VÍDEO MP4</button>
 <div id="renderStatus" class="status muted">O vídeo será montado no seu navegador. A primeira conversão pode demorar um pouco porque o motor gratuito precisa carregar.</div>
 <video id="renderPreview" class="hidden" controls playsinline style="width:100%;max-height:560px;margin-top:12px;background:#000;border-radius:12px"></video>
@@ -155,8 +155,28 @@ function prepareVideoScript(){
   script+='PADRÃO: sem nome de produto, marca, logotipo, preço ou desconto. Não acrescentar características, benefícios ou resultados que não estejam confirmados no anúncio.';
   $('scriptOutput').textContent=script;
   $('copyScriptBtn').classList.remove('hidden');
-  msg('scriptCopyStatus','Roteiro pronto para revisar ou copiar.','ok');
+  $('listenScriptBtn').classList.remove('hidden');
+  $('stopScriptVoiceBtn').classList.add('hidden');
+  msg('scriptCopyStatus','Roteiro pronto para revisar, copiar ou ouvir.','ok');
 }
+function speakVideoScript(){
+  if(!currentVideoScriptScenes.length){msg('scriptCopyStatus','Crie o roteiro antes de ouvir.','error');return;}
+  if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){msg('scriptCopyStatus','A voz do navegador não está disponível neste aparelho.','error');return;}
+  window.speechSynthesis.cancel();
+  const fullText=currentVideoScriptScenes.map(scene=>scene.sub).join(' ');
+  const utterance=new SpeechSynthesisUtterance(fullText);
+  utterance.lang='pt-BR';
+  utterance.rate=0.96;
+  utterance.pitch=1;
+  const voices=window.speechSynthesis.getVoices();
+  const brazilian=voices.find(voice=>/^pt[-_]BR$/i.test(voice.lang))||voices.find(voice=>/^pt/i.test(voice.lang));
+  if(brazilian)utterance.voice=brazilian;
+  utterance.onstart=()=>{$('stopScriptVoiceBtn').classList.remove('hidden');msg('scriptCopyStatus','Reproduzindo prévia da narração...','ok');};
+  utterance.onend=()=>{$('stopScriptVoiceBtn').classList.add('hidden');msg('scriptCopyStatus','Prévia da narração finalizada.','ok');};
+  utterance.onerror=()=>{$('stopScriptVoiceBtn').classList.add('hidden');msg('scriptCopyStatus','Não foi possível reproduzir a voz neste navegador.','error');};
+  window.speechSynthesis.speak(utterance);
+}
+function stopVideoScriptVoice(){if('speechSynthesis' in window)window.speechSynthesis.cancel();$('stopScriptVoiceBtn').classList.add('hidden');msg('scriptCopyStatus','Prévia interrompida.','ok');}
 function copyVideoScript(){const text=$('scriptOutput').textContent;if(!text)return;navigator.clipboard?.writeText(text).then(()=>msg('scriptCopyStatus','Roteiro copiado!','ok')).catch(()=>msg('scriptCopyStatus','Selecione o texto e copie.','error'));}
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function safe(v){const s=String(v||'');return /^https:\/\//i.test(s)?s:'';}
