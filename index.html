@@ -21,7 +21,24 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 .welcome-video video{width:100%;height:100%;object-fit:contain;background:#000}.placeholder{text-align:center;padding:20px;color:#c7d8eb}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.plan{background:#0a1d36;border:1px solid #315b80;border-radius:13px;padding:14px}.price{font-size:25px;font-weight:900;color:var(--gold)}
 .product{display:grid;grid-template-columns:100px 1fr;gap:12px;border:1px solid #28577d;border-radius:13px;padding:12px;margin:10px 0;background:#081b34}.product img{width:100px;height:100px;object-fit:contain;background:#061329;border-radius:9px}.product h3{font-size:15px;margin:0 0 7px}.metric{font-size:12px;color:#b8c9df;margin:5px 0}
-@media(max-width:650px){.plans{grid-template-columns:1fr}.auth-grid{grid-template-columns:1fr}.wide{grid-column:auto}.product{grid-template-columns:82px 1fr}.product img{width:82px;height:82px}}
+@media(max-width:650px){
+  .plans{grid-template-columns:1fr}
+  .auth-grid{grid-template-columns:1fr}
+  .wide{grid-column:auto}
+  .product{grid-template-columns:82px 1fr}
+  .product img{width:82px;height:82px}
+  header{padding:14px 12px}
+  main{padding:10px 9px 24px}
+  .panel{padding:14px;border-radius:14px;margin:9px 0}
+  input,textarea,select{font-size:16px;min-height:46px;padding:12px}
+  button{min-height:46px;padding:12px 14px;touch-action:manipulation}
+  .row{gap:8px}
+  #renderActions{display:grid;grid-template-columns:1fr;gap:10px}
+  #renderActions button{width:100%;min-height:50px;font-size:15px}
+  #videoLibraryPanel .row>button{flex:1 1 100%!important;width:100%}
+  #videoLibraryList video,#renderPreview{max-height:52vh!important}
+  .welcome-video{aspect-ratio:16/9}
+}
 </style>
 </head>
 <body>
@@ -62,7 +79,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
 <div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
-<div class="row"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
+<div class="row" id="renderActions"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
 <div id="renderStatus" class="status muted">Gere uma prévia para conferir imagens, textos e áudio. Depois gere o MP4 final.</div>
 <video id="renderPreview" class="hidden" controls playsinline style="width:100%;max-height:560px;margin-top:12px;background:#000;border-radius:12px"></video>
 <a id="downloadVideo" class="hidden" download="robo-criador-video.mp4" style="display:inline-block;margin-top:12px;color:#ffbd45;font-weight:800">⬇ Baixar vídeo MP4</a>
