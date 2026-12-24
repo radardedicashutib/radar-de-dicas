@@ -131,6 +131,20 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.save();
       ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
       const transition = Math.min(1, local / 0.42);
+      const drawSoftBackdrop = (source, alpha) => {
+        const cover = Math.max(664 / source.width, 800 / source.height);
+        const bw = source.width * cover * 1.12;
+        const bh = source.height * cover * 1.12;
+        ctx.globalAlpha = alpha;
+        ctx.filter = "blur(24px) brightness(0.62)";
+        ctx.drawImage(source, 360 - bw / 2, 590 - bh / 2, bw, bh);
+        ctx.filter = "none";
+      };
+      if (sceneIndex > 0 && transition < 1) {
+        const previous = images[Math.min(sceneIndex - 1, images.length - 1)];
+        drawSoftBackdrop(previous, 1 - transition);
+      }
+      drawSoftBackdrop(image, transition);
       if (sceneIndex > 0 && transition < 1) {
         const previous = images[Math.min(sceneIndex - 1, images.length - 1)];
         const previousFit = Math.min(620 / previous.width, 760 / previous.height);
