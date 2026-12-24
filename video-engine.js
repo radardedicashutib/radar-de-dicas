@@ -43,7 +43,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], title, price, onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -64,7 +64,29 @@ export async function createProductVideo({ imageUrl, imageUrls = [], title, pric
     throw new Error("Este navegador não suporta o formato de gravação necessário.");
   }
 
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+  let audioContext = null, audioSource = null, audioDestination = null;
+  let recordingStream = stream;
+  if (audioUrl) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('Áudio não suportado neste navegador.');
+      audioContext = new AudioContextClass();
+      const response = await fetch(audioUrl);
+      if (!response.ok) throw new Error('Não foi possível ler o áudio enviado.');
+      const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+      audioSource = audioContext.createBufferSource();
+      audioSource.buffer = buffer;
+      audioDestination = audioContext.createMediaStreamDestination();
+      audioSource.connect(audioDestination);
+      audioSource.start(0);
+      recordingStream = new MediaStream([...stream.getVideoTracks(), ...audioDestination.stream.getAudioTracks()]);
+    } catch (error) {
+      stream.getTracks().forEach(track => track.stop());
+      if (audioContext) await audioContext.close().catch(() => {});
+      throw new Error('Não foi possível preparar o áudio. Use MP3, WAV ou M4A. ' + (error?.message || ''));
+    }
+  }
+  const recorder = new MediaRecorder(recordingStream, { mimeType: mime, videoBitsPerSecond: 4500000 });
   const chunks = [];
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
   const stopped = new Promise((resolve, reject) => {
@@ -120,10 +142,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], title, pric
     await stopped;
   } catch (error) {
     if (recorder.state !== "inactive") recorder.stop();
-    stream.getTracks().forEach(track => track.stop());
+    recordingStream.getTracks().forEach(track => track.stop());
+    if (audioContext) await audioContext.close().catch(() => {});
     throw error;
   }
-  stream.getTracks().forEach(track => track.stop());
+  recordingStream.getTracks().forEach(track => track.stop());
+  if (audioContext) await audioContext.close().catch(() => {});
 
   const webm = new Blob(chunks, { type: "video/webm" });
   if (!webm.size) throw new Error("O navegador não gerou o arquivo de vídeo.");
@@ -145,7 +169,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], title, pric
     }
 
     await ffmpeg.writeFile("input.webm", await fetchFile(webm));
-    const exitCode = await ffmpeg.exec(["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", "output.mp4"]);
+    const hasAudio = Boolean(audioUrl);
+    const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+    if (hasAudio) args.push("-c:a", "aac", "-b:a", "128k", "-shortest"); else args.push("-an");
+    args.push("output.mp4");
+    const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
     const data = await ffmpeg.readFile("output.mp4");
     if (!data?.length) throw new Error("A conversão terminou sem gerar um arquivo MP4 válido.");
