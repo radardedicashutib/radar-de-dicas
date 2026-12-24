@@ -267,7 +267,7 @@ async function backupVideoLibrary(){
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
-    msg('videoLibraryStatus','Backup criado com '+videos.length+' vídeo(s). Guarde o arquivo ZIP em um local seguro.','ok');
+    msg('videoLibraryStatus','Backup criado com '+validVideos.length+' vídeo(s) válido(s). Guarde o arquivo ZIP em um local seguro.','ok');
   }catch(error){
     msg('videoLibraryStatus',error.message||'Não foi possível criar o backup.','error');
   }finally{
