@@ -43,12 +43,14 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, title, price, onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], title, price, onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
 
-  const image = await loadImage(imageUrl);
+  const sources = imageUrls.length ? imageUrls : [imageUrl];
+  const images = (await Promise.all(sources.slice(0, 8).map(loadImage))).filter(Boolean);
+  if (!images.length) throw new Error('Adicione pelo menos uma foto válida do produto.');
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -83,7 +85,9 @@ export async function createProductVideo({ imageUrl, title, price, onProgress = 
     recorder.start(250);
     while ((performance.now() - started) / 1000 < duration) {
       const t = (performance.now() - started) / 1000;
-      const scene = scenes.find(item => t >= item.start && t < item.end) || scenes[3];
+      const sceneIndex = Math.max(0, scenes.findIndex(item => t >= item.start && t < item.end));
+      const scene = scenes[sceneIndex] || scenes[3];
+      const image = images[Math.min(sceneIndex, images.length - 1)];
       const local = (t - scene.start) / (scene.end - scene.start);
       ctx.fillStyle = "#07172d";
       ctx.fillRect(0, 0, W, H);
