@@ -111,8 +111,38 @@ function stopNarrationRecording(){if(narrationRecorder&&narrationRecorder.state=
 let libraryObjectUrls=[];
 const VIDEO_LIBRARY_DB='robo-criador-videos-local';
 function openVideoLibraryDb(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Este navegador não oferece armazenamento local.'));return;}const request=indexedDB.open(VIDEO_LIBRARY_DB,1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('videos')){const store=db.createObjectStore('videos',{keyPath:'id'});store.createIndex('createdAt','createdAt');}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('Falha ao abrir a biblioteca.'));});}
-async function saveVideoToLibrary(blob,title){const localDb=await openVideoLibraryDb();try{await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readwrite');tx.objectStore('videos').put({id:Date.now()+'-'+Math.random().toString(36).slice(2,8),title:String(title||'Vídeo de produto').slice(0,180),createdAt:new Date().toISOString(),size:blob.size,blob});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Falha ao salvar o vídeo.'));tx.onabort=()=>reject(tx.error||new Error('Salvamento cancelado.'));});}finally{localDb.close();}}
-async function loadVideoLibrary(){const status=$('videoLibraryStatus'),list=$('videoLibraryList');if(!status||!list)return;libraryObjectUrls.forEach(url=>URL.revokeObjectURL(url));libraryObjectUrls=[];status.textContent='Abrindo biblioteca local...';list.innerHTML='';let localDb;try{localDb=await openVideoLibraryDb();const videos=await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readonly');const request=tx.objectStore('videos').getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);});videos.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));if(!videos.length){status.textContent='Sua biblioteca ainda está vazia. Gere um vídeo para ele aparecer aqui.';return;}const totalBytes=videos.reduce((sum,video)=>sum+(Number(video.size)||0),0);status.textContent=videos.length+' vídeo(s) salvo(s) neste aparelho • '+(totalBytes/1048576).toFixed(1)+' MB utilizados.';list.innerHTML=videos.map(video=>{const url=URL.createObjectURL(video.blob);libraryObjectUrls.push(url);const date=new Date(video.createdAt);const dateLabel=Number.isNaN(date.getTime())?'Data indisponível':date.toLocaleString('pt-BR');const size=(video.size/1048576).toFixed(1)+' MB';const filename=(String(video.title||'video-produto').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto')+'.mp4';return '<article class="product"><div><h3>'+escapeHtml(video.title)+'</h3><div class="metric">'+escapeHtml(dateLabel)+' • '+size+'</div><video controls playsinline preload="metadata" src="'+url+'" style="width:100%;max-height:260px;margin:10px 0;background:#000;border-radius:10px"></video><div class="row"><a href="'+url+'" download="'+escapeHtml(filename)+'" style="color:#ffbd45;font-weight:800">⬇ Baixar MP4</a><button class="secondary" style="flex:0 0 auto;padding:8px 10px" onclick="deleteLibraryVideo('+JSON.stringify(video.id).replace(/"/g,'&quot;')+')">Excluir</button></div></div></article>';}).join('');}catch(error){status.textContent=error.message||'Não foi possível abrir a biblioteca local.';}finally{if(localDb)localDb.close();}}
+async function saveVideoToLibrary(blob,title){
+  const localDb=await openVideoLibraryDb();
+  try{
+    await new Promise((resolve,reject)=>{
+      const tx=localDb.transaction('videos','readwrite');
+      tx.objectStore('videos').put({id:Date.now()+'-'+Math.random().toString(36).slice(2,8),title:String(title||'Vídeo de produto').slice(0,180),createdAt:new Date().toISOString(),size:blob.size,blob});
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Falha ao salvar o vídeo.'));
+      tx.onabort=()=>reject(tx.error||new Error('Salvamento cancelado.'));
+    });
+  }catch(error){
+    const quotaError=error?.name==='QuotaExceededError'||error?.cause?.name==='QuotaExceededError';
+    if(quotaError)throw new Error('O armazenamento deste aparelho está cheio. Baixe seus vídeos importantes e exclua alguns da biblioteca para liberar espaço.');
+    throw error;
+  }finally{localDb.close();}
+}
+async function getVideoStorageStatus(){
+  if(!navigator.storage||!navigator.storage.estimate)return '';
+  try{
+    const estimate=await navigator.storage.estimate();
+    const used=Number(estimate.usage)||0,quota=Number(estimate.quota)||0;
+    if(!quota)return '';
+    let persistence='A proteção contra limpeza automática depende do navegador.';
+    if(navigator.storage.persist){
+      const persisted=await navigator.storage.persisted().catch(()=>false);
+      if(persisted)persistence='Armazenamento persistente concedido pelo navegador.';
+      else persistence='O navegador ainda pode limpar dados locais se precisar de espaço.';
+    }
+    return ' • Espaço do navegador: '+(used/1048576).toFixed(0)+' de '+(quota/1048576).toFixed(0)+' MB utilizados. '+persistence;
+  }catch{return '';}
+}
+async function loadVideoLibrary(){const status=$('videoLibraryStatus'),list=$('videoLibraryList');if(!status||!list)return;libraryObjectUrls.forEach(url=>URL.revokeObjectURL(url));libraryObjectUrls=[];status.textContent='Abrindo biblioteca local...';list.innerHTML='';let localDb;try{localDb=await openVideoLibraryDb();const videos=await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readonly');const request=tx.objectStore('videos').getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);});videos.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));if(!videos.length){status.textContent='Sua biblioteca ainda está vazia. Gere um vídeo para ele aparecer aqui.';return;}const totalBytes=videos.reduce((sum,video)=>sum+(Number(video.size)||0),0);status.textContent=videos.length+' vídeo(s) salvo(s) neste aparelho • '+(totalBytes/1048576).toFixed(1)+' MB em vídeos.'+(await getVideoStorageStatus());list.innerHTML=videos.map(video=>{const url=URL.createObjectURL(video.blob);libraryObjectUrls.push(url);const date=new Date(video.createdAt);const dateLabel=Number.isNaN(date.getTime())?'Data indisponível':date.toLocaleString('pt-BR');const size=(video.size/1048576).toFixed(1)+' MB';const filename=(String(video.title||'video-produto').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto')+'.mp4';return '<article class="product"><div><h3>'+escapeHtml(video.title)+'</h3><div class="metric">'+escapeHtml(dateLabel)+' • '+size+'</div><video controls playsinline preload="metadata" src="'+url+'" style="width:100%;max-height:260px;margin:10px 0;background:#000;border-radius:10px"></video><div class="row"><a href="'+url+'" download="'+escapeHtml(filename)+'" style="color:#ffbd45;font-weight:800">⬇ Baixar MP4</a><button class="secondary" style="flex:0 0 auto;padding:8px 10px" onclick="deleteLibraryVideo('+JSON.stringify(video.id).replace(/"/g,'&quot;')+')">Excluir</button></div></div></article>';}).join('');}catch(error){status.textContent=error.message||'Não foi possível abrir a biblioteca local.';}finally{if(localDb)localDb.close();}}
 async function deleteLibraryVideo(id){if(!confirm('Deseja excluir este vídeo salvo neste aparelho?'))return;let localDb;try{localDb=await openVideoLibraryDb();await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readwrite');tx.objectStore('videos').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await loadVideoLibrary();}catch(error){msg('videoLibraryStatus',error.message||'Não foi possível excluir.','error');}finally{if(localDb)localDb.close();}}
 
 async function generateProductVideo(previewOnly=false){
