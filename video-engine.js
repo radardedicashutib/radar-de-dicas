@@ -5,7 +5,7 @@ const W = 720, H = 1280;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function wrap(ctx, text, maxWidth) {
-  const words = String(text || "").split(/\s+/);
+  const words = String(text || "").split(/\\s+/);
   const lines = [];
   let line = "";
   for (const word of words) {
@@ -24,7 +24,7 @@ function drawText(ctx, text, y, size = 48) {
   const lines = wrap(ctx, text, 620).slice(0, 3);
   const lineHeight = size * 1.18;
   const boxH = lines.length * lineHeight + 44;
-  ctx.fillStyle = "rgba(3,12,28,.78)";
+  ctx.fillStyle = "rgba(3,12,28,.82)";
   ctx.fillRect(28, y - 38, 664, boxH);
   ctx.fillStyle = "#ffffff";
   lines.forEach((line, i) => ctx.fillText(line, 50, y + i * lineHeight));
@@ -39,21 +39,29 @@ async function loadImage(url) {
     image.onload = resolve;
     image.onerror = () => reject(new Error("Não foi possível carregar a imagem do anúncio. Envie a foto do produto salva no aparelho."));
   });
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error("A imagem do produto está vazia ou indisponível.");
   return image;
 }
 
 export async function createProductVideo({ imageUrl, title, price, onProgress = () => {} }) {
-  if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") {
+  if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
+
   const image = await loadImage(imageUrl);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx || !canvas.captureStream) throw new Error("Não foi possível iniciar o renderizador neste navegador.");
+
   const stream = canvas.captureStream(30);
   const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-  if (!mime) throw new Error("Este navegador não suporta o formato de gravação necessário.");
+  if (!mime) {
+    stream.getTracks().forEach(track => track.stop());
+    throw new Error("Este navegador não suporta o formato de gravação necessário.");
+  }
+
   const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
   const chunks = [];
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
@@ -68,61 +76,85 @@ export async function createProductVideo({ imageUrl, title, price, onProgress = 
     { start: 9, end: 13, headline: price ? "PREÇO INFORMADO: " + price : "CONFIRA O ANÚNCIO", sub: "Consulte as informações atualizadas na Shopee." },
     { start: 13, end: 16, headline: "GOSTOU?", sub: "Toque no produto e confira na Shopee!" }
   ];
-  const duration = 16;
-  const started = performance.now();
-  recorder.start(250);
-  while ((performance.now() - started) / 1000 < duration) {
-    const t = (performance.now() - started) / 1000;
-    const scene = scenes.find(item => t >= item.start && t < item.end) || scenes[3];
-    const local = (t - scene.start) / (scene.end - scene.start);
-    ctx.fillStyle = "#07172d";
-    ctx.fillRect(0, 0, W, H);
-    const scale = 1.02 + local * 0.12;
-    const iw = image.width * scale, ih = image.height * scale;
-    const fit = Math.min(620 / image.width, 760 / image.height);
-    const dw = image.width * fit * scale, dh = image.height * fit * scale;
-    const dx = (W - dw) / 2 + Math.sin(local * Math.PI) * 12;
-    const dy = 240 + (760 - dh) / 2;
-    ctx.fillStyle = "#102d50";
-    ctx.fillRect(28, 190, 664, 800);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
-    ctx.drawImage(image, dx, dy, dw, dh);
-    ctx.restore();
-    ctx.fillStyle = "#ffbd45";
-    ctx.fillRect(28, 70, 12, 70);
-    ctx.font = "900 34px Arial";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText("OFERTA EM DESTAQUE", 55, 118);
-    drawText(ctx, scene.headline, 1040, 47);
-    ctx.font = "600 29px Arial";
-    ctx.fillStyle = "#dcecff";
-    wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1165 + i * 38));
-    ctx.fillStyle = "#ffbd45";
-    ctx.fillRect(28, 1220, 664, 8);
-    onProgress(Math.min(65, Math.round(t / duration * 65)));
-    await wait(33);
+
+  try {
+    const duration = 16;
+    const started = performance.now();
+    recorder.start(250);
+    while ((performance.now() - started) / 1000 < duration) {
+      const t = (performance.now() - started) / 1000;
+      const scene = scenes.find(item => t >= item.start && t < item.end) || scenes[3];
+      const local = (t - scene.start) / (scene.end - scene.start);
+      ctx.fillStyle = "#07172d";
+      ctx.fillRect(0, 0, W, H);
+      const scale = 1.02 + local * 0.12;
+      const fit = Math.min(620 / image.width, 760 / image.height);
+      const dw = image.width * fit * scale, dh = image.height * fit * scale;
+      const dx = (W - dw) / 2 + Math.sin(local * Math.PI) * 12;
+      const dy = 240 + (760 - dh) / 2;
+      ctx.fillStyle = "#102d50";
+      ctx.fillRect(28, 190, 664, 800);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
+      ctx.drawImage(image, dx, dy, dw, dh);
+      ctx.restore();
+      ctx.fillStyle = "#ffbd45";
+      ctx.fillRect(28, 70, 12, 70);
+      ctx.font = "900 34px Arial";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("OFERTA EM DESTAQUE", 55, 118);
+      drawText(ctx, scene.headline, 1040, 47);
+      ctx.font = "600 29px Arial";
+      ctx.fillStyle = "#dcecff";
+      wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1165 + i * 38));
+      ctx.fillStyle = "#ffbd45";
+      ctx.fillRect(28, 1220, 664, 8);
+      onProgress(Math.min(65, Math.round(t / duration * 65)));
+      await wait(33);
+    }
+    recorder.stop();
+    await stopped;
+  } catch (error) {
+    if (recorder.state !== "inactive") recorder.stop();
+    stream.getTracks().forEach(track => track.stop());
+    throw error;
   }
-  recorder.stop();
-  await stopped;
   stream.getTracks().forEach(track => track.stop());
+
   const webm = new Blob(chunks, { type: "video/webm" });
   if (!webm.size) throw new Error("O navegador não gerou o arquivo de vídeo.");
 
   onProgress(68);
   const ffmpeg = new FFmpeg();
-  ffmpeg.on("progress", ({ progress }) => onProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
-  const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
-  await ffmpeg.load({
-    coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
-    wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
-  });
-  await ffmpeg.writeFile("input.webm", await fetchFile(webm));
-  const exitCode = await ffmpeg.exec(["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", "output.mp4"]);
-  if (exitCode !== 0) throw new Error("Não foi possível converter o vídeo para MP4.");
-  const data = await ffmpeg.readFile("output.mp4");
-  await ffmpeg.deleteFile("input.webm");
-  await ffmpeg.deleteFile("output.mp4");
-  onProgress(100);
-  return new Blob([data], { type: "video/mp4" });
+  let loaded = false;
+  try {
+    ffmpeg.on("progress", ({ progress }) => onProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
+    const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+    try {
+      await ffmpeg.load({
+        coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
+        wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
+      });
+      loaded = true;
+    } catch (error) {
+      throw new Error("O motor MP4 não conseguiu carregar. Verifique a internet, atualize o Chrome e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
+    }
+
+    await ffmpeg.writeFile("input.webm", await fetchFile(webm));
+    const exitCode = await ffmpeg.exec(["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", "output.mp4"]);
+    if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
+    const data = await ffmpeg.readFile("output.mp4");
+    if (!data?.length) throw new Error("A conversão terminou sem gerar um arquivo MP4 válido.");
+    onProgress(100);
+    return new Blob([data], { type: "video/mp4" });
+  } catch (error) {
+    if (error instanceof Error) throw error;
+    throw new Error("Não foi possível concluir a conversão para MP4.");
+  } finally {
+    if (loaded) {
+      try { await ffmpeg.deleteFile("input.webm"); } catch {}
+      try { await ffmpeg.deleteFile("output.mp4"); } catch {}
+    }
+    try { ffmpeg.terminate(); } catch {}
+  }
 }
