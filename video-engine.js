@@ -71,10 +71,20 @@ async function loadImage(url) {
   if (!url) throw new Error("Este produto não trouxe imagem. Envie uma foto do produto para continuar.");
   const image = new Image();
   image.crossOrigin = "anonymous";
-  image.src = url;
   await new Promise((resolve, reject) => {
-    image.onload = resolve;
-    image.onerror = () => reject(new Error("Não foi possível carregar a imagem do anúncio. Envie a foto do produto salva no aparelho."));
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      callback(value);
+    };
+    const timer = setTimeout(() => finish(reject, new Error("A imagem demorou demais para carregar. Verifique a conexão ou envie a foto salva no aparelho.")), 15000);
+    image.onload = () => finish(resolve);
+    image.onerror = () => finish(reject, new Error("Não foi possível carregar a imagem do anúncio. Envie a foto do produto salva no aparelho."));
+    image.src = url;
   });
   if (!image.naturalWidth || !image.naturalHeight) throw new Error("A imagem do produto está vazia ou indisponível.");
   return image;
@@ -199,17 +209,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
       const imageRatio = image.width / image.height;
-      const maxZoom = imageRatio < 0.82 ? 0.055 : imageRatio > 1.35 ? 0.085 : 0.105;
+      const maxZoom = imageRatio < 0.82 ? 0.025 : imageRatio > 1.35 ? 0.035 : 0.045;
       // Distinct, gentle camera moves keep repeated photos from feeling like duplicated scenes.
       const motionPresets = [
-        { from: 1.015, to: 1.015 + maxZoom, x: -1, y: 0.35 },
-        { from: 1.015 + maxZoom, to: 1.015, x: 1, y: -0.35 },
-        { from: 1.02, to: 1.02 + maxZoom * 0.8, x: 0.35, y: 1 },
-        { from: 1.02 + maxZoom * 0.8, to: 1.02, x: -0.35, y: -1 }
+        { from: 1.005, to: 1.005 + maxZoom, x: -1, y: 0.35 },
+        { from: 1.005 + maxZoom, to: 1.005, x: 1, y: -0.35 },
+        { from: 1.01, to: 1.01 + maxZoom * 0.8, x: 0.35, y: 1 },
+        { from: 1.01 + maxZoom * 0.8, to: 1.01, x: -0.35, y: -1 }
       ];
       const motion = motionPresets[sceneIndex] || motionPresets[0];
       const scale = motion.from + (motion.to - motion.from) * ease;
-      const fit = Math.min(620 / image.width, 760 / image.height);
+      const fit = Math.min(600 / image.width, 720 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
       const panX = Math.sin(local * Math.PI) * Math.min(14, dw * 0.01) * motion.x;
       const panY = Math.sin(local * Math.PI) * Math.min(7, dh * 0.007) * motion.y;
@@ -238,8 +248,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       drawSoftBackdrop(image, transition);
       if (sceneIndex > 0 && transition < 1) {
         const previous = images[previousImageIndex];
-        const previousFit = Math.min(620 / previous.width, 760 / previous.height);
-        const previousScale = 1.015 + (1 - transition) * 0.045;
+        const previousFit = Math.min(600 / previous.width, 720 / previous.height);
+        const previousScale = 1.005 + (1 - transition) * 0.025;
         const pw = previous.width * previousFit * previousScale;
         const ph = previous.height * previousFit * previousScale;
         ctx.globalAlpha = 1 - transition;
