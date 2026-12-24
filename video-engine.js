@@ -214,7 +214,13 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const stopRecorder = () => {
     if (recorder.state === "inactive") return;
     stopTimer = setTimeout(() => rejectRecorderStop(), 15000);
-    recorder.stop();
+    try {
+      recorder.stop();
+    } catch (error) {
+      clearTimeout(stopTimer);
+      stopTimer = null;
+      throw new Error("O navegador não conseguiu finalizar a gravação. Tente gerar o vídeo novamente. " + (error?.message || ""));
+    }
   };
   let rejectRecorderStop;
   const stopFailure = new Promise((_, reject) => { rejectRecorderStop = () => reject(new Error("A gravação não foi finalizada pelo navegador. Tente novamente e mantenha o aplicativo aberto.")); });
