@@ -30,6 +30,29 @@ function drawText(ctx, text, y, size = 48) {
   lines.forEach((line, i) => ctx.fillText(line, 50, y + i * lineHeight));
 }
 
+async function getAudioDuration(url) {
+  const audio = document.createElement("audio");
+  audio.preload = "metadata";
+  audio.src = url;
+  try {
+    return await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("Não foi possível identificar a duração do áudio. Tente outro arquivo de áudio.")), 12000);
+      audio.onloadedmetadata = () => {
+        clearTimeout(timeout);
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) reject(new Error("O arquivo de áudio não tem uma duração válida."));
+        else resolve(audio.duration);
+      };
+      audio.onerror = () => {
+        clearTimeout(timeout);
+        reject(new Error("Não foi possível ler a duração do áudio. Use MP3, WAV ou M4A."));
+      };
+    });
+  } finally {
+    audio.removeAttribute("src");
+    audio.load();
+  }
+}
+
 async function loadImage(url) {
   if (!url) throw new Error("Este produto não trouxe imagem. Envie uma foto do produto para continuar.");
   const image = new Image();
@@ -78,7 +101,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
       audioSource = audioContext.createBufferSource();
       audioSource.buffer = buffer;
-      audioSource.loop = true;
+      audioSource.loop = false;
       audioDestination = audioContext.createMediaStreamDestination();
       audioSource.connect(audioDestination);
       audioSource.start(0);
@@ -103,13 +126,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     { headline: "APROVEITE A OPORTUNIDADE", sub: "Consulte as condições atuais." },
     { headline: "GOSTOU?", sub: callToAction }
   ];
+  const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
+  const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
+  if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
+  const sceneDuration = duration / 4;
   const scenes = Array.from({ length: 4 }, (_, index) => {
     const custom = scriptScenes[index] || fallbackScenes[index];
-    return { start: index * 4, end: (index + 1) * 4, headline: String(custom.headline || fallbackScenes[index].headline).slice(0, 65), sub: String(custom.sub || fallbackScenes[index].sub).slice(0, 100) };
+    return { start: index * sceneDuration, end: (index + 1) * sceneDuration, headline: String(custom.headline || fallbackScenes[index].headline).slice(0, 65), sub: String(custom.sub || fallbackScenes[index].sub).slice(0, 100) };
   });
 
   try {
-    const duration = 16;
     const started = performance.now();
     recorder.start(250);
     while ((performance.now() - started) / 1000 < duration) {
@@ -217,7 +243,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     const hasAudio = Boolean(audioUrl);
     const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
     if (quality === "light") args.push("-vf", "scale=540:960", "-crf", "29"); else args.push("-crf", "23");
-    if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", "16"); else args.push("-an");
+    if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", duration.toFixed(2)); else args.push("-an");
     args.push("output.mp4");
     const exitCode = await ffmpeg.exec(args);
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
