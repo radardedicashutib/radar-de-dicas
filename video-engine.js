@@ -74,6 +74,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const sources = imageUrls.length ? imageUrls : [imageUrl];
   const images = (await Promise.all(sources.slice(0, 8).map(loadImage))).filter(Boolean);
   if (!images.length) throw new Error('Adicione pelo menos uma foto válida do produto.');
+  // Rank photos by usable resolution and a mild portrait/landscape balance.
+  // Keep upload order as the tie-breaker; never infer product features from pixels.
+  const imagePriority = images.map((image, index) => {
+    const pixels = image.width * image.height;
+    const ratio = image.width / image.height;
+    const balance = ratio < 0.55 || ratio > 2.2 ? 0.88 : 1;
+    return { index, score: pixels * balance };
+  }).sort((a, b) => b.score - a.score || a.index - b.index);
+  const preferredImages = imagePriority.slice(0, Math.min(4, images.length)).map(item => item.index);
+  const sceneImageIndexes = Array.from({ length: 4 }, (_, index) => preferredImages[index % preferredImages.length]);
   const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
   const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
   if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
@@ -151,8 +161,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const t = (performance.now() - started) / 1000;
       const sceneIndex = Math.max(0, scenes.findIndex(item => t >= item.start && t < item.end));
       const scene = scenes[sceneIndex] || scenes[3];
-      const imageIndex = sceneIndex % images.length;
-      const previousImageIndex = (sceneIndex - 1 + images.length) % images.length;
+      const imageIndex = sceneImageIndexes[sceneIndex] ?? sceneImageIndexes[0];
+      const previousImageIndex = sceneImageIndexes[(sceneIndex - 1 + sceneImageIndexes.length) % sceneImageIndexes.length];
       const image = images[imageIndex];
       const local = (t - scene.start) / (scene.end - scene.start);
       ctx.fillStyle = "#07172d";
