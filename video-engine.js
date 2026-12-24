@@ -179,7 +179,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(28, 190, 664, 800);
       ctx.save();
       ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
-      const transition = sceneIndex === 0 ? 1 : Math.min(1, local / 0.42);
+      const transitionProgress = sceneIndex === 0 ? 1 : Math.min(1, local / 0.48);
+      // Smoothstep crossfade avoids a mechanical, linear dissolve.
+      const transition = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
       const drawSoftBackdrop = (source, alpha) => {
         const cover = Math.max(664 / source.width, 800 / source.height);
         const bw = source.width * cover * 1.12;
@@ -197,14 +199,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       if (sceneIndex > 0 && transition < 1) {
         const previous = images[previousImageIndex];
         const previousFit = Math.min(620 / previous.width, 760 / previous.height);
-        const previousScale = 1.015 + (1 - transition) * 0.08;
+        const previousScale = 1.015 + (1 - transition) * 0.045;
         const pw = previous.width * previousFit * previousScale;
         const ph = previous.height * previousFit * previousScale;
         ctx.globalAlpha = 1 - transition;
-        ctx.drawImage(previous, (W - pw) / 2, 240 + (760 - ph) / 2, pw, ph);
+        ctx.drawImage(previous, (W - pw) / 2 - transition * 8, 240 + (760 - ph) / 2, pw, ph);
       }
       ctx.globalAlpha = transition;
-      ctx.drawImage(image, dx, dy, dw, dh);
+      ctx.drawImage(image, dx + (1 - transition) * 8, dy, dw, dh);
       ctx.globalAlpha = 1;
       ctx.restore();
       ctx.fillStyle = accent;
