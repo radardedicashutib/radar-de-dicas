@@ -66,7 +66,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', previewOnly = false, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', previewOnly = false, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], sceneImageIndexes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -83,7 +83,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     return { index, score: pixels * balance };
   }).sort((a, b) => b.score - a.score || a.index - b.index);
   const preferredImages = imagePriority.slice(0, Math.min(4, images.length)).map(item => item.index);
-  const sceneImageIndexes = Array.from({ length: 4 }, (_, index) => preferredImages[index % preferredImages.length]);
+  const defaultSceneImageIndexes = Array.from({ length: 4 }, (_, index) => preferredImages[index % preferredImages.length]);
+  const selectedSceneImageIndexes = Array.from({ length: 4 }, (_, index) => {
+    const requested = Number(selectedSceneImageIndexes[index]);
+    return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
+  });
   const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
   const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
   if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
