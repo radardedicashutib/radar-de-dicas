@@ -201,16 +201,23 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
   let stopTimer;
   const stopped = new Promise((resolve, reject) => {
-    stopTimer = setTimeout(() => reject(new Error("A gravação não foi finalizada pelo navegador. Tente novamente e mantenha o aplicativo aberto.")), 15000);
     recorder.onstop = () => {
-      clearTimeout(stopTimer);
+      if (stopTimer) clearTimeout(stopTimer);
       resolve();
     };
     recorder.onerror = () => {
-      clearTimeout(stopTimer);
+      if (stopTimer) clearTimeout(stopTimer);
       reject(new Error("Falha ao gravar o vídeo no navegador."));
     };
   });
+  const stopRecorder = () => {
+    if (recorder.state === "inactive") return;
+    stopTimer = setTimeout(() => rejectRecorderStop(), 15000);
+    recorder.stop();
+  };
+  let rejectRecorderStop;
+  const stopFailure = new Promise((_, reject) => { rejectRecorderStop = () => reject(new Error("A gravação não foi finalizada pelo navegador. Tente novamente e mantenha o aplicativo aberto.")); });
+  const stoppedWithTimeout = Promise.race([stopped, stopFailure]);
 
   const fallbackScenes = [
     { headline: "OLHA SÓ!", sub: "Uma oportunidade para você conferir." },
@@ -316,14 +323,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       onProgress(Math.min(65, Math.round(t / duration * 65)));
       await wait(33);
     }
-    recorder.stop();
-    await stopped;
+    stopRecorder();
+    await stoppedWithTimeout;
   } catch (error) {
     if (recorder.state !== "inactive") {
-      try { recorder.stop(); } catch {}
+      try { stopRecorder(); } catch {}
     }
     // Wait for the recorder to settle before releasing its stream and audio context.
-    await stopped.catch(() => {});
+    await stoppedWithTimeout.catch(() => {});
     recordingStream.getTracks().forEach(track => track.stop());
     if (audioContext) await audioContext.close().catch(() => {});
     pendingAudioSources.forEach(source => { try { source.buffer = null; } catch {} });
