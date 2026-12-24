@@ -107,6 +107,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   }
 
   let audioContext = null, audioDestination = null;
+  const pendingAudioSources = [];
   let recordingStream = stream;
   if (audioUrl || musicUrl) {
     try {
@@ -127,7 +128,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         gain.gain.value = Math.max(0, Math.min(1, volume));
         source.connect(gain);
         gain.connect(audioDestination);
-        source.start(0);
+        pendingAudioSources.push(source);
       };
       await addTrack(audioUrl, narrationVolume, false);
       await addTrack(musicUrl, musicVolume, true);
@@ -159,8 +160,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   });
 
   try {
-    const started = performance.now();
     recorder.start(250);
+    const started = performance.now();
+    if(audioContext&&pendingAudioSources.length){
+      const audioStartAt=audioContext.currentTime+0.04;
+      pendingAudioSources.forEach(source=>source.start(audioStartAt));
+    }
     while ((performance.now() - started) / 1000 < duration) {
       const t = (performance.now() - started) / 1000;
       const sceneIndex = Math.max(0, scenes.findIndex(item => t >= item.start && t < item.end));
