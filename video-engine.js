@@ -273,8 +273,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
 
     await ffmpeg.writeFile("input.webm", await fetchFile(webm));
     const hasAudio = Boolean(audioUrl || musicUrl);
-    const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
-    if (quality === "light") args.push("-vf", "scale=540:960", "-crf", "29"); else args.push("-crf", "23");
+    const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "superfast", "-profile:v", "main", "-level", "3.1", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+    if (quality === "light") args.push("-vf", "scale=540:960:flags=lanczos", "-crf", "28"); else args.push("-crf", "22");
     if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", duration.toFixed(2)); else args.push("-an");
     args.push("output.mp4");
     const exitCode = await ffmpeg.exec(args);
