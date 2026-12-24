@@ -43,7 +43,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, brandName = '', ctaText = 'Confira na Shopee!', brandColor = '#ffbd45', logoUrl = null, onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, title, price, brandName = '', ctaText = 'Confira na Shopee!', brandColor = '#ffbd45', logoUrl = null, scriptScenes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -100,12 +100,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     recorder.onerror = () => reject(new Error("Falha ao gravar o vídeo no navegador."));
   });
 
-  const scenes = [
-    { start: 0, end: 4, headline: "OLHA SÓ ESTA OPÇÃO!", sub: title },
-    { start: 4, end: 9, headline: "CONHEÇA OS DETALHES", sub: title },
-    { start: 9, end: 13, headline: price ? "PREÇO INFORMADO: " + price : "CONFIRA O ANÚNCIO", sub: "Consulte as informações atualizadas na Shopee." },
-    { start: 13, end: 16, headline: "GOSTOU?", sub: callToAction }
+  const fallbackScenes = [
+    { headline: "OLHA SÓ ESTA OPÇÃO!", sub: title },
+    { headline: "CONHEÇA OS DETALHES", sub: title },
+    { headline: price ? "PREÇO INFORMADO: " + price : "CONFIRA O ANÚNCIO", sub: "Consulte as informações atualizadas na Shopee." },
+    { headline: "GOSTOU?", sub: callToAction }
   ];
+  const scenes = Array.from({ length: 4 }, (_, index) => {
+    const custom = scriptScenes[index] || fallbackScenes[index];
+    return { start: index * 4, end: (index + 1) * 4, headline: String(custom.headline || fallbackScenes[index].headline).slice(0, 65), sub: String(custom.sub || fallbackScenes[index].sub).slice(0, 100) };
+  });
 
   try {
     const duration = 16;
