@@ -74,6 +74,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const sources = imageUrls.length ? imageUrls : [imageUrl];
   const images = (await Promise.all(sources.slice(0, 8).map(loadImage))).filter(Boolean);
   if (!images.length) throw new Error('Adicione pelo menos uma foto válida do produto.');
+  const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
+  const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
+  if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
   const accent = /^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#ffbd45";
   const callToAction = String(ctaText || "Gostou? Aproveite agora!").trim().slice(0, 70);
   const canvas = document.createElement("canvas");
@@ -126,9 +129,6 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     { headline: "APROVEITE A OPORTUNIDADE", sub: "Consulte as condições atuais." },
     { headline: "GOSTOU?", sub: callToAction }
   ];
-  const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
-  const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
-  if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
   const sceneDuration = duration / 4;
   const scenes = Array.from({ length: 4 }, (_, index) => {
     const custom = scriptScenes[index] || fallbackScenes[index];
