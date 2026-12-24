@@ -66,7 +66,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <div id="renderStatus" class="status muted">Gere uma prévia para conferir imagens, textos e áudio. Depois gere o MP4 final.</div>
 <video id="renderPreview" class="hidden" controls playsinline style="width:100%;max-height:560px;margin-top:12px;background:#000;border-radius:12px"></video>
 <a id="downloadVideo" class="hidden" download="robo-criador-video.mp4" style="display:inline-block;margin-top:12px;color:#ffbd45;font-weight:800">⬇ Baixar vídeo MP4</a>
-<section class="panel" id="videoLibraryPanel"><div class="row"><div><h3>📚 Minha biblioteca de vídeos</h3><div class="muted">Seus vídeos ficam salvos neste navegador e aparelho.</div></div><button class="secondary" style="flex:0 0 auto" onclick="loadVideoLibrary()">Atualizar</button></div><div class="row"><button id="backupLibraryBtn" class="secondary" onclick="backupVideoLibrary()">📦 BAIXAR BACKUP DA BIBLIOTECA</button></div><div id="videoLibraryStatus" class="status muted">Carregando biblioteca...</div><div id="videoLibraryList"></div></section>
+<section class="panel" id="videoLibraryPanel"><div class="row"><div><h3>📚 Minha biblioteca de vídeos</h3><div class="muted">Seus vídeos ficam salvos neste navegador e aparelho.</div></div><button class="secondary" style="flex:0 0 auto" onclick="loadVideoLibrary()">Atualizar</button></div><div class="row"><button id="backupLibraryBtn" class="secondary" onclick="backupVideoLibrary()">📦 BAIXAR BACKUP DA BIBLIOTECA</button><button id="restoreLibraryBtn" class="secondary" onclick="$('restoreLibraryFile').click()">♻️ RESTAURAR BACKUP</button><input id="restoreLibraryFile" type="file" accept=".zip,application/zip" hidden onchange="restoreVideoLibraryBackup(this.files?.[0])"></div><div id="videoLibraryStatus" class="status muted">Carregando biblioteca...</div><div id="videoLibraryList"></div></section>
 <div class="status muted">Renderização local no navegador com FFmpeg WebAssembly. O primeiro modelo usa imagens reais, animação, textos e música/narração serão adicionadas em uma próxima etapa. O arquivo não é enviado automaticamente à Shopee.</div>
 </div>
 </section>
@@ -184,6 +184,51 @@ async function backupVideoLibrary(){
     if(localDb)localDb.close();
     button.disabled=false;
     button.textContent='📦 BAIXAR BACKUP DA BIBLIOTECA';
+  }
+}
+async function restoreVideoLibraryBackup(file){
+  const input=$('restoreLibraryFile'),button=$('restoreLibraryBtn');
+  if(!file){if(input)input.value='';return;}
+  if(button){button.disabled=true;button.textContent='⏳ RESTAURANDO...';}
+  let localDb;
+  try{
+    if(!/\\.zip$/i.test(file.name||''))throw new Error('Selecione um arquivo ZIP de backup.');
+    if(file.size>1024*1024*1024)throw new Error('O backup excede o limite de 1 GB.');
+    const {default:JSZip}=await import('https://esm.sh/jszip@3.10.1');
+    const zip=await JSZip.loadAsync(file);
+    const manifestEntry=zip.file('manifest.json');
+    if(!manifestEntry)throw new Error('Este ZIP não contém o manifesto de backup do robô.');
+    const manifest=JSON.parse(await manifestEntry.async('string'));
+    if(manifest.app!=='ROBO CRIADOR DE VIDEOS'||manifest.version!==1||!Array.isArray(manifest.videos))throw new Error('O arquivo não é um backup compatível do ROBÔ CRIADOR DE VÍDEOS.');
+    if(!manifest.videos.length||manifest.videos.length>100)throw new Error('O backup precisa conter entre 1 e 100 vídeos.');
+    const restored=[];
+    for(const item of manifest.videos){
+      const filename=String(item.filename||'');
+      if(!filename.startsWith('')||filename.includes('..')||filename.startsWith('/')||!filename.startsWith('videos/'))throw new Error('O backup contém um caminho de arquivo inválido.');
+      const entry=zip.file(filename);
+      if(!entry)throw new Error('Não foi encontrado um vídeo listado no manifesto: '+filename);
+      const blob=await entry.async('blob');
+      if(!blob.size)throw new Error('Um dos vídeos do backup está vazio.');
+      if(blob.size>500*1024*1024)throw new Error('Um vídeo do backup ultrapassa o limite individual de 500 MB.');
+      restored.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,10),title:String(item.title||'Vídeo restaurado').slice(0,180),createdAt:item.createdAt&& !Number.isNaN(Date.parse(item.createdAt))?item.createdAt:new Date().toISOString(),size:blob.size,blob:new Blob([blob],{type:'video/mp4'})});
+    }
+    localDb=await openVideoLibraryDb();
+    await new Promise((resolve,reject)=>{
+      const tx=localDb.transaction('videos','readwrite');
+      const store=tx.objectStore('videos');
+      restored.forEach(video=>store.put(video));
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Não foi possível gravar os vídeos restaurados.'));
+      tx.onabort=()=>reject(tx.error||new Error('A restauração foi cancelada.'));
+    });
+    await loadVideoLibrary();
+    msg('videoLibraryStatus','Backup restaurado! '+restored.length+' vídeo(s) foram adicionados à biblioteca deste aparelho.','ok');
+  }catch(error){
+    msg('videoLibraryStatus',error.message||'Não foi possível restaurar o backup.','error');
+  }finally{
+    if(localDb)localDb.close();
+    if(input)input.value='';
+    if(button){button.disabled=false;button.textContent='♻️ RESTAURAR BACKUP';}
   }
 }
 async function deleteLibraryVideo(id){if(!confirm('Deseja excluir este vídeo salvo neste aparelho?'))return;let localDb;try{localDb=await openVideoLibraryDb();await new Promise((resolve,reject)=>{const tx=localDb.transaction('videos','readwrite');tx.objectStore('videos').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await loadVideoLibrary();}catch(error){msg('videoLibraryStatus',error.message||'Não foi possível excluir.','error');}finally{if(localDb)localDb.close();}}
