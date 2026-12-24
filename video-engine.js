@@ -116,13 +116,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const t = (performance.now() - started) / 1000;
       const sceneIndex = Math.max(0, scenes.findIndex(item => t >= item.start && t < item.end));
       const scene = scenes[sceneIndex] || scenes[3];
-      const image = images[Math.min(sceneIndex, images.length - 1)];
+      const imageIndex = sceneIndex % images.length;
+      const previousImageIndex = (sceneIndex - 1 + images.length) % images.length;
+      const image = images[imageIndex];
       const local = (t - scene.start) / (scene.end - scene.start);
       ctx.fillStyle = "#07172d";
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
-      const zoomIn = sceneIndex % 2 === 0;
-      const scale = zoomIn ? 1.015 + ease * 0.15 : 1.165 - ease * 0.15;
+      const sceneZoom = [1.015, 1.075, 1.13, 1.045][sceneIndex] || 1.04;
+      const zoomIn = sceneIndex === 1 || sceneIndex === 2;
+      const scale = zoomIn ? sceneZoom + ease * 0.075 : sceneZoom + (1 - ease) * 0.035;
       const direction = zoomIn ? 1 : -1;
       const fit = Math.min(620 / image.width, 760 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
@@ -143,7 +146,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         ctx.filter = "none";
       };
       if (sceneIndex > 0 && transition < 1) {
-        const previous = images[Math.min(sceneIndex - 1, images.length - 1)];
+        const previous = images[previousImageIndex];
         drawSoftBackdrop(previous, 1 - transition);
       }
       drawSoftBackdrop(image, transition);
