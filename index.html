@@ -15,7 +15,7 @@ h1,h2,h3{margin-top:0}p,.muted{color:var(--muted);line-height:1.5}
 input,textarea,select{width:100%;padding:12px;border:1px solid #28618e;border-radius:11px;background:#06182e;color:white;margin:5px 0 12px}
 button{cursor:pointer;border:0;border-radius:11px;padding:12px 15px;font-weight:850;color:white;background:linear-gradient(135deg,#ff8b24,#f52983)}
 button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opacity:.55;cursor:wait}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.status{font-size:13px;margin-top:8px;min-height:20px}.studio-image-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:10px}.studio-image-preview:empty{display:none}.studio-image-thumb{position:relative;aspect-ratio:1;border:1px solid #315b80;border-radius:10px;overflow:hidden;background:#07172b}.studio-image-thumb img{width:100%;height:100%;object-fit:cover;display:block}.studio-image-thumb span{position:absolute;left:4px;bottom:4px;background:#061329e8;color:#fff;border-radius:5px;padding:2px 6px;font-size:11px}.error{color:#ff9da8}.ok{color:#62efb2}.hidden{display:none!important}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.status{font-size:13px;margin-top:8px;min-height:20px}.studio-image-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:10px}.studio-image-preview:empty{display:none}.scene-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.scene-preview-card{background:#081a31;border:1px solid #315b80;border-radius:11px;padding:11px;min-width:0}.scene-preview-card .scene-kicker{font-size:11px;font-weight:800;letter-spacing:.04em;color:#ffbd45;margin-bottom:6px}.scene-preview-card h4{font-size:15px;margin:0 0 7px;color:#fff}.scene-preview-card p{font-size:13px;line-height:1.45;color:#c7d8eb;margin:0}.scene-preview-card .scene-purpose{font-size:11px;color:#8fb4d4;margin-top:8px}@media(max-width:650px){.scene-preview-grid{grid-template-columns:1fr 1fr;gap:7px}.scene-preview-card{padding:9px}.scene-preview-card h4{font-size:13px}.scene-preview-card p{font-size:12px}}.studio-image-thumb{position:relative;aspect-ratio:1;border:1px solid #315b80;border-radius:10px;overflow:hidden;background:#07172b}.studio-image-thumb img{width:100%;height:100%;object-fit:cover;display:block}.studio-image-thumb span{position:absolute;left:4px;bottom:4px;background:#061329e8;color:#fff;border-radius:5px;padding:2px 6px;font-size:11px}.error{color:#ff9da8}.ok{color:#62efb2}.hidden{display:none!important}
 .auth{max-width:530px;margin:24px auto}.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wide{grid-column:1/-1}
 .welcome-video{background:#020711;border:1px solid #20bfff;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
 .welcome-video video{width:100%;height:100%;object-fit:contain;background:#000}.placeholder{text-align:center;padding:20px;color:#c7d8eb}
@@ -78,7 +78,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <label>Fotos do produto (opcional — até 8 fotos)<input id="fallbackImage" type="file" accept="image/*" multiple onchange="validateStudioFiles('images')"></label><div id="imageFilesStatus" class="status muted">Nenhuma foto extra selecionada. A imagem do anúncio poderá ser usada.</div><div id="studioImagePreview" class="studio-image-preview" aria-live="polite"></div><div class="muted">Se enviar várias fotos, o robô alternará entre elas nas cenas. Se não enviar, tentará usar a imagem do anúncio.</div><label>🎙️ Narração (opcional)<input id="videoAudio" type="file" accept="audio/*" onchange="validateStudioFiles('narration')"></label><div id="narrationFileStatus" class="status muted">Nenhum arquivo de narração selecionado.</div><div class="muted">Envie uma narração gravada. Se usar o microfone abaixo, a gravação do microfone terá prioridade.</div><label>🎵 Música de fundo (opcional)<input id="videoMusic" type="file" accept="audio/*" onchange="validateStudioFiles('music')"></label><div id="musicFileStatus" class="status muted">Nenhuma música selecionada.</div><div class="muted">Use apenas músicas que você tenha direito de utilizar. A música acompanha o vídeo e pode tocar junto com a narração.</div><div class="row"><label style="flex:1">Volume da narração <input id="narrationVolume" type="range" min="0" max="100" value="100" oninput="$('narrationVolumeValue').textContent=this.value+'%'"></label><strong id="narrationVolumeValue">100%</strong></div><div class="row"><label style="flex:1">Volume da música <input id="musicVolume" type="range" min="0" max="100" value="18" oninput="$('musicVolumeValue').textContent=this.value+'%'"></label><strong id="musicVolumeValue">18%</strong></div>
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
-<div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
+<div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div id="scenePreviewGrid" class="scene-preview-grid" aria-live="polite"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
 <div class="row" id="renderActions"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
 <div id="renderStatus" class="status muted">Gere uma prévia para conferir imagens, textos e áudio. Depois gere o MP4 final.</div>
 <video id="renderPreview" class="hidden" controls playsinline style="width:100%;max-height:560px;margin-top:12px;background:#000;border-radius:12px"></video>
@@ -376,6 +376,29 @@ async function generateProductVideo(previewOnly=false){
   }
 }
 let currentVideoScriptScenes=[];
+function renderScenePreview(scenes){
+  const grid=$('scenePreviewGrid');
+  if(!grid)return;
+  grid.replaceChildren();
+  const labels=['CENA 1 • GANCHO','CENA 2 • DESTAQUE','CENA 3 • CONFERÊNCIA','CENA 4 • CHAMADA'];
+  const purposes=['Prender a atenção','Apresentar o destaque','Convidar a conferir os detalhes','Encerrar com chamada para ação'];
+  scenes.forEach((scene,index)=>{
+    const card=document.createElement('article');
+    card.className='scene-preview-card';
+    const kicker=document.createElement('div');
+    kicker.className='scene-kicker';
+    kicker.textContent=labels[index]||('CENA '+(index+1));
+    const headline=document.createElement('h4');
+    headline.textContent=scene.headline||'';
+    const narration=document.createElement('p');
+    narration.textContent=scene.sub||'';
+    const purpose=document.createElement('div');
+    purpose.className='scene-purpose';
+    purpose.textContent=purposes[index]||'Cena do vídeo';
+    card.append(kicker,headline,narration,purpose);
+    grid.append(card);
+  });
+}
 function prepareVideoScript(){
   if(!selectedProduct){msg('scriptOutput','Primeiro selecione um produto.','error');return;}
   const style=$('videoStyle').value;
@@ -408,6 +431,7 @@ function prepareVideoScript(){
   };
   const chosen=templates[style]||templates['UGC — demonstração natural'];
   currentVideoScriptScenes=chosen.map(scene=>({...scene}));
+  renderScenePreview(currentVideoScriptScenes);
   // User-provided notes are the only optional source of extra product-specific details.
   const notes=String($('videoNotes')?.value||'').replace(/\s+/g,' ').trim().slice(0,110);
   if(notes){
