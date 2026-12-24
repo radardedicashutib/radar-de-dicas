@@ -248,6 +248,10 @@ async function backupVideoLibrary(){
     });
     const validVideos=videos.filter(video=>video&&video.blob instanceof Blob&&video.blob.size>0);
     if(!validVideos.length)throw new Error('Não há vídeos válidos para incluir no backup. Abra a biblioteca e confira os arquivos salvos.');
+    if(validVideos.length>100)throw new Error('A biblioteca tem mais de 100 vídeos. Faça backups menores, removendo ou separando os vídeos antes de continuar.');
+    const totalBackupBytes=validVideos.reduce((sum,video)=>sum+video.blob.size,0);
+    if(validVideos.some(video=>video.blob.size>500*1024*1024))throw new Error('Há um vídeo acima de 500 MB. Baixe ou reduza esse arquivo antes de criar o backup.');
+    if(totalBackupBytes>1024*1024*1024)throw new Error('O total dos vídeos ultrapassa 1 GB. Faça backups menores para conseguir restaurá-los depois.');
     const {default:JSZip}=await import('https://esm.sh/jszip@3.10.1');
     const zip=new JSZip();
     const manifest={app:'ROBO CRIADOR DE VIDEOS',version:1,createdAt:new Date().toISOString(),videos:[]};
