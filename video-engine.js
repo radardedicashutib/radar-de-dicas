@@ -47,21 +47,21 @@ function drawText(ctx, text, y, size = 48) {
 async function getAudioDuration(url) {
   const audio = document.createElement("audio");
   audio.preload = "metadata";
-  audio.src = url;
+  let timeout;
   try {
     return await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Não foi possível identificar a duração do áudio. Tente outro arquivo de áudio.")), 12000);
+      timeout = setTimeout(() => reject(new Error("Não foi possível identificar a duração do áudio. Tente outro arquivo de áudio.")), 12000);
       audio.onloadedmetadata = () => {
-        clearTimeout(timeout);
         if (!Number.isFinite(audio.duration) || audio.duration <= 0) reject(new Error("O arquivo de áudio não tem uma duração válida."));
         else resolve(audio.duration);
       };
-      audio.onerror = () => {
-        clearTimeout(timeout);
-        reject(new Error("Não foi possível ler a duração do áudio. Use MP3, WAV ou M4A."));
-      };
+      audio.onerror = () => reject(new Error("Não foi possível ler a duração do áudio. Use MP3, WAV ou M4A."));
+      audio.src = url;
     });
   } finally {
+    if (timeout) clearTimeout(timeout);
+    audio.onloadedmetadata = null;
+    audio.onerror = null;
     audio.removeAttribute("src");
     audio.load();
   }
