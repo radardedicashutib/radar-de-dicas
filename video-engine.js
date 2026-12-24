@@ -85,7 +85,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const preferredImages = imagePriority.slice(0, Math.min(4, images.length)).map(item => item.index);
   const defaultSceneImageIndexes = Array.from({ length: 4 }, (_, index) => preferredImages[index % preferredImages.length]);
   const selectedSceneImageIndexes = Array.from({ length: 4 }, (_, index) => {
-    const requested = Number(selectedSceneImageIndexes[index]);
+    const requested = Number(sceneImageIndexes[index]);
     return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
   });
   const audioDuration = audioUrl ? await getAudioDuration(audioUrl) : 0;
