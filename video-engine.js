@@ -66,7 +66,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, quality = 'standard', title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -92,22 +92,31 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     throw new Error("Este navegador não suporta o formato de gravação necessário.");
   }
 
-  let audioContext = null, audioSource = null, audioDestination = null;
+  let audioContext = null, audioDestination = null;
   let recordingStream = stream;
-  if (audioUrl) {
+  if (audioUrl || musicUrl) {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error('Áudio não suportado neste navegador.');
       audioContext = new AudioContextClass();
-      const response = await fetch(audioUrl);
-      if (!response.ok) throw new Error('Não foi possível ler o áudio enviado.');
-      const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
-      audioSource = audioContext.createBufferSource();
-      audioSource.buffer = buffer;
-      audioSource.loop = false;
+      if (audioContext.state === "suspended") await audioContext.resume();
       audioDestination = audioContext.createMediaStreamDestination();
-      audioSource.connect(audioDestination);
-      audioSource.start(0);
+      const addTrack = async (url, volume, loop) => {
+        if (!url || volume <= 0) return;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Não foi possível ler um dos arquivos de áudio.');
+        const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+        const source = audioContext.createBufferSource();
+        const gain = audioContext.createGain();
+        source.buffer = buffer;
+        source.loop = loop;
+        gain.gain.value = Math.max(0, Math.min(1, volume));
+        source.connect(gain);
+        gain.connect(audioDestination);
+        source.start(0);
+      };
+      await addTrack(audioUrl, narrationVolume, false);
+      await addTrack(musicUrl, musicVolume, true);
       recordingStream = new MediaStream([...stream.getVideoTracks(), ...audioDestination.stream.getAudioTracks()]);
     } catch (error) {
       stream.getTracks().forEach(track => track.stop());
@@ -240,7 +249,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     }
 
     await ffmpeg.writeFile("input.webm", await fetchFile(webm));
-    const hasAudio = Boolean(audioUrl);
+    const hasAudio = Boolean(audioUrl || musicUrl);
     const args = ["-i", "input.webm", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
     if (quality === "light") args.push("-vf", "scale=540:960", "-crf", "29"); else args.push("-crf", "23");
     if (hasAudio) args.push("-c:a", "aac", "-b:a", quality === "light" ? "96k" : "128k", "-t", duration.toFixed(2)); else args.push("-an");
