@@ -234,13 +234,18 @@ function speakVideoScript(){
     if(runId!==scriptVoiceRunId)return;
     if(index>=scenes.length){
       $('stopScriptVoiceBtn').classList.add('hidden');
-      msg('scriptCopyStatus','Prévia das quatro cenas finalizada. A duração da voz pode variar conforme o aparelho.','ok');
+      msg('scriptCopyStatus','Prévia das quatro cenas finalizada. A velocidade foi ajustada por cena; a voz do aparelho ainda pode variar.','ok');
       return;
     }
     const sceneNumber=index+1;
-    const utterance=new SpeechSynthesisUtterance(String(scenes[index].sub||'').trim());
+    const narrationText=String(scenes[index].sub||'').trim();
+    const utterance=new SpeechSynthesisUtterance(narrationText);
     utterance.lang='pt-BR';
-    utterance.rate=1.08;
+    // Aim for a comfortable fit inside each 4-second scene without extreme speed.
+    const wordCount=narrationText.split(/\s+/).filter(Boolean).length;
+    const targetWordsPerSecond=2.45;
+    const estimatedRate=wordCount/(3.45*targetWordsPerSecond);
+    utterance.rate=Math.max(0.88,Math.min(1.22,estimatedRate||1));
     utterance.pitch=1;
     if(brazilian)utterance.voice=brazilian;
     utterance.onstart=()=>msg('scriptCopyStatus','Narração — cena '+sceneNumber+' de '+scenes.length+'.','ok');
