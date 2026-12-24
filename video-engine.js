@@ -158,14 +158,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillStyle = "#07172d";
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
-      const sceneZoom = [1.015, 1.075, 1.13, 1.045][sceneIndex] || 1.04;
+      const imageRatio = image.width / image.height;
+      const maxZoom = imageRatio < 0.82 ? 0.065 : imageRatio > 1.35 ? 0.105 : 0.13;
       const zoomIn = sceneIndex === 1 || sceneIndex === 2;
-      const scale = zoomIn ? sceneZoom + ease * 0.075 : sceneZoom + (1 - ease) * 0.035;
+      const scale = zoomIn ? 1.01 + ease * maxZoom : 1.01 + (1 - ease) * maxZoom * 0.45;
       const direction = zoomIn ? 1 : -1;
       const fit = Math.min(620 / image.width, 760 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const dx = (W - dw) / 2 + Math.sin(local * Math.PI * 1.2) * 16 * direction;
-      const dy = 240 + (760 - dh) / 2 + Math.cos(local * Math.PI) * 8 * direction;
+      const panX = Math.sin(local * Math.PI * 1.2) * Math.min(16, dw * 0.012) * direction;
+      const panY = Math.cos(local * Math.PI) * Math.min(8, dh * 0.008) * direction;
+      const dx = (W - dw) / 2 + panX;
+      const dy = 240 + (760 - dh) / 2 + panY;
       ctx.fillStyle = "#102d50";
       ctx.fillRect(28, 190, 664, 800);
       ctx.save();
@@ -186,7 +189,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       }
       drawSoftBackdrop(image, transition);
       if (sceneIndex > 0 && transition < 1) {
-        const previous = images[Math.min(sceneIndex - 1, images.length - 1)];
+        const previous = images[previousImageIndex];
         const previousFit = Math.min(620 / previous.width, 760 / previous.height);
         const previousScale = 1.015 + (1 - transition) * 0.08;
         const pw = previous.width * previousFit * previousScale;
