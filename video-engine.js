@@ -259,10 +259,13 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.save();
       ctx.globalAlpha = textFade;
       ctx.translate(0, (1 - textFade) * 18);
-      drawText(ctx, scene.headline, 1040, 47);
-      ctx.font = "600 29px Arial";
+      // Keep the headline and supporting line in separate safe areas on small screens.
+      drawText(ctx, scene.headline, 960, 43);
+      ctx.fillStyle = "rgba(3,12,28,.84)";
+      ctx.fillRect(28, 1138, 664, 76);
+      ctx.font = "600 28px Arial";
       ctx.fillStyle = "#dcecff";
-      wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1165 + i * 38));
+      wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1170 + i * 34));
       ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
