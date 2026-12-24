@@ -204,7 +204,7 @@ async function restoreVideoLibraryBackup(file){
     const restored=[];
     for(const item of manifest.videos){
       const filename=String(item.filename||'');
-      if(!filename.startsWith('')||filename.includes('..')||filename.startsWith('/')||!filename.startsWith('videos/'))throw new Error('O backup contém um caminho de arquivo inválido.');
+      if(filename.includes('..')||filename.startsWith('/')||!filename.startsWith('videos/'))throw new Error('O backup contém um caminho de arquivo inválido.');
       const entry=zip.file(filename);
       if(!entry)throw new Error('Não foi encontrado um vídeo listado no manifesto: '+filename);
       const blob=await entry.async('blob');
