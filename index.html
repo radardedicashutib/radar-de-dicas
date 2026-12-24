@@ -75,7 +75,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <label>Qualidade do vídeo<select id="videoQuality"><option value="standard">720p — qualidade equilibrada (recomendado)</option><option value="light">540p — arquivo mais leve</option></select></label><div class="muted">720p oferece mais definição. 540p reduz a resolução e geralmente gera um arquivo menor, facilitando o envio pelo celular.</div>
 <label>Estilo do vídeo<select id="videoStyle"><option>UGC — demonstração natural</option><option>POV — experiência em primeira pessoa</option><option>Apresentador — oferta direta</option><option>Review — apresentação do produto</option></select></label>
 <label>Observações<textarea id="videoNotes" rows="3" placeholder="O que deseja destacar? (opcional)"></textarea></label>
-<label>Fotos do produto (opcional — até 8 fotos)<input id="fallbackImage" type="file" accept="image/*" multiple onchange="validateStudioFiles('images')"></label><div id="imageFilesStatus" class="status muted">Nenhuma foto extra selecionada. A imagem do anúncio poderá ser usada.</div><div id="studioImagePreview" class="studio-image-preview" aria-live="polite"></div><div id="scenePhotoAssignment" class="scene-photo-assignment" aria-live="polite"></div><div class="muted">Se enviar várias fotos, o robô alternará entre elas nas cenas. Se não enviar, tentará usar a imagem do anúncio.</div><label>🎙️ Narração (opcional)<input id="videoAudio" type="file" accept="audio/*" onchange="validateStudioFiles('narration')"></label><div id="narrationFileStatus" class="status muted">Nenhum arquivo de narração selecionado.</div><div class="muted">Envie uma narração gravada. Se usar o microfone abaixo, a gravação do microfone terá prioridade.</div><label>🎵 Música de fundo (opcional)<input id="videoMusic" type="file" accept="audio/*" onchange="validateStudioFiles('music')"></label><div id="musicFileStatus" class="status muted">Nenhuma música selecionada.</div><div class="muted">Use apenas músicas que você tenha direito de utilizar. A música acompanha o vídeo e pode tocar junto com a narração.</div><div class="row"><label style="flex:1">Volume da narração <input id="narrationVolume" type="range" min="0" max="100" value="100" oninput="$('narrationVolumeValue').textContent=this.value+'%'"></label><strong id="narrationVolumeValue">100%</strong></div><div class="row"><label style="flex:1">Volume da música <input id="musicVolume" type="range" min="0" max="100" value="18" oninput="$('musicVolumeValue').textContent=this.value+'%'"></label><strong id="musicVolumeValue">18%</strong></div>
+<label>Fotos do produto (opcional — até 8 fotos)<input id="fallbackImage" type="file" accept="image/*" multiple onchange="validateStudioFiles('images')"></label><div id="imageFilesStatus" class="status muted">Nenhuma foto extra selecionada. A imagem do anúncio poderá ser usada.</div><div id="studioImagePreview" class="studio-image-preview" aria-live="polite"></div><div id="scenePhotoAssignment" class="scene-photo-assignment" aria-live="polite"></div><button type="button" id="resetScenePhotosBtn" class="secondary" onclick="resetScenePhotoAssignments()" disabled>↻ Distribuir fotos automaticamente</button><div id="scenePhotoAssignmentStatus" class="status muted">Selecione fotos para personalizar a imagem de cada cena.</div><div class="muted">Se enviar várias fotos, o robô alternará entre elas nas cenas. Se não enviar, tentará usar a imagem do anúncio.</div><label>🎙️ Narração (opcional)<input id="videoAudio" type="file" accept="audio/*" onchange="validateStudioFiles('narration')"></label><div id="narrationFileStatus" class="status muted">Nenhum arquivo de narração selecionado.</div><div class="muted">Envie uma narração gravada. Se usar o microfone abaixo, a gravação do microfone terá prioridade.</div><label>🎵 Música de fundo (opcional)<input id="videoMusic" type="file" accept="audio/*" onchange="validateStudioFiles('music')"></label><div id="musicFileStatus" class="status muted">Nenhuma música selecionada.</div><div class="muted">Use apenas músicas que você tenha direito de utilizar. A música acompanha o vídeo e pode tocar junto com a narração.</div><div class="row"><label style="flex:1">Volume da narração <input id="narrationVolume" type="range" min="0" max="100" value="100" oninput="$('narrationVolumeValue').textContent=this.value+'%'"></label><strong id="narrationVolumeValue">100%</strong></div><div class="row"><label style="flex:1">Volume da música <input id="musicVolume" type="range" min="0" max="100" value="18" oninput="$('musicVolumeValue').textContent=this.value+'%'"></label><strong id="musicVolumeValue">18%</strong></div>
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
 <div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div id="scenePreviewGrid" class="scene-preview-grid" aria-live="polite"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">A prévia usa a voz disponível no seu navegador. Para colocar a narração no MP4, grave pelo microfone acima ou envie um arquivo de áudio; a prévia de voz não é exportada automaticamente.</div>
@@ -273,6 +273,10 @@ function renderStudioImagePreview(files){
     item.append(img,number);
     container.append(item);
   });
+  const resetButton=$('resetScenePhotosBtn');
+  if(resetButton)resetButton.disabled=!files.length;
+  const assignmentStatus=$('scenePhotoAssignmentStatus');
+  if(assignmentStatus&&!files.length)assignmentStatus.textContent='Selecione fotos para personalizar a imagem de cada cena.';
   if(!files.length){scenePhotoAssignments=[0,1,2,3];return;}
   scenePhotoAssignments=Array.from({length:4},(_,i)=>Math.min(scenePhotoAssignments[i]||0,files.length-1));
   const sceneNames=['Cena 1 — Gancho','Cena 2 — Destaque','Cena 3 — Conferência','Cena 4 — Chamada'];
@@ -304,6 +308,20 @@ function renderStudioImagePreview(files){
     wrapper.append(label,assignedPhoto,select,photoCaption);
     assignment.append(wrapper);
   });
+}
+function resetScenePhotoAssignments(){
+  const files=Array.from($('fallbackImage')?.files||[]).slice(0,8);
+  if(!files.length){
+    scenePhotoAssignments=[0,1,2,3];
+    msg('scenePhotoAssignmentStatus','Sem fotos extras: o robô usará a imagem disponível no anúncio.','muted');
+    return;
+  }
+  scenePhotoAssignments=Array.from({length:4},(_,index)=>{
+    if(files.length===1)return 0;
+    return Math.round(index*(files.length-1)/3);
+  });
+  renderStudioImagePreview(files);
+  msg('scenePhotoAssignmentStatus','Distribuição automática aplicada às quatro cenas. Você ainda pode trocar qualquer foto manualmente.','ok');
 }
 function validateStudioFiles(kind){
   const config={
