@@ -397,7 +397,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       "A conversão do MP4 demorou demais. Tente novamente com vídeo mais curto ou qualidade leve."
     );
     if (exitCode !== 0) throw new Error("A conversão para MP4 falhou. Tente novamente com uma imagem menor.");
-    outputData = await ffmpeg.readFile("output.mp4");
+    outputData = await withTimeout(
+      () => ffmpeg.readFile("output.mp4"),
+      30000,
+      "A leitura do MP4 final demorou demais. Tente gerar o vídeo novamente."
+    );
     if (!outputData?.length || outputData.length < 1024) throw new Error("A conversão terminou sem gerar um arquivo MP4 válido ou completo.");
     const isMp4 = outputData.length >= 12 && outputData[4] === 0x66 && outputData[5] === 0x74 && outputData[6] === 0x79 && outputData[7] === 0x70;
     if (!isMp4) throw new Error("O arquivo exportado não passou na verificação MP4. Tente gerar novamente.");
