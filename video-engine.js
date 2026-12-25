@@ -141,7 +141,13 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error('Áudio não suportado neste navegador.');
       audioContext = new AudioContextClass();
-      if (audioContext.state === "suspended") await audioContext.resume();
+      if (audioContext.state === "suspended") {
+        await withTimeout(
+          () => audioContext.resume(),
+          10000,
+          "O áudio não conseguiu iniciar. Toque novamente em gerar vídeo e confira as permissões de som do navegador."
+        );
+      }
       audioDestination = audioContext.createMediaStreamDestination();
       const addTrack = async (url, volume, loop) => {
         if (!url || volume <= 0) return;
