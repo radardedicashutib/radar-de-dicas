@@ -189,6 +189,18 @@ function stopNarrationRecording(){
 window.addEventListener("pagehide",()=>{
   if(narrationRecorder&&narrationRecorder.state==="recording"){try{narrationRecorder.stop();}catch{}}
   releaseNarrationStream();
+  studioImagePreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+  studioImagePreviewUrls=[];
+  if(generatedVideoUrl){
+    URL.revokeObjectURL(generatedVideoUrl);
+    generatedVideoUrl=null;
+  }
+  const preview=$('renderPreview');
+  if(preview){
+    preview.pause();
+    preview.removeAttribute('src');
+    preview.load();
+  }
 });
 let libraryObjectUrls=[];
 const VIDEO_LIBRARY_DB='robo-criador-videos-local';
