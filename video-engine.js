@@ -748,11 +748,29 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         remainingChars -= line.length + 1;
       });
       ctx.restore();
-      ctx.fillStyle = accent;
       const ctaProgress = Math.min(1, Math.max(0, (local - 0.12) / 0.7));
-      ctx.globalAlpha = 0.55 + ctaProgress * 0.45;
-      ctx.fillRect(28, 1220, 664 * ctaProgress, 8);
-      ctx.globalAlpha = 1;
+      // Give the closing call-to-action a polished animated progress rail.
+      ctx.save();
+      ctx.globalAlpha = 0.38;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(28, 1218, 664, 10, 5);
+      ctx.fill();
+      ctx.globalAlpha = 0.72 + ctaProgress * 0.28;
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.roundRect(28, 1218, Math.max(8, 664 * ctaProgress), 10, 5);
+      ctx.fill();
+      if (ctaProgress > 0.02) {
+        const pulse = 0.72 + (Math.sin(local * Math.PI * 8) + 1) * 0.14;
+        ctx.globalAlpha = pulse;
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(28 + 664 * ctaProgress, 1223, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
       reportProgress(Math.min(65, Math.round(t / duration * 65)));
       await wait(33);
     }
