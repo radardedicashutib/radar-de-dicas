@@ -88,6 +88,10 @@ async function loadImage(url) {
     image.src = url;
   });
   if (!image.naturalWidth || !image.naturalHeight) throw new Error("A imagem do produto está vazia ou indisponível.");
+  if (image.naturalWidth * image.naturalHeight > 40000000) {
+    image.src = "data:,";
+    throw new Error("Uma das fotos tem resolução muito alta para este aparelho. Reduza a imagem e tente novamente.");
+  }
   return image;
 }
 
