@@ -145,6 +145,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       // A UI progress callback must never interrupt video generation.
     }
   };
+  if (audioUrl != null && audioUrl !== "" && (typeof audioUrl !== "string" || !audioUrl.trim())) {
+    throw new Error("O endereço da narração é inválido. Selecione novamente o arquivo de áudio.");
+  }
+  if (musicUrl != null && musicUrl !== "" && (typeof musicUrl !== "string" || !musicUrl.trim())) {
+    throw new Error("O endereço da música é inválido. Selecione novamente o arquivo de áudio.");
+  }
+  const narrationSource = typeof audioUrl === "string" && audioUrl.trim() ? audioUrl : null;
+  const musicSource = typeof musicUrl === "string" && musicUrl.trim() ? musicUrl : null;
   const suppliedImageUrls = Array.isArray(imageUrls) ? imageUrls : [];
   const sources = (suppliedImageUrls.length ? suppliedImageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
   const imageResults = await Promise.allSettled(sources.map(loadImage));
@@ -165,8 +173,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     const requested = Number(suppliedSceneImageIndexes[index]);
     return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
   });
-  const audioEnabled = Boolean((audioUrl && Number(narrationVolume) > 0) || (musicUrl && Number(musicVolume) > 0));
-  const audioDuration = audioUrl && Number(narrationVolume) > 0 ? await getAudioDuration(audioUrl) : 0;
+  const audioEnabled = Boolean((narrationSource && Number(narrationVolume) > 0) || (musicSource && Number(musicVolume) > 0));
+  const audioDuration = narrationSource && Number(narrationVolume) > 0 ? await getAudioDuration(narrationSource) : 0;
   const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
   if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
   const accent = /^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#ffbd45";
@@ -239,8 +247,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         gain.connect(audioDestination);
         pendingAudioSources.push(source);
       };
-      await addTrack(audioUrl, narrationVolume, false);
-      await addTrack(musicUrl, musicVolume, true);
+      await addTrack(narrationSource, narrationVolume, false);
+      await addTrack(musicSource, musicVolume, true);
       recordingStream = new MediaStream([...stream.getVideoTracks(), ...audioDestination.stream.getAudioTracks()]);
     } catch (error) {
       stream.getTracks().forEach(track => track.stop());
