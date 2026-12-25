@@ -135,7 +135,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
 
-  const sources = (imageUrls.length ? imageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
+  const suppliedImageUrls = Array.isArray(imageUrls) ? imageUrls : [];
+  const sources = (suppliedImageUrls.length ? suppliedImageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
   const imageResults = await Promise.allSettled(sources.map(loadImage));
   const images = imageResults.filter(result => result.status === 'fulfilled').map(result => result.value);
   if (!images.length) throw new Error('Nenhuma foto do produto pôde ser carregada. Confira sua conexão ou envie fotos salvas no aparelho.');
@@ -149,8 +150,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   }).sort((a, b) => b.score - a.score || a.index - b.index);
   const preferredImages = imagePriority.slice(0, Math.min(4, images.length)).map(item => item.index);
   const defaultSceneImageIndexes = Array.from({ length: 4 }, (_, index) => preferredImages[index % preferredImages.length]);
+  const suppliedSceneImageIndexes = Array.isArray(sceneImageIndexes) ? sceneImageIndexes : [];
   const selectedSceneImageIndexes = Array.from({ length: 4 }, (_, index) => {
-    const requested = Number(sceneImageIndexes[index]);
+    const requested = Number(suppliedSceneImageIndexes[index]);
     return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
   });
   const audioEnabled = Boolean((audioUrl && Number(narrationVolume) > 0) || (musicUrl && Number(musicVolume) > 0));
@@ -279,8 +281,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     { headline: "GOSTOU?", sub: callToAction }
   ];
   const sceneDuration = duration / 4;
+  const suppliedScriptScenes = Array.isArray(scriptScenes) ? scriptScenes : [];
   const scenes = Array.from({ length: 4 }, (_, index) => {
-    const custom = scriptScenes[index] || fallbackScenes[index];
+    const custom = suppliedScriptScenes[index] || fallbackScenes[index];
     return { start: index * sceneDuration, end: (index + 1) * sceneDuration, headline: String(custom.headline || fallbackScenes[index].headline).slice(0, 65), sub: String(custom.sub || fallbackScenes[index].sub).slice(0, 100) };
   });
 
