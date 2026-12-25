@@ -1,17 +1,17 @@
 # Worker de IA de vídeo
 
-Este diretório define a camada de execução do motor generativo próprio, separada do compositor MP4 do navegador.
+Estrutura inicial da camada de execução do motor generativo próprio, separada do compositor MP4 do navegador.
 
-## Estado
+## Estado atual
 
-**Ainda não é um servidor de geração.** O adaptador de modelo não está instalado, portanto o worker permanece indisponível e falha de forma explícita. Não há geração simulada, chamada para API externa ou dependência de SaaS.
+**Não é um servidor de geração e não contém um modelo instalado.** O worker falha explicitamente quando o adaptador não está configurado. Não há geração simulada nem chamadas para API comercial externa.
 
 ## Arquivos
 
-- `worker.py`: validação de pedidos e interface `VideoModelAdapter`.
-- `test_worker.py`: testes do contrato e da regra de falha segura.
+- `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
+- `test_worker.py`: testes de validação e de falha segura.
 
-## Executar testes
+## Testes
 
 Com Python 3:
 
@@ -20,12 +20,17 @@ cd ai-worker
 python -m unittest -v
 ```
 
-## Próxima implementação
+## Perfis de capacidade para planejamento
 
-1. Criar downloader seguro para referências HTTPS, com allowlist de domínios, bloqueio de IP privado após resolução DNS, limite de bytes e validação real do tipo de arquivo.
-2. Selecionar e instalar o runtime do modelo em máquina GPU controlada pelo projeto.
-3. Implementar um adaptador concreto de `VideoModelAdapter` e executar benchmark de VRAM, resolução, duração e latência.
-4. Integrar fila persistente, armazenamento privado e autenticação serviço-a-serviço.
-5. Só então expor o worker ao backend; nunca publicar a porta GPU diretamente na internet.
+Os perfis no código (16, 24, 48 e 80 GB de VRAM) são faixas para organizar testes, não recomendações de compra nem garantias de que determinado modelo rode. A VRAM real depende do checkpoint, quantização, resolução, número de frames, duração, batch e offload. Não comprar hardware antes de escolher um modelo licenciado e medir um benchmark reproduzível.
 
-O código atual valida a forma do pedido e estabelece a interface; não baixa imagens nem gera vídeo.
+## Próximas etapas
+
+1. Escolher modelo e licença após análise técnica.
+2. Obter/contratar ambiente GPU privado sob controle do projeto.
+3. Medir memória, tempo de geração, qualidade e custo por vídeo.
+4. Implementar downloader seguro com allowlist, bloqueio de IP privado após DNS, limite de bytes e validação MIME.
+5. Implementar fila persistente, armazenamento privado e autenticação entre backend e worker.
+6. Só habilitar geração quando todos os testes de segurança e fidelidade forem aprovados.
+
+A interface de modelo e os testes existem; ainda não há runtime de IA ou infraestrutura GPU.
