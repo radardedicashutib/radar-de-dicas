@@ -441,7 +441,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const dy = imageFrame.y + (imageFrame.height - dh) / 2 + panY;
       const hasDifferentSceneImage = imageIndex !== previousImageIndex;
 
-      ctx.fillStyle = "#102d50";
+      const stageGradient = ctx.createLinearGradient(imageFrame.x, imageFrame.y, imageFrame.x + imageFrame.width, imageFrame.y + imageFrame.height);
+      stageGradient.addColorStop(0, "#0a1930");
+      stageGradient.addColorStop(0.5, "#17395d");
+      stageGradient.addColorStop(1, "#071326");
+      ctx.fillStyle = stageGradient;
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       ctx.save();
       ctx.beginPath(); ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height); ctx.clip();
@@ -473,8 +477,27 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       }
       ctx.globalAlpha = 1;
       ctx.drawImage(image, dx, dy, dw, dh);
+      // Subtle animated studio light: adds motion and polish without altering the product artwork.
+      const sweepX = imageFrame.x - 240 + ((local * 1.35) % 1) * (imageFrame.width + 480);
+      const sweep = ctx.createLinearGradient(sweepX - 150, 0, sweepX + 150, 0);
+      sweep.addColorStop(0, "rgba(255,255,255,0)");
+      sweep.addColorStop(0.5, "rgba(255,255,255,0.10)");
+      sweep.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = sweep;
+      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+      ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
       ctx.restore();
+      // Refined frame and animated accent line make the still-photo animation feel like a finished ad.
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(imageFrame.x + 1, imageFrame.y + 1, imageFrame.width - 2, imageFrame.height - 2);
+      const accentPulse = 0.65 + Math.sin(local * Math.PI * 2) * 0.18;
+      ctx.globalAlpha = accentPulse;
+      ctx.fillStyle = accent;
+      ctx.fillRect(imageFrame.x, imageFrame.y + imageFrame.height - 5, imageFrame.width * (0.22 + local * 0.78), 5);
+      ctx.globalAlpha = 1;
       const visualLayouts = {
         'UGC — demonstração natural': { top: 'clean', bottom: 'soft', marker: 'UGC' },
         'POV — experiência em primeira pessoa': { top: 'pill', bottom: 'caption', marker: 'POV' },
