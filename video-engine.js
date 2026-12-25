@@ -51,9 +51,21 @@ function wrap(ctx, text, maxWidth) {
   return lines;
 }
 
+function limitWrappedLines(ctx, text, maxWidth, maxLines) {
+  const lines = wrap(ctx, text, maxWidth);
+  if (lines.length <= maxLines) return lines;
+  const visible = lines.slice(0, maxLines);
+  let last = visible[maxLines - 1];
+  while (last && ctx.measureText(last + "…").width > maxWidth) {
+    last = last.slice(0, -1);
+  }
+  visible[maxLines - 1] = (last.trimEnd() || "") + "…";
+  return visible;
+}
+
 function drawText(ctx, text, y, size = 48) {
   ctx.font = "800 " + size + "px Arial";
-  const lines = wrap(ctx, text, 620).slice(0, 3);
+  const lines = limitWrappedLines(ctx, text, 620, 3);
   const lineHeight = size * 1.18;
   const boxH = lines.length * lineHeight + 44;
   ctx.fillStyle = "rgba(3,12,28,.82)";
@@ -352,7 +364,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(28, 1138, 664, 76);
       ctx.font = "600 28px Arial";
       ctx.fillStyle = "#dcecff";
-      wrap(ctx, scene.sub, 620).slice(0, 2).forEach((line, i) => ctx.fillText(line, 50, 1170 + i * 34));
+      limitWrappedLines(ctx, scene.sub, 620, 2).forEach((line, i) => ctx.fillText(line, 50, 1170 + i * 34));
       ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
