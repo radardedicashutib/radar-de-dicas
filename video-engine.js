@@ -19,15 +19,33 @@ async function withTimeout(task, ms, message) {
 }
 
 function wrap(ctx, text, maxWidth) {
-  const words = String(text || "").split(/\s+/);
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let line = "";
   for (const word of words) {
-    const next = line ? line + " " + word : word;
-    if (ctx.measureText(next).width > maxWidth && line) {
+    let remaining = word;
+    while (remaining && ctx.measureText(remaining).width > maxWidth) {
+      let splitAt = 1;
+      for (let index = 1; index <= remaining.length; index++) {
+        if (ctx.measureText(remaining.slice(0, index)).width > maxWidth) break;
+        splitAt = index;
+      }
+      const chunk = remaining.slice(0, splitAt);
+      if (line) {
+        lines.push(line);
+        line = "";
+      }
+      lines.push(chunk);
+      remaining = remaining.slice(splitAt);
+    }
+    if (!remaining) continue;
+    const next = line ? line + " " + remaining : remaining;
+    if (line && ctx.measureText(next).width > maxWidth) {
       lines.push(line);
-      line = word;
-    } else line = next;
+      line = remaining;
+    } else {
+      line = next;
+    }
   }
   if (line) lines.push(line);
   return lines;
