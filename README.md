@@ -3,3 +3,7 @@
 Plataforma de criação assistida de vídeos curtos para produtos divulgados por afiliados Shopee.
 
 A interface utiliza a infraestrutura Supabase, os cadastros e planos existentes, o checkout Asaas já configurado e a Edge Function `radar-shopee` para consultar a API de afiliados. A geração e renderização automática de MP4 será conectada em etapa própria, após seleção e validação do provedor.
+
+## Direção técnica da IA de vídeo
+
+O objetivo é desenvolver um motor generativo controlado pelo projeto, sem API comercial externa de geração. O renderizador atual continua sendo o compositor de MP4, mas não deve ser confundido com geração de cenas realistas. Consulte [Motor próprio de geração de vídeos com IA](./AI_VIDEO_ENGINE_PLAN.md) para arquitetura, etapas, requisitos de fidelidade do produto e critérios de aceite.
