@@ -89,3 +89,15 @@ Os arquivos `result_storage.py` e `test_result_storage.py` definem e testam o co
 - URL assinada HTTPS com validade de 10 minutos.
 
 O módulo usa uma interface de armazenamento, sem credenciais nem chamadas reais ao Supabase. O adaptador Supabase e a integração HTTP ainda precisam ser implementados no backend. Os testes usam armazenamento falso e não comprovam upload ou download real.
+
+## Orquestração do processamento de um job
+
+Os arquivos `pipeline.py` e `test_pipeline.py` definem e testam a sequência de processamento:
+1. Carregar o job e conferir o estado.
+2. Gerar cenas pelo adaptador do modelo.
+3. Compor o MP4.
+4. Conferir assinatura MP4 e limite de tamanho.
+5. Fazer upload no bucket privado e conferir metadados do objeto.
+6. Marcar o job concluído e confirmar o evento outbox.
+
+Os adaptadores de banco, modelo, compositor, armazenamento e outbox são interfaces. Nenhum deles foi conectado ao Supabase ou a uma GPU nesta etapa. O teste usa implementações falsas e comprova somente a lógica de orquestração. Em produção, a operação `mark_completed` precisa ser condicional ao estado/lease atual no banco, e o reconciliador deve lidar com perda de lease entre upload e confirmação.
