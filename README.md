@@ -10,3 +10,5 @@ O objetivo é desenvolver um motor generativo controlado pelo projeto, sem API c
 - [Contrato HTTP do motor de IA](./AI_VIDEO_API_CONTRACT.md): rotas privadas para criar, acompanhar e cancelar gerações.
 - `ai-video-client.js`: cliente same-origin preparado para o futuro backend próprio; permanece desativado até o worker GPU estar implantado.
 - [Worker de IA (estrutura inicial)](./ai-worker/README.md): validação de pedidos, interface do adaptador de modelo e testes. O worker permanece sem modelo e não gera vídeos até a infraestrutura GPU ser instalada.
+- [Persistência da fila de IA](./ai-worker/PERSISTENT_QUEUE.md): desenho da tabela, políticas RLS e fluxo seguro entre app, backend e worker.
+- [Migration de trabalhos de vídeo](./supabase/migrations/20261225190000_ai_video_jobs.sql): schema versionado; precisa ser aplicado no Supabase por fluxo autorizado antes de uso.
