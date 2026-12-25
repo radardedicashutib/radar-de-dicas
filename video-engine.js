@@ -457,7 +457,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
     try {
       await withTimeout(async () => {
+        const workerURL = new URL("./worker.js", import.meta.url).href;
         await ffmpeg.load({
+          classWorkerURL: await toBlobURL(workerURL, "text/javascript"),
           coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
           wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
         });
