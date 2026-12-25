@@ -354,7 +354,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
       const imageRatio = image.width / image.height;
-      const maxZoom = imageRatio < 0.82 ? 0.025 : imageRatio > 1.35 ? 0.035 : 0.045;
+      // Stronger scene reframing: one source image can still produce distinct close-ups.
+      const maxZoom = imageRatio < 0.82 ? 0.14 : imageRatio > 1.35 ? 0.19 : 0.23;
       // Distinct, gentle camera moves keep repeated photos from feeling like duplicated scenes.
       const motionByStyle = {
         'UGC — demonstração natural': [
@@ -414,45 +415,47 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ];
       const motion = motionPresets[sceneIndex] || motionPresets[0];
       const scale = motion.from + (motion.to - motion.from) * ease;
-      const fit = Math.min(644 / image.width, 850 / image.height);
+      const imageFrame = { x: 18, y: 160, width: 684, height: 900 };
+      // Cover the portrait stage instead of leaving the product as a small square over blurred bars.
+      const fit = Math.max(imageFrame.width / image.width, imageFrame.height / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const panX = Math.sin(local * Math.PI) * Math.min(14, dw * 0.01) * motion.x;
-      const panY = Math.sin(local * Math.PI) * Math.min(7, dh * 0.007) * motion.y;
-      const dx = (W - dw) / 2 + panX;
-      const dy = 240 + (760 - dh) / 2 + panY;
+      const panX = Math.sin(local * Math.PI) * Math.min(92, dw * 0.075) * motion.x;
+      const panY = Math.sin(local * Math.PI) * Math.min(72, dh * 0.06) * motion.y;
+      const dx = imageFrame.x + (imageFrame.width - dw) / 2 + panX;
+      const dy = imageFrame.y + (imageFrame.height - dh) / 2 + panY;
       const imageFrame = { x: 18, y: 160, width: 684, height: 900 };
       ctx.fillStyle = "#102d50";
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       ctx.save();
       ctx.beginPath(); ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height); ctx.clip();
-      const transitionProgress = sceneIndex === 0 ? 1 : Math.min(1, local / 0.48);
-      // Smoothstep crossfade avoids a mechanical, linear dissolve.
+      const transitionProgress = sceneIndex === 0 || images.length === 1 ? 1 : Math.min(1, local / 0.34);
+      // Crossfade only when there is a genuinely different source image; avoid ghosting the same photo.
       const transition = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
       const drawSoftBackdrop = (source, alpha) => {
-        const cover = Math.max(664 / source.width, 800 / source.height);
+        const cover = Math.max(imageFrame.width / source.width, imageFrame.height / source.height);
         const bw = source.width * cover * 1.12;
         const bh = source.height * cover * 1.12;
         ctx.globalAlpha = alpha;
-        ctx.filter = "blur(24px) brightness(0.62)";
-        ctx.drawImage(source, 360 - bw / 2, 590 - bh / 2, bw, bh);
+        ctx.filter = "blur(24px) brightness(0.48)";
+        ctx.drawImage(source, 360 - bw / 2, 610 - bh / 2, bw, bh);
         ctx.filter = "none";
       };
-      if (sceneIndex > 0 && transition < 1) {
+      if (sceneIndex > 0 && transition < 1 && images.length > 1) {
         const previous = images[previousImageIndex];
         drawSoftBackdrop(previous, 1 - transition);
       }
-      drawSoftBackdrop(image, transition);
-      if (sceneIndex > 0 && transition < 1) {
+      drawSoftBackdrop(image, images.length > 1 ? transition : 1);
+      if (sceneIndex > 0 && transition < 1 && images.length > 1) {
         const previous = images[previousImageIndex];
-        const previousFit = Math.min(600 / previous.width, 720 / previous.height);
-        const previousScale = 1.005 + (1 - transition) * 0.025;
+        const previousFit = Math.max(imageFrame.width / previous.width, imageFrame.height / previous.height);
+        const previousScale = 1.04 + (1 - transition) * 0.06;
         const pw = previous.width * previousFit * previousScale;
         const ph = previous.height * previousFit * previousScale;
         ctx.globalAlpha = 1 - transition;
-        ctx.drawImage(previous, (W - pw) / 2 - transition * 8, 240 + (760 - ph) / 2, pw, ph);
+        ctx.drawImage(previous, imageFrame.x + (imageFrame.width - pw) / 2, imageFrame.y + (imageFrame.height - ph) / 2, pw, ph);
       }
-      ctx.globalAlpha = transition;
-      ctx.drawImage(image, dx + (1 - transition) * 8, dy, dw, dh);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(image, dx, dy, dw, dh);
       ctx.globalAlpha = 1;
       ctx.restore();
       const visualLayouts = {
