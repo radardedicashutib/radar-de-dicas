@@ -616,6 +616,29 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillStyle = accent;
       ctx.fillRect(imageFrame.x, imageFrame.y + imageFrame.height - 5, imageFrame.width * (0.22 + local * 0.78), 5);
       ctx.globalAlpha = 1;
+      // Short diagonal light-wipe marks each new scene, including videos made from one photo.
+      if (sceneIndex > 0 && local < 0.24) {
+        const wipeProgress = Math.min(1, Math.max(0, local / 0.24));
+        const wipeX = imageFrame.x - 150 + wipeProgress * (imageFrame.width + 300);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+        ctx.clip();
+        ctx.globalAlpha = (1 - wipeProgress) * 0.42;
+        const wipe = ctx.createLinearGradient(wipeX - 72, imageFrame.y, wipeX + 72, imageFrame.y);
+        wipe.addColorStop(0, 'rgba(255,255,255,0)');
+        wipe.addColorStop(0.5, accent);
+        wipe.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = wipe;
+        ctx.beginPath();
+        ctx.moveTo(wipeX - 70, imageFrame.y);
+        ctx.lineTo(wipeX + 70, imageFrame.y);
+        ctx.lineTo(wipeX - 90, imageFrame.y + imageFrame.height);
+        ctx.lineTo(wipeX - 230, imageFrame.y + imageFrame.height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
       const visualLayouts = {
         'UGC — demonstração natural': { top: 'clean', bottom: 'soft', marker: 'UGC' },
         'POV — experiência em primeira pessoa': { top: 'pill', bottom: 'caption', marker: 'POV' },
