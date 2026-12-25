@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "robo-videos-v4";
+const CACHE_NAME = "robo-videos-v5";
 
 const APP_SHELL = [
   "./",
