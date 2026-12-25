@@ -421,14 +421,28 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
       const panX = Math.sin(local * Math.PI) * Math.min(92, dw * 0.075) * motion.x;
       const panY = Math.sin(local * Math.PI) * Math.min(72, dh * 0.06) * motion.y;
-      const dx = imageFrame.x + (imageFrame.width - dw) / 2 + panX;
-      const dy = imageFrame.y + (imageFrame.height - dh) / 2 + panY;
+      // Deliberately vary the visible crop between scenes, even when only one product photo exists.
+      const sceneAnchorsByStyle = {
+        'UGC — demonstração natural': [[0.32,0.48],[0.68,0.52],[0.5,0.36],[0.5,0.64]],
+        'POV — experiência em primeira pessoa': [[0.28,0.56],[0.72,0.44],[0.42,0.68],[0.62,0.34]],
+        'Review — análise rápida': [[0.5,0.5],[0.28,0.5],[0.72,0.48],[0.5,0.62]],
+        'Unboxing — abertura e detalhes': [[0.5,0.35],[0.28,0.5],[0.72,0.5],[0.5,0.68]],
+        'Viral — gancho rápido': [[0.28,0.42],[0.72,0.58],[0.38,0.68],[0.64,0.34]],
+        'Ads — anúncio comercial': [[0.5,0.5],[0.32,0.48],[0.68,0.52],[0.5,0.5]],
+        'Vendas — chamada direta': [[0.38,0.5],[0.62,0.5],[0.5,0.36],[0.5,0.64]],
+        'Apresentador — oferta direta': [[0.42,0.48],[0.58,0.52],[0.34,0.62],[0.66,0.38]]
+      };
+      const sceneAnchors = sceneAnchorsByStyle[style] || sceneAnchorsByStyle['UGC — demonstração natural'];
+      const [anchorX, anchorY] = sceneAnchors[sceneIndex] || sceneAnchors[0];
+      const dx = imageFrame.x + (imageFrame.width - dw) * anchorX + panX;
+      const dy = imageFrame.y + (imageFrame.height - dh) * anchorY + panY;
+      const hasDifferentSceneImage = imageIndex !== previousImageIndex;
 
       ctx.fillStyle = "#102d50";
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       ctx.save();
       ctx.beginPath(); ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height); ctx.clip();
-      const transitionProgress = sceneIndex === 0 || images.length === 1 ? 1 : Math.min(1, local / 0.34);
+      const transitionProgress = sceneIndex === 0 || !hasDifferentSceneImage ? 1 : Math.min(1, local / 0.34);
       // Crossfade only when there is a genuinely different source image; avoid ghosting the same photo.
       const transition = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
       const drawSoftBackdrop = (source, alpha) => {
@@ -440,11 +454,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         ctx.drawImage(source, 360 - bw / 2, 610 - bh / 2, bw, bh);
         ctx.filter = "none";
       };
-      if (sceneIndex > 0 && transition < 1 && images.length > 1) {
+      if (sceneIndex > 0 && transition < 1 && hasDifferentSceneImage) {
         const previous = images[previousImageIndex];
         drawSoftBackdrop(previous, 1 - transition);
       }
-      drawSoftBackdrop(image, images.length > 1 ? transition : 1);
+      drawSoftBackdrop(image, hasDifferentSceneImage ? transition : 1);
       if (sceneIndex > 0 && transition < 1 && images.length > 1) {
         const previous = images[previousImageIndex];
         const previousFit = Math.max(imageFrame.width / previous.width, imageFrame.height / previous.height);
