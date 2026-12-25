@@ -153,6 +153,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   }
   const narrationSource = typeof audioUrl === "string" && audioUrl.trim() ? audioUrl : null;
   const musicSource = typeof musicUrl === "string" && musicUrl.trim() ? musicUrl : null;
+  const normalizeVolume = value => {
+    const numericValue = Number(value);
+    return Number.isFinite(numericValue) ? Math.max(0, Math.min(1, numericValue)) : 0;
+  };
+  const safeNarrationVolume = normalizeVolume(narrationVolume);
+  const safeMusicVolume = normalizeVolume(musicVolume);
   const suppliedImageUrls = Array.isArray(imageUrls) ? imageUrls : [];
   const sources = (suppliedImageUrls.length ? suppliedImageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
   const imageResults = await Promise.allSettled(sources.map(loadImage));
@@ -173,8 +179,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     const requested = Number(suppliedSceneImageIndexes[index]);
     return Number.isInteger(requested) && requested >= 0 && requested < images.length ? requested : defaultSceneImageIndexes[index];
   });
-  const audioEnabled = Boolean((narrationSource && Number(narrationVolume) > 0) || (musicSource && Number(musicVolume) > 0));
-  const audioDuration = narrationSource && Number(narrationVolume) > 0 ? await getAudioDuration(narrationSource) : 0;
+  const audioEnabled = Boolean((narrationSource && safeNarrationVolume > 0) || (musicSource && safeMusicVolume > 0));
+  const audioDuration = narrationSource && safeNarrationVolume > 0 ? await getAudioDuration(narrationSource) : 0;
   const duration = Math.max(16, Math.ceil(audioDuration * 10) / 10);
   if (duration > 90) throw new Error("O áudio tem mais de 90 segundos. Corte a gravação para até 1 minuto e meio e tente novamente.");
   const accent = /^#[0-9a-fA-F]{6}$/.test(brandColor) ? brandColor : "#ffbd45";
@@ -247,8 +253,8 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         gain.connect(audioDestination);
         pendingAudioSources.push(source);
       };
-      await addTrack(narrationSource, narrationVolume, false);
-      await addTrack(musicSource, musicVolume, true);
+      await addTrack(narrationSource, safeNarrationVolume, false);
+      await addTrack(musicSource, safeMusicVolume, true);
       recordingStream = new MediaStream([...stream.getVideoTracks(), ...audioDestination.stream.getAudioTracks()]);
     } catch (error) {
       stream.getTracks().forEach(track => track.stop());
