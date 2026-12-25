@@ -307,8 +307,21 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   const sceneDuration = duration / 4;
   const suppliedScriptScenes = Array.isArray(scriptScenes) ? scriptScenes : [];
   const scenes = Array.from({ length: 4 }, (_, index) => {
-    const custom = suppliedScriptScenes[index] || fallbackScenes[index];
-    return { start: index * sceneDuration, end: (index + 1) * sceneDuration, headline: String(custom.headline || fallbackScenes[index].headline).slice(0, 65), sub: String(custom.sub || fallbackScenes[index].sub).slice(0, 100) };
+    const fallback = fallbackScenes[index];
+    const custom = suppliedScriptScenes[index];
+    let headline = fallback.headline;
+    let sub = fallback.sub;
+    try {
+      if (custom && typeof custom === "object") {
+        const candidateHeadline = custom.headline;
+        const candidateSub = custom.sub;
+        if (candidateHeadline != null && String(candidateHeadline).trim()) headline = String(candidateHeadline).trim().slice(0, 65);
+        if (candidateSub != null && String(candidateSub).trim()) sub = String(candidateSub).trim().slice(0, 100);
+      }
+    } catch {
+      // Invalid custom scene data falls back to safe built-in copy.
+    }
+    return { start: index * sceneDuration, end: (index + 1) * sceneDuration, headline, sub };
   });
 
   try {
