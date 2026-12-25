@@ -658,6 +658,20 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.font = '800 17px Arial';
       ctx.textAlign = 'center';
       ctx.fillText(stageStyle.label, W / 2, 178);
+      // Four-step scene indicator makes the commercial sequence easy to follow.
+      const indicatorWidth = 92;
+      const indicatorGap = 9;
+      const indicatorStart = (W - (indicatorWidth * 4 + indicatorGap * 3)) / 2;
+      for (let step = 0; step < 4; step++) {
+        const active = step === sceneIndex;
+        const completed = step < sceneIndex;
+        ctx.globalAlpha = active ? 1 : completed ? 0.78 : 0.32;
+        ctx.fillStyle = active || completed ? accent : '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(indicatorStart + step * (indicatorWidth + indicatorGap), 190, indicatorWidth, active ? 7 : 5, 3);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.textAlign = 'start';
       ctx.restore();
       if (layout.top === 'viral') {
