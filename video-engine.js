@@ -448,25 +448,37 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
 
   if (previewOnly) { reportProgress(100); return webm; }
 
-  reportProgress(68);
+  reportProgress(66);
   const ffmpeg = new FFmpeg();
   let loaded = false;
   let outputData = null;
+  let workerBlobURL = null;
   try {
     ffmpeg.on("progress", ({ progress }) => reportProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
-    const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
+    const packageBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
+    const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
     try {
       await withTimeout(async () => {
-        const workerURL = new URL("./worker.js", import.meta.url).href;
+        const workerModuleURL = packageBase + "/worker.js";
+        const workerResponse = await fetch(workerModuleURL, { mode: "cors", cache: "force-cache" });
+        if (!workerResponse.ok) throw new Error("Não foi possível baixar o módulo de conversão (HTTP " + workerResponse.status + ").");
+        let workerSource = await workerResponse.text();
+        if (!workerSource.trim()) throw new Error("O módulo de conversão veio vazio.");
+        // A module worker created from a Blob cannot resolve relative imports.
+        // Rewrite the FFmpeg package's relative module paths to its pinned CDN URLs.
+        workerSource = workerSource.replace(/(["'])(\.\.?\/[^"']+)\1/g, (_, quote, specifier) => quote + new URL(specifier, workerModuleURL).href + quote);
+        workerBlobURL = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
         await ffmpeg.load({
-          classWorkerURL: await toBlobURL(workerURL, "text/javascript"),
-          coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
-          wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm")
+          classWorkerURL: workerBlobURL,
+          coreURL: await toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
+          wasmURL: await toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
         });
-      }, 90000, "O motor MP4 demorou demais para iniciar. Verifique a conexão e tente novamente.");
+      }, 180000, "O motor MP4 demorou mais de 3 minutos para carregar. Verifique a conexão e tente novamente.");
       loaded = true;
+      if (workerBlobURL) { URL.revokeObjectURL(workerBlobURL); workerBlobURL = null; }
+      reportProgress(68);
     } catch (error) {
-      throw new Error("O motor MP4 não conseguiu carregar. Verifique a internet, atualize o Chrome e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
+      throw new Error("O motor MP4 não conseguiu carregar. Verifique a conexão e tente novamente. Detalhe: " + (error?.message || "falha ao iniciar FFmpeg"));
     }
 
     let inputBytes = await fetchFile(webm);
@@ -510,5 +522,6 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       try { await ffmpeg.deleteFile("output.mp4"); } catch {}
     }
     try { ffmpeg.terminate(); } catch {}
+    if (workerBlobURL) URL.revokeObjectURL(workerBlobURL);
   }
 }
