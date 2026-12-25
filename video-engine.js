@@ -363,6 +363,36 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
           { from: 1.04, to: 1.04 + maxZoom, x: 0.6, y: 0 },
           { from: 1.025 + maxZoom, to: 1.025, x: -0.6, y: 0 },
           { from: 1.03, to: 1.03 + maxZoom, x: 0, y: 0.5 }
+        ],
+        'Unboxing — abertura e detalhes': [
+          { from: 1.015 + maxZoom, to: 1.015, x: 0, y: 0.8 },
+          { from: 1.015, to: 1.015 + maxZoom * 1.8, x: -0.8, y: 0 },
+          { from: 1.02 + maxZoom, to: 1.02, x: 0.8, y: -0.3 },
+          { from: 1.02, to: 1.02 + maxZoom * 1.7, x: 0, y: -0.8 }
+        ],
+        'Viral — gancho rápido': [
+          { from: 1.02, to: 1.02 + maxZoom * 2.2, x: -1, y: 0.4 },
+          { from: 1.02 + maxZoom * 2.2, to: 1.02, x: 1, y: -0.4 },
+          { from: 1.025, to: 1.025 + maxZoom * 2, x: 0.7, y: 0.7 },
+          { from: 1.025 + maxZoom * 2, to: 1.025, x: -0.7, y: -0.7 }
+        ],
+        'Ads — anúncio comercial': [
+          { from: 1.025, to: 1.025 + maxZoom * 1.4, x: 0, y: 0 },
+          { from: 1.035, to: 1.035 + maxZoom * 1.1, x: -0.3, y: 0 },
+          { from: 1.025 + maxZoom, to: 1.025, x: 0.3, y: 0 },
+          { from: 1.03, to: 1.03 + maxZoom * 1.2, x: 0, y: 0.3 }
+        ],
+        'Vendas — chamada direta': [
+          { from: 1.02, to: 1.02 + maxZoom * 1.7, x: -0.5, y: 0 },
+          { from: 1.02 + maxZoom * 1.7, to: 1.02, x: 0.5, y: 0 },
+          { from: 1.025, to: 1.025 + maxZoom * 1.6, x: 0, y: 0.6 },
+          { from: 1.025 + maxZoom * 1.6, to: 1.025, x: 0, y: -0.6 }
+        ],
+        'Apresentador — oferta direta': [
+          { from: 1.015, to: 1.015 + maxZoom * 1.8, x: -0.4, y: 0.3 },
+          { from: 1.015 + maxZoom * 1.8, to: 1.015, x: 0.4, y: -0.3 },
+          { from: 1.02, to: 1.02 + maxZoom * 1.5, x: 0.4, y: 0.4 },
+          { from: 1.02 + maxZoom * 1.5, to: 1.02, x: -0.4, y: -0.4 }
         ]
       };
       const motionPresets = motionByStyle[style] || [
@@ -373,16 +403,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ];
       const motion = motionPresets[sceneIndex] || motionPresets[0];
       const scale = motion.from + (motion.to - motion.from) * ease;
-      const fit = Math.min(600 / image.width, 720 / image.height);
+      const fit = Math.min(644 / image.width, 850 / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
       const panX = Math.sin(local * Math.PI) * Math.min(14, dw * 0.01) * motion.x;
       const panY = Math.sin(local * Math.PI) * Math.min(7, dh * 0.007) * motion.y;
       const dx = (W - dw) / 2 + panX;
       const dy = 240 + (760 - dh) / 2 + panY;
+      const imageFrame = { x: 18, y: 160, width: 684, height: 900 };
       ctx.fillStyle = "#102d50";
-      ctx.fillRect(28, 190, 664, 800);
+      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       ctx.save();
-      ctx.beginPath(); ctx.rect(28, 190, 664, 800); ctx.clip();
+      ctx.beginPath(); ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height); ctx.clip();
       const transitionProgress = sceneIndex === 0 ? 1 : Math.min(1, local / 0.48);
       // Smoothstep crossfade avoids a mechanical, linear dissolve.
       const transition = transitionProgress * transitionProgress * (3 - 2 * transitionProgress);
@@ -413,11 +444,24 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.drawImage(image, dx + (1 - transition) * 8, dy, dw, dh);
       ctx.globalAlpha = 1;
       ctx.restore();
+      const styleBadges = {
+        'UGC — demonstração natural': 'OLHA SÓ',
+        'POV — experiência em primeira pessoa': 'POV • PRIMEIRA PESSOA',
+        'Review — análise rápida': 'REVIEW RÁPIDO',
+        'Unboxing — abertura e detalhes': 'UNBOXING • DETALHES',
+        'Viral — gancho rápido': 'OLHA ISSO!',
+        'Ads — anúncio comercial': 'OFERTA EM DESTAQUE',
+        'Vendas — chamada direta': 'VALE CONFERIR',
+        'Apresentador — oferta direta': 'APRESENTAÇÃO ESPECIAL'
+      };
+      const badgeText = styleBadges[style] || 'OFERTA EM DESTAQUE';
+      ctx.fillStyle = "rgba(3,12,28,.9)";
+      ctx.fillRect(28, 48, 664, 92);
       ctx.fillStyle = accent;
-      ctx.fillRect(28, 70, 12, 70);
-      ctx.font = "900 34px Arial";
+      ctx.fillRect(28, 48, 9, 92);
+      ctx.font = "900 30px Arial";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("OFERTA ESPECIAL", 55, 118);
+      ctx.fillText(badgeText, 54, 105);
 
       const textFade = Math.min(1, Math.max(0, (local - 0.08) / 0.28));
       ctx.save();
