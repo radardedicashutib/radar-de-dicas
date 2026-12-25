@@ -167,6 +167,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
           if (!response.ok) throw new Error('Não foi possível ler um dos arquivos de áudio.');
           const audioBytes = await response.arrayBuffer();
           if (!audioBytes.byteLength) throw new Error('Um dos arquivos de áudio está vazio.');
+          if (audioBytes.byteLength > 50 * 1024 * 1024) throw new Error('Um dos arquivos de áudio ultrapassa 50 MB. Escolha um arquivo menor e tente novamente.');
           buffer = await withTimeout(
             () => audioContext.decodeAudioData(audioBytes),
             30000,
