@@ -324,6 +324,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     return { start: index * sceneDuration, end: (index + 1) * sceneDuration, headline, sub };
   });
 
+  const styleBadges = {
+    'UGC — demonstração natural': 'OLHA SÓ',
+    'POV — experiência em primeira pessoa': 'POV • PRIMEIRA PESSOA',
+    'Review — análise rápida': 'REVIEW RÁPIDO',
+    'Unboxing — abertura e detalhes': 'UNBOXING • DETALHES',
+    'Viral — gancho rápido': 'OLHA ISSO!',
+    'Ads — anúncio comercial': 'OFERTA EM DESTAQUE',
+    'Vendas — chamada direta': 'VALE CONFERIR',
+    'Apresentador — oferta direta': 'APRESENTAÇÃO ESPECIAL'
+  };
+  const badgeText = styleBadges[style] || 'OFERTA EM DESTAQUE';
   try {
     recorder.start(250);
     const started = performance.now();
@@ -444,17 +455,6 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.drawImage(image, dx + (1 - transition) * 8, dy, dw, dh);
       ctx.globalAlpha = 1;
       ctx.restore();
-      const styleBadges = {
-        'UGC — demonstração natural': 'OLHA SÓ',
-        'POV — experiência em primeira pessoa': 'POV • PRIMEIRA PESSOA',
-        'Review — análise rápida': 'REVIEW RÁPIDO',
-        'Unboxing — abertura e detalhes': 'UNBOXING • DETALHES',
-        'Viral — gancho rápido': 'OLHA ISSO!',
-        'Ads — anúncio comercial': 'OFERTA EM DESTAQUE',
-        'Vendas — chamada direta': 'VALE CONFERIR',
-        'Apresentador — oferta direta': 'APRESENTAÇÃO ESPECIAL'
-      };
-      const badgeText = styleBadges[style] || 'OFERTA EM DESTAQUE';
       ctx.fillStyle = "rgba(3,12,28,.9)";
       ctx.fillRect(28, 48, 664, 92);
       ctx.fillStyle = accent;
