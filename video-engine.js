@@ -19,7 +19,7 @@ async function withTimeout(task, ms, message) {
 }
 
 function wrap(ctx, text, maxWidth) {
-  const words = String(text || "").split(/\\s+/);
+  const words = String(text || "").split(/\s+/);
   const lines = [];
   let line = "";
   for (const word of words) {
