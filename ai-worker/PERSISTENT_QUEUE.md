@@ -79,3 +79,13 @@ A migration `20261225210000_ai_video_private_storage.sql` prepara o bucket priva
 Convenção recomendada de chave: `<user_id>/<job_id>/final.mp4`. O servidor deve gerar a chave, nunca confiar em um caminho arbitrário enviado pelo navegador. Antes de marcar o job como concluído, validar que o objeto existe, pertence ao prefixo esperado, tem MIME `video/mp4` e tamanho dentro do limite.
 
 Esta migration configura apenas o bucket. Ela ainda não foi aplicada ao Supabase ativo, e o upload, a validação do objeto e a emissão de URL assinada ainda precisam ser implementados no backend.
+
+## Validação e entrega segura do resultado
+
+Os arquivos `result_storage.py` e `test_result_storage.py` definem e testam o contrato de entrega:
+- chave de objeto criada pelo servidor no formato `<user_uuid>/<job_uuid>/final.mp4`;
+- conferência do proprietário autenticado antes de criar link;
+- validação do caminho exato, MIME `video/mp4` e tamanho entre 1 byte e 200 MiB;
+- URL assinada HTTPS com validade de 10 minutos.
+
+O módulo usa uma interface de armazenamento, sem credenciais nem chamadas reais ao Supabase. O adaptador Supabase e a integração HTTP ainda precisam ser implementados no backend. Os testes usam armazenamento falso e não comprovam upload ou download real.
