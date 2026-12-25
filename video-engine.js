@@ -506,6 +506,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.beginPath();
       ctx.roundRect(dx, dy, dw, dh, 22);
       ctx.clip();
+      // Directional reveal gives each still-photo scene a clear commercial entrance.
+      const revealWidth = dw * (0.18 + entranceEase * 0.82);
+      const revealX = sceneDirection > 0 ? dx : dx + dw - revealWidth;
+      ctx.beginPath();
+      ctx.rect(revealX, dy, revealWidth, dh);
+      ctx.clip();
       ctx.globalAlpha = 0.88 + entranceEase * 0.12;
       ctx.drawImage(image, dx, dy, dw, dh);
       ctx.restore();
@@ -617,10 +623,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         drawText(ctx, scene.headline, 960, 43);
       }
 
-      const textFade = Math.min(1, Math.max(0, (local - 0.08) / 0.28));
+      const textFade = Math.min(1, Math.max(0, (local - 0.04) / 0.34));
+      const textEase = textFade * textFade * (3 - 2 * textFade);
       ctx.save();
-      ctx.globalAlpha = textFade;
-      ctx.translate(0, (1 - textFade) * 18);
+      ctx.globalAlpha = textEase;
+      ctx.translate(0, (1 - textEase) * 30);
+      ctx.translate(W / 2, 0);
+      ctx.scale(0.94 + textEase * 0.06, 1);
+      ctx.translate(-W / 2, 0);
       ctx.fillStyle = layout.bottom === 'viral' ? accent : 'rgba(3,12,28,.9)';
       if (layout.bottom === 'viral') {
         ctx.fillRect(0, 1118, W, 112);
@@ -654,7 +664,10 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       limitWrappedLines(ctx, scene.sub, 620, 2).forEach((line, i) => ctx.fillText(line, 50, (layout.bottom === 'soft' ? 1170 : 1160) + i * 34));
       ctx.restore();
       ctx.fillStyle = accent;
-      ctx.fillRect(28, 1220, 664, 8);
+      const ctaProgress = Math.min(1, Math.max(0, (local - 0.12) / 0.7));
+      ctx.globalAlpha = 0.55 + ctaProgress * 0.45;
+      ctx.fillRect(28, 1220, 664 * ctaProgress, 8);
+      ctx.globalAlpha = 1;
       reportProgress(Math.min(65, Math.round(t / duration * 65)));
       await wait(33);
     }
