@@ -13,6 +13,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
 - `pipeline.py`: orquestração por interfaces da geração de cenas, composição MP4, validação, upload e confirmação do outbox (sem adaptadores reais conectados).
 - `result_storage.py`: validação do MP4 privado e contrato de URL assinada.
+- `supabase_storage.py`: adaptador HTTP para upload, HEAD e URL assinada do Supabase Storage; credencial somente no ambiente privado.
+- `test_supabase_storage.py`: testes do adaptador com rede simulada.
 - `test_job_queue.py`, `test_pipeline.py`, `test_result_storage.py`: testes unitários com dependências simuladas.
 
 ## Testes
