@@ -477,13 +477,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       }
       ctx.globalAlpha = 1;
       // Present the source photo as a premium floating product card with subtle 2.5D motion.
-      const entrance = Math.min(1, Math.max(0, local / 0.42));
+      const entrance = Math.min(1, Math.max(0, local / 0.62));
       const entranceEase = entrance * entrance * (3 - 2 * entrance);
-      const cardFloat = Math.sin(local * Math.PI * 2) * 5;
-      const cardTilt = Math.sin(local * Math.PI * 2) * 0.009;
-      const cardScale = 0.965 + entranceEase * 0.035;
-      const cardCx = dx + dw / 2;
-      const cardCy = dy + dh / 2 + cardFloat;
+      const sceneDirection = sceneIndex % 2 === 0 ? 1 : -1;
+      const cardFloat = Math.sin(local * Math.PI * 2) * 11;
+      const cardTilt = sceneDirection * (1 - entranceEase) * 0.035 + Math.sin(local * Math.PI * 2) * 0.012;
+      const cardScale = 0.86 + entranceEase * 0.14;
+      const cardSlideX = sceneDirection * (1 - entranceEase) * 110;
+      const cardSlideY = (1 - entranceEase) * 42;
+      const cardCx = dx + dw / 2 + cardSlideX;
+      const cardCy = dy + dh / 2 + cardFloat + cardSlideY;
       ctx.save();
       ctx.translate(cardCx, cardCy);
       ctx.rotate(cardTilt);
@@ -508,7 +511,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.restore();
       ctx.restore();
       // A moving studio highlight travels across the product card, not across the whole canvas.
-      const sweepX = dx - 180 + ((local * 1.25) % 1) * (dw + 360);
+      const sweepX = dx - 180 + ((local * 1.8 + sceneIndex * 0.19) % 1) * (dw + 360);
       const sweep = ctx.createLinearGradient(sweepX - 110, 0, sweepX + 110, 0);
       sweep.addColorStop(0, "rgba(255,255,255,0)");
       sweep.addColorStop(0.5, "rgba(255,255,255,0.13)");
@@ -527,6 +530,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.lineWidth = 2;
       ctx.strokeRect(imageFrame.x + 1, imageFrame.y + 1, imageFrame.width - 2, imageFrame.height - 2);
+      // A restrained animated halo behind the product reinforces depth without changing the item.
+      const haloX = imageFrame.x + imageFrame.width * (0.5 + Math.sin(local * Math.PI * 2 + sceneIndex) * 0.12);
+      const haloY = imageFrame.y + imageFrame.height * 0.5;
+      const halo = ctx.createRadialGradient(haloX, haloY, 12, haloX, haloY, imageFrame.width * 0.58);
+      halo.addColorStop(0, "rgba(91,170,255,0.15)");
+      halo.addColorStop(1, "rgba(7,23,45,0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       const accentPulse = 0.65 + Math.sin(local * Math.PI * 2) * 0.18;
       ctx.globalAlpha = accentPulse;
       ctx.fillStyle = accent;
