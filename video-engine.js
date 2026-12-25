@@ -423,7 +423,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const panY = Math.sin(local * Math.PI) * Math.min(72, dh * 0.06) * motion.y;
       const dx = imageFrame.x + (imageFrame.width - dw) / 2 + panX;
       const dy = imageFrame.y + (imageFrame.height - dh) / 2 + panY;
-      const imageFrame = { x: 18, y: 160, width: 684, height: 900 };
+
       ctx.fillStyle = "#102d50";
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       ctx.save();
