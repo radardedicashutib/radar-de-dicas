@@ -476,21 +476,55 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         ctx.drawImage(previous, imageFrame.x + (imageFrame.width - pw) / 2, imageFrame.y + (imageFrame.height - ph) / 2, pw, ph);
       }
       ctx.globalAlpha = 1;
+      // Present the source photo as a premium floating product card with subtle 2.5D motion.
+      const entrance = Math.min(1, Math.max(0, local / 0.42));
+      const entranceEase = entrance * entrance * (3 - 2 * entrance);
+      const cardFloat = Math.sin(local * Math.PI * 2) * 5;
+      const cardTilt = Math.sin(local * Math.PI * 2) * 0.009;
+      const cardScale = 0.965 + entranceEase * 0.035;
+      const cardCx = dx + dw / 2;
+      const cardCy = dy + dh / 2 + cardFloat;
+      ctx.save();
+      ctx.translate(cardCx, cardCy);
+      ctx.rotate(cardTilt);
+      ctx.scale(cardScale, cardScale);
+      ctx.translate(-cardCx, -cardCy);
+      ctx.shadowColor = "rgba(0,0,0,0.42)";
+      ctx.shadowBlur = 30;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = "#f8fbff";
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, 22);
+      ctx.fill();
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, 22);
+      ctx.clip();
+      ctx.globalAlpha = 0.88 + entranceEase * 0.12;
       ctx.drawImage(image, dx, dy, dw, dh);
-      // Subtle animated studio light: adds motion and polish without altering the product artwork.
-      const sweepX = imageFrame.x - 240 + ((local * 1.35) % 1) * (imageFrame.width + 480);
-      const sweep = ctx.createLinearGradient(sweepX - 150, 0, sweepX + 150, 0);
+      ctx.restore();
+      ctx.restore();
+      // A moving studio highlight travels across the product card, not across the whole canvas.
+      const sweepX = dx - 180 + ((local * 1.25) % 1) * (dw + 360);
+      const sweep = ctx.createLinearGradient(sweepX - 110, 0, sweepX + 110, 0);
       sweep.addColorStop(0, "rgba(255,255,255,0)");
-      sweep.addColorStop(0.5, "rgba(255,255,255,0.10)");
+      sweep.addColorStop(0.5, "rgba(255,255,255,0.13)");
       sweep.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, 22);
+      ctx.clip();
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = sweep;
-      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+      ctx.fillRect(dx, dy, dw, dh);
       ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
       ctx.restore();
-      // Refined frame and animated accent line make the still-photo animation feel like a finished ad.
-      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.restore();
+      // Thin frame and animated accent line complete the commercial composition.
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.lineWidth = 2;
       ctx.strokeRect(imageFrame.x + 1, imageFrame.y + 1, imageFrame.width - 2, imageFrame.height - 2);
       const accentPulse = 0.65 + Math.sin(local * Math.PI * 2) * 0.18;
