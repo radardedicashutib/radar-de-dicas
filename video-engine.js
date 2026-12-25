@@ -455,25 +455,115 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.drawImage(image, dx + (1 - transition) * 8, dy, dw, dh);
       ctx.globalAlpha = 1;
       ctx.restore();
-      ctx.fillStyle = "rgba(3,12,28,.9)";
-      ctx.fillRect(28, 48, 664, 92);
-      ctx.fillStyle = accent;
-      ctx.fillRect(28, 48, 9, 92);
-      ctx.font = "900 30px Arial";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(badgeText, 54, 105);
+      const visualLayouts = {
+        'UGC — demonstração natural': { top: 'clean', bottom: 'soft', marker: 'UGC' },
+        'POV — experiência em primeira pessoa': { top: 'pill', bottom: 'caption', marker: 'POV' },
+        'Review — análise rápida': { top: 'review', bottom: 'spec', marker: 'REVIEW' },
+        'Unboxing — abertura e detalhes': { top: 'unbox', bottom: 'caption', marker: 'UNBOX' },
+        'Viral — gancho rápido': { top: 'viral', bottom: 'viral', marker: 'VIRAL' },
+        'Ads — anúncio comercial': { top: 'ad', bottom: 'ad', marker: 'ADS' },
+        'Vendas — chamada direta': { top: 'sales', bottom: 'sales', marker: 'OFERTA' },
+        'Apresentador — oferta direta': { top: 'host', bottom: 'soft', marker: 'APRESENTA' }
+      };
+      const layout = visualLayouts[style] || visualLayouts['UGC — demonstração natural'];
+      const sceneNumber = String(sceneIndex + 1).padStart(2, '0');
+      if (layout.top === 'viral') {
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 0, W, 150);
+        ctx.fillStyle = '#07172d';
+        ctx.font = '900 25px Arial';
+        ctx.fillText(layout.marker + '  •  ' + sceneNumber + '/04', 36, 42);
+        ctx.fillStyle = '#07172d';
+        drawText(ctx, scene.headline, 760, 52);
+      } else if (layout.top === 'ad') {
+        ctx.fillStyle = '#f4f7fb';
+        ctx.fillRect(20, 42, 680, 112);
+        ctx.fillStyle = accent;
+        ctx.fillRect(20, 42, 12, 112);
+        ctx.fillStyle = '#07172d';
+        ctx.font = '900 22px Arial';
+        ctx.fillText(layout.marker + '  /  ' + sceneNumber, 54, 78);
+        drawText(ctx, scene.headline, 760, 54, '#07172d');
+      } else if (layout.top === 'review') {
+        ctx.fillStyle = '#07172d';
+        ctx.fillRect(20, 38, 680, 124);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(20, 38, 680, 124);
+        ctx.fillStyle = accent;
+        ctx.font = '800 20px Arial';
+        ctx.fillText('ANÁLISE  ' + sceneNumber + '/04', 48, 72);
+        drawText(ctx, scene.headline, 760, 48);
+      } else if (layout.top === 'unbox') {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.moveTo(0, 42); ctx.lineTo(700, 42); ctx.lineTo(650, 156); ctx.lineTo(0, 156); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#07172d';
+        ctx.font = '900 20px Arial';
+        ctx.fillText('UNBOXING  •  ' + sceneNumber, 34, 75);
+        drawText(ctx, scene.headline, 760, 46, '#07172d');
+      } else if (layout.top === 'sales') {
+        ctx.fillStyle = '#07172d';
+        ctx.fillRect(0, 36, W, 126);
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 36, 18, 126);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 20px Arial';
+        ctx.fillText('CHAMADA DE VENDAS  •  ' + sceneNumber, 44, 70);
+        drawText(ctx, scene.headline, 760, 48);
+      } else if (layout.top === 'pill') {
+        ctx.fillStyle = 'rgba(3,12,28,.9)';
+        ctx.beginPath(); ctx.roundRect(28, 48, 664, 92, 24); ctx.fill();
+        ctx.fillStyle = accent;
+        ctx.font = '900 19px Arial';
+        ctx.fillText('PERSPECTIVA  •  ' + sceneNumber, 52, 78);
+        drawText(ctx, scene.headline, 760, 42);
+      } else {
+        ctx.fillStyle = 'rgba(3,12,28,.9)';
+        ctx.fillRect(28, 48, 664, 92);
+        ctx.fillStyle = accent;
+        ctx.fillRect(28, 48, 9, 92);
+        ctx.font = '900 20px Arial';
+        ctx.fillStyle = accent;
+        ctx.fillText(layout.marker + '  •  ' + sceneNumber, 54, 78);
+        drawText(ctx, scene.headline, 760, 42);
+      }
 
       const textFade = Math.min(1, Math.max(0, (local - 0.08) / 0.28));
       ctx.save();
       ctx.globalAlpha = textFade;
       ctx.translate(0, (1 - textFade) * 18);
-      // Keep the headline and supporting line in separate safe areas on small screens.
-      drawText(ctx, scene.headline, 960, 43);
-      ctx.fillStyle = "rgba(3,12,28,.84)";
-      ctx.fillRect(28, 1138, 664, 76);
-      ctx.font = "600 28px Arial";
-      ctx.fillStyle = "#dcecff";
-      limitWrappedLines(ctx, scene.sub, 620, 2).forEach((line, i) => ctx.fillText(line, 50, 1170 + i * 34));
+      ctx.fillStyle = layout.bottom === 'viral' ? accent : 'rgba(3,12,28,.9)';
+      if (layout.bottom === 'viral') {
+        ctx.fillRect(0, 1118, W, 112);
+        ctx.fillStyle = '#07172d';
+      } else if (layout.bottom === 'ad') {
+        ctx.fillStyle = '#f4f7fb';
+        ctx.fillRect(20, 1118, 680, 112);
+        ctx.fillStyle = '#07172d';
+      } else if (layout.bottom === 'sales') {
+        ctx.fillStyle = accent;
+        ctx.fillRect(0, 1110, W, 120);
+        ctx.fillStyle = '#07172d';
+      } else if (layout.bottom === 'spec') {
+        ctx.fillStyle = 'rgba(3,12,28,.94)';
+        ctx.fillRect(28, 1110, 664, 120);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 1110, 664, 120);
+        ctx.fillStyle = '#ffffff';
+      } else if (layout.bottom === 'caption') {
+        ctx.fillStyle = 'rgba(3,12,28,.82)';
+        ctx.fillRect(28, 1110, 664, 120);
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = 'rgba(3,12,28,.84)';
+        ctx.fillRect(28, 1138, 664, 76);
+        ctx.fillStyle = '#dcecff';
+      }
+      ctx.font = '600 25px Arial';
+      const bottomColor = ctx.fillStyle;
+      limitWrappedLines(ctx, scene.sub, 620, 2).forEach((line, i) => ctx.fillText(line, 50, (layout.bottom === 'soft' ? 1170 : 1160) + i * 34));
       ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
