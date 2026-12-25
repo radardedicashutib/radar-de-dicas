@@ -456,7 +456,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         'Viral — gancho rápido': { shape: 'burst', label: 'OLHA ISSO' },
         'Ads — anúncio comercial': { shape: 'premium', label: 'DESTAQUE' },
         'Vendas — chamada direta': { shape: 'bars', label: 'ESCOLHA INTELIGENTE' },
-        'Apresentador — oferta direta': { shape: 'soft', label: 'APRESENTAÇÃO' }
+        'Apresentador — oferta direta': { shape: 'host', label: 'APRESENTAÇÃO' }
       };
       const stageStyle = styleAccents[style] || styleAccents['UGC — demonstração natural'];
       const decorPhase = local * Math.PI * 2 + sceneIndex * 0.8;
@@ -500,6 +500,21 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         ctx.beginPath();
         ctx.moveTo(50, 610);
         ctx.lineTo(670, 610);
+        ctx.stroke();
+      } else if (stageStyle.shape === 'host') {
+        const bracketPulse = 0.72 + (Math.sin(decorPhase * 1.2) + 1) * 0.14;
+        ctx.globalAlpha = bracketPulse;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(58, 250); ctx.lineTo(58, 410); ctx.lineTo(118, 410);
+        ctx.moveTo(662, 250); ctx.lineTo(662, 410); ctx.lineTo(602, 410);
+        ctx.moveTo(58, 970); ctx.lineTo(58, 810); ctx.lineTo(118, 810);
+        ctx.moveTo(662, 970); ctx.lineTo(662, 810); ctx.lineTo(602, 810);
+        ctx.stroke();
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(360, 610, 255, 340, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else {
         const drift = Math.sin(decorPhase) * 32;
