@@ -467,18 +467,22 @@ async function generateProductVideo(previewOnly=false){
   $('renderProgress').value=0;
   $('renderProgress').classList.remove('hidden');
   try{
-    const files=Array.from($('fallbackImage').files||[]).slice(0,8);
+    const selectedImageFiles=Array.from($('fallbackImage').files||[]);
+    if(selectedImageFiles.length>8||selectedImageFiles.some(file=>!file.type.startsWith('image/')||file.size>15*1024*1024||file.size<=0)){
+      throw Error('As fotos precisam ser imagens válidas: até 8 arquivos, com no máximo 15 MB cada.');
+    }
+    const files=selectedImageFiles;
     let imageUrls=files.map(file=>{const url=URL.createObjectURL(file);temporaryUrls.push(url);return url;});
     if(!imageUrls.length&&safe(selectedProduct.image))imageUrls=[safe(selectedProduct.image)];
     if(!imageUrls.length)throw Error('A Shopee não forneceu imagem. Envie pelo menos uma foto do produto.');
     const module=await import('./video-engine.js');
     let audioUrl=null;
     const audioFile=$('videoAudio').files?.[0];
-    if(audioFile){if(!audioFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de narração válido.');audioUrl=URL.createObjectURL(audioFile);temporaryUrls.push(audioUrl);}
+    if(audioFile){if(!audioFile.type.startsWith('audio/')||audioFile.size<=0||audioFile.size>50*1024*1024)throw Error('A narração precisa ser um áudio válido de até 50 MB.');audioUrl=URL.createObjectURL(audioFile);temporaryUrls.push(audioUrl);}
     else if(recordedNarrationBlob){audioUrl=URL.createObjectURL(recordedNarrationBlob);temporaryUrls.push(audioUrl);}
     let musicUrl=null;
     const musicFile=$('videoMusic').files?.[0];
-    if(musicFile){if(!musicFile.type.startsWith('audio/'))throw Error('Selecione um arquivo de música válido.');musicUrl=URL.createObjectURL(musicFile);temporaryUrls.push(musicUrl);}
+    if(musicFile){if(!musicFile.type.startsWith('audio/')||musicFile.size<=0||musicFile.size>50*1024*1024)throw Error('A música precisa ser um áudio válido de até 50 MB.');musicUrl=URL.createObjectURL(musicFile);temporaryUrls.push(musicUrl);}
     const blob=await module.createProductVideo({
       imageUrl:imageUrls[0],imageUrls,audioUrl,musicUrl,previewOnly,
       narrationVolume:Number($('narrationVolume').value)/100,
