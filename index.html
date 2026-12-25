@@ -191,6 +191,8 @@ window.addEventListener("pagehide",()=>{
   releaseNarrationStream();
   studioImagePreviewUrls.forEach(url=>URL.revokeObjectURL(url));
   studioImagePreviewUrls=[];
+  libraryObjectUrls.forEach(url=>URL.revokeObjectURL(url));
+  libraryObjectUrls=[];
   if(generatedVideoUrl){
     URL.revokeObjectURL(generatedVideoUrl);
     generatedVideoUrl=null;
