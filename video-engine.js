@@ -720,8 +720,17 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
         ctx.fillStyle = '#dcecff';
       }
       ctx.font = '600 25px Arial';
-      const bottomColor = ctx.fillStyle;
-      limitWrappedLines(ctx, scene.sub, 620, 2).forEach((line, i) => ctx.fillText(line, 50, (layout.bottom === 'soft' ? 1170 : 1160) + i * 34));
+      const captionLines = limitWrappedLines(ctx, scene.sub, 620, 2);
+      const captionText = captionLines.join(' ');
+      // Reveal supporting copy progressively, like timed on-screen captions.
+      const captionProgress = Math.min(1, Math.max(0, (local - 0.12) / 0.68));
+      const visibleChars = Math.max(1, Math.ceil(captionText.length * captionProgress));
+      let remainingChars = visibleChars;
+      captionLines.forEach((line, i) => {
+        const shown = line.slice(0, Math.max(0, Math.min(line.length, remainingChars)));
+        if (shown) ctx.fillText(shown, 50, (layout.bottom === 'soft' ? 1170 : 1160) + i * 34);
+        remainingChars -= line.length + 1;
+      });
       ctx.restore();
       ctx.fillStyle = accent;
       const ctaProgress = Math.min(1, Math.max(0, (local - 0.12) / 0.7));
