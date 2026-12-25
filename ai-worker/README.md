@@ -4,12 +4,14 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 
 ## Estado atual
 
-**Não é um servidor de geração e não contém um modelo instalado.** O worker falha explicitamente quando o adaptador não está configurado. Não há geração simulada nem chamadas para API comercial externa.
+**Não é um servidor de geração e não contém um modelo instalado.** O adaptador de modelo não está configurado. A fila em `job_queue.py` é somente uma referência em memória para desenvolvimento local; ela perde os trabalhos ao reiniciar e não serve para produção.
 
 ## Arquivos
 
 - `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
-- `test_worker.py`: testes de validação e de falha segura.
+- `test_worker.py`: testes de validação e falha segura.
+- `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
+- `test_job_queue.py`: testes de fila e isolamento.
 
 ## Testes
 
@@ -20,17 +22,17 @@ cd ai-worker
 python -m unittest -v
 ```
 
-## Perfis de capacidade para planejamento
+## Perfis de capacidade
 
-Os perfis no código (16, 24, 48 e 80 GB de VRAM) são faixas para organizar testes, não recomendações de compra nem garantias de que determinado modelo rode. A VRAM real depende do checkpoint, quantização, resolução, número de frames, duração, batch e offload. Não comprar hardware antes de escolher um modelo licenciado e medir um benchmark reproduzível.
+As faixas de VRAM são apenas planejamento. A compatibilidade real depende do checkpoint, quantização, resolução, frames, duração, batch e offload. Não comprar hardware antes de benchmark.
 
 ## Próximas etapas
 
-1. Escolher modelo e licença após análise técnica.
-2. Obter/contratar ambiente GPU privado sob controle do projeto.
-3. Medir memória, tempo de geração, qualidade e custo por vídeo.
+1. Substituir a fila em memória por fila persistente e banco com isolamento por usuário.
+2. Implementar autenticação serviço-a-serviço e limites por plano.
+3. Instalar runtime/modelo licenciado em GPU privada sob controle do projeto.
 4. Implementar downloader seguro com allowlist, bloqueio de IP privado após DNS, limite de bytes e validação MIME.
-5. Implementar fila persistente, armazenamento privado e autenticação entre backend e worker.
-6. Só habilitar geração quando todos os testes de segurança e fidelidade forem aprovados.
+5. Implementar armazenamento privado, URLs temporárias, retries e observabilidade.
+6. Só habilitar geração após testes de segurança e fidelidade.
 
-A interface de modelo e os testes existem; ainda não há runtime de IA ou infraestrutura GPU.
+Nenhum vídeo realista é gerado por este protótipo.
