@@ -46,3 +46,14 @@ A migration seguinte, `20261225193000_ai_video_outbox.sql`, acrescenta:
 5. Um reconciliador pode recuperar leases expirados e detectar jobs sem evento correspondente.
 
 A migration define a estrutura, mas ainda não implementa o endpoint, o worker de reivindicação, as tentativas automáticas ou o reconciliador. Esses componentes precisam ser implementados e testados antes de chamar a fila de operacional. A migration também ainda precisa ser aplicada ao Supabase ativo.
+
+## Reivindicação atômica dos eventos
+
+A migration `20261225200000_ai_video_outbox_claim.sql` adiciona a função `public.claim_ai_video_outbox`. Ela:
+- aceita somente chamadas com JWT de role `service_role`;
+- valida identificador do worker, lote (1–20) e lease (30–3600 segundos);
+- seleciona eventos disponíveis e sem processamento/dead-letter;
+- usa `FOR UPDATE SKIP LOCKED` para evitar que dois workers reivindiquem o mesmo evento;
+- recupera leases expirados e incrementa o contador de tentativas.
+
+A função somente concede o lease. Ela não chama o modelo, não altera o estado do job e não marca eventos como concluídos. O worker ainda precisa implementar confirmação de sucesso, reagendamento com backoff, dead-letter, cancelamento e reconciliação. A função e as migrations continuam pendentes de aplicação no Supabase ativo.
