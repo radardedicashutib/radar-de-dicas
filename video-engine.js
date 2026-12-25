@@ -130,7 +130,7 @@ async function loadImage(url) {
   return image;
 }
 
-export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', previewOnly = false, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], sceneImageIndexes = [], onProgress = () => {} }) {
+export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = null, musicUrl = null, narrationVolume = 1, musicVolume = 0.18, quality = 'standard', style = 'UGC — demonstração natural', previewOnly = false, title, price, ctaText = 'Gostou? Aproveite agora!', brandColor = '#ffbd45', scriptScenes = [], sceneImageIndexes = [], onProgress = () => {} }) {
   if (typeof MediaRecorder === "undefined") {
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
@@ -345,11 +345,31 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const imageRatio = image.width / image.height;
       const maxZoom = imageRatio < 0.82 ? 0.025 : imageRatio > 1.35 ? 0.035 : 0.045;
       // Distinct, gentle camera moves keep repeated photos from feeling like duplicated scenes.
-      const motionPresets = [
-        { from: 1.005, to: 1.005 + maxZoom, x: -1, y: 0.35 },
-        { from: 1.005 + maxZoom, to: 1.005, x: 1, y: -0.35 },
-        { from: 1.01, to: 1.01 + maxZoom * 0.8, x: 0.35, y: 1 },
-        { from: 1.01 + maxZoom * 0.8, to: 1.01, x: -0.35, y: -1 }
+      const motionByStyle = {
+        'UGC — demonstração natural': [
+          { from: 1.01, to: 1.01 + maxZoom * 1.8, x: -1, y: 0.5 },
+          { from: 1.01 + maxZoom * 1.8, to: 1.01, x: 1, y: -0.5 },
+          { from: 1.02, to: 1.02 + maxZoom * 1.5, x: 0.5, y: 1 },
+          { from: 1.02 + maxZoom * 1.5, to: 1.02, x: -0.5, y: -1 }
+        ],
+        'POV — experiência em primeira pessoa': [
+          { from: 1.015, to: 1.015 + maxZoom * 2, x: 0.7, y: 0.3 },
+          { from: 1.015 + maxZoom * 2, to: 1.015, x: -0.7, y: -0.3 },
+          { from: 1.02, to: 1.02 + maxZoom * 1.7, x: -0.8, y: 0.4 },
+          { from: 1.02 + maxZoom * 1.7, to: 1.02, x: 0.8, y: -0.4 }
+        ],
+        'Review — análise rápida': [
+          { from: 1.025, to: 1.025 + maxZoom * 1.2, x: 0, y: 0 },
+          { from: 1.04, to: 1.04 + maxZoom, x: 0.6, y: 0 },
+          { from: 1.025 + maxZoom, to: 1.025, x: -0.6, y: 0 },
+          { from: 1.03, to: 1.03 + maxZoom, x: 0, y: 0.5 }
+        ]
+      };
+      const motionPresets = motionByStyle[style] || [
+        { from: 1.015, to: 1.015 + maxZoom * 1.7, x: -0.8, y: 0.4 },
+        { from: 1.015 + maxZoom * 1.7, to: 1.015, x: 0.8, y: -0.4 },
+        { from: 1.02, to: 1.02 + maxZoom * 1.5, x: 0.4, y: 0.8 },
+        { from: 1.02 + maxZoom * 1.5, to: 1.02, x: -0.4, y: -0.8 }
       ];
       const motion = motionPresets[sceneIndex] || motionPresets[0];
       const scale = motion.from + (motion.to - motion.from) * ease;
