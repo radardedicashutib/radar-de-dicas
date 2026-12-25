@@ -28,3 +28,21 @@ O backend deverá:
 ## Estado
 
 A migration e esta especificação são arquivos no repositório. Não foram aplicadas ao Supabase ativo e ainda não existe worker GPU operacional.
+
+## Outbox transacional e idempotência
+
+A migration seguinte, `20261225193000_ai_video_outbox.sql`, acrescenta:
+
+- `idempotency_key` opcional em `ai_video_jobs`, com unicidade por usuário para evitar submissões duplicadas quando o cliente repete uma requisição.
+- `ai_video_job_outbox`, uma tabela interna sem acesso de navegador, com um evento `generate_video` por trabalho.
+- Agendamento de tentativas, contador de tentativas, lease de processamento, erro mais recente e estado de dead-letter.
+
+### Fluxo esperado do backend/worker
+
+1. Validar a sessão e os limites do plano.
+2. Na mesma transação, criar o job e o evento correspondente no outbox.
+3. Worker reivindica eventos disponíveis usando bloqueio transacional `FOR UPDATE SKIP LOCKED`, grava `locked_at` e `locked_by` e confirma a transação antes de chamar o modelo GPU.
+4. Worker processa com idempotência. Em falha, agenda nova tentativa com backoff em `available_at`; após o limite configurado, move para dead-letter.
+5. Um reconciliador pode recuperar leases expirados e detectar jobs sem evento correspondente.
+
+A migration define a estrutura, mas ainda não implementa o endpoint, o worker de reivindicação, as tentativas automáticas ou o reconciliador. Esses componentes precisam ser implementados e testados antes de chamar a fila de operacional. A migration também ainda precisa ser aplicada ao Supabase ativo.
