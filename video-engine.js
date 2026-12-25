@@ -354,8 +354,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.fillRect(0, 0, W, H);
       const ease = local * local * (3 - 2 * local);
       const imageRatio = image.width / image.height;
-      // Stronger scene reframing: one source image can still produce distinct close-ups.
-      const maxZoom = imageRatio < 0.82 ? 0.14 : imageRatio > 1.35 ? 0.19 : 0.23;
+      // Preserve the complete product artwork and its printed details.
+      // Until multiple source photos or real footage are available, use restrained camera motion.
+      const maxZoom = imageRatio < 0.82 ? 0.045 : imageRatio > 1.35 ? 0.06 : 0.07;
       // Distinct, gentle camera moves keep repeated photos from feeling like duplicated scenes.
       const motionByStyle = {
         'UGC — demonstração natural': [
@@ -417,10 +418,11 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       const scale = motion.from + (motion.to - motion.from) * ease;
       const imageFrame = { x: 18, y: 160, width: 684, height: 900 };
       // Cover the portrait stage instead of leaving the product as a small square over blurred bars.
-      const fit = Math.max(imageFrame.width / image.width, imageFrame.height / image.height);
+      // Contain the entire source image: Shopee artwork often includes product details inside the photo.
+      const fit = Math.min(imageFrame.width / image.width, imageFrame.height / image.height);
       const dw = image.width * fit * scale, dh = image.height * fit * scale;
-      const panX = Math.sin(local * Math.PI) * Math.min(92, dw * 0.075) * motion.x;
-      const panY = Math.sin(local * Math.PI) * Math.min(72, dh * 0.06) * motion.y;
+      const panX = Math.sin(local * Math.PI) * Math.min(12, dw * 0.012) * motion.x;
+      const panY = Math.sin(local * Math.PI) * Math.min(10, dh * 0.012) * motion.y;
       // Deliberately vary the visible crop between scenes, even when only one product photo exists.
       const sceneAnchorsByStyle = {
         'UGC — demonstração natural': [[0.32,0.48],[0.68,0.52],[0.5,0.36],[0.5,0.64]],
@@ -434,8 +436,9 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       };
       const sceneAnchors = sceneAnchorsByStyle[style] || sceneAnchorsByStyle['UGC — demonstração natural'];
       const [anchorX, anchorY] = sceneAnchors[sceneIndex] || sceneAnchors[0];
-      const dx = imageFrame.x + (imageFrame.width - dw) * anchorX + panX;
-      const dy = imageFrame.y + (imageFrame.height - dh) * anchorY + panY;
+      // Keep the complete product image centered; scene-specific camera motion stays subtle.
+      const dx = imageFrame.x + (imageFrame.width - dw) / 2 + panX;
+      const dy = imageFrame.y + (imageFrame.height - dh) / 2 + panY;
       const hasDifferentSceneImage = imageIndex !== previousImageIndex;
 
       ctx.fillStyle = "#102d50";
