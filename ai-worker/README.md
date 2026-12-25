@@ -11,7 +11,9 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
 - `test_worker.py`: testes de validação e falha segura.
 - `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
-- `test_job_queue.py`: testes de fila e isolamento.
+- `pipeline.py`: orquestração por interfaces da geração de cenas, composição MP4, validação, upload e confirmação do outbox (sem adaptadores reais conectados).
+- `result_storage.py`: validação do MP4 privado e contrato de URL assinada.
+- `test_job_queue.py`, `test_pipeline.py`, `test_result_storage.py`: testes unitários com dependências simuladas.
 
 ## Testes
 
