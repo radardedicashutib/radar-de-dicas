@@ -76,7 +76,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <div id="selectedProduct" class="muted">Cole um link ou escolha um produto na busca.</div>
 <div class="panel" style="border-color:#287c9e"><h3>🛒 Chamada de vendas</h3><p>Vídeos sem nome do produto, marcas, logotipos, preços ou descontos.</p><label>Frase final<input id="brandCta" maxlength="70" value="Gostou? Aproveite agora!"></label><label>Cor dos detalhes<input id="brandColor" type="color" value="#ffbd45"></label></div>
 <label>Qualidade do vídeo<select id="videoQuality"><option value="standard">720p — qualidade equilibrada (recomendado)</option><option value="light">540p — arquivo mais leve</option></select></label><div class="muted">720p oferece mais definição. 540p reduz a resolução e geralmente gera um arquivo menor, facilitando o envio pelo celular.</div>
-<label>Estilo do vídeo<select id="videoStyle"><option>UGC — demonstração natural</option><option>POV — experiência em primeira pessoa</option><option>Apresentador — oferta direta</option><option>Review — apresentação do produto</option></select></label>
+<label>Estilo do vídeo<select id="videoStyle"><option>UGC — demonstração natural</option><option>POV — experiência em primeira pessoa</option><option>Review — análise rápida</option><option>Unboxing — abertura e detalhes</option><option>Viral — gancho rápido</option><option>Ads — anúncio comercial</option><option>Vendas — chamada direta</option><option>Apresentador — oferta direta</option></select></label>
 <label>Observações (opcional)<textarea id="videoNotes" rows="3" placeholder="Ex.: acompanha 2 bicos; tanque de 800 a 1200 ml. Informe apenas detalhes confirmados."></textarea><small class="muted">O robô usa essas informações no roteiro. Se não tiver certeza, deixe em branco.</small></label>
 <label>Fotos do produto (opcional — até 8 fotos)<input id="fallbackImage" type="file" accept="image/*" multiple onchange="validateStudioFiles('images')"></label><div id="imageFilesStatus" class="status muted">Nenhuma foto extra selecionada. A imagem do anúncio poderá ser usada.</div><div id="studioImagePreview" class="studio-image-preview" aria-live="polite"></div><div id="scenePhotoAssignment" class="scene-photo-assignment" aria-live="polite"></div><button type="button" id="resetScenePhotosBtn" class="secondary" onclick="resetScenePhotoAssignments()" disabled>↻ Distribuir fotos automaticamente</button><div id="scenePhotoAssignmentStatus" class="status muted">Selecione fotos para personalizar a imagem de cada cena.</div><div class="muted">Se enviar várias fotos, o robô alternará entre elas nas cenas. Se não enviar, tentará usar a imagem do anúncio.</div><label>🎙️ Narração (opcional)<input id="videoAudio" type="file" accept="audio/*" onchange="validateStudioFiles('narration')"></label><div id="narrationFileStatus" class="status muted">Nenhum arquivo de narração selecionado.</div><div class="muted">Envie uma narração gravada. Se usar o microfone abaixo, a gravação do microfone terá prioridade.</div><label>🎵 Música de fundo (opcional)<input id="videoMusic" type="file" accept="audio/*" onchange="validateStudioFiles('music')"></label><div id="musicFileStatus" class="status muted">Nenhuma música selecionada.</div><div class="muted">Use apenas músicas que você tenha direito de utilizar. A música acompanha o vídeo e pode tocar junto com a narração.</div><div class="row"><label style="flex:1">Volume da narração <input id="narrationVolume" type="range" min="0" max="100" value="100" oninput="$('narrationVolumeValue').textContent=this.value+'%'"></label><strong id="narrationVolumeValue">100%</strong></div><div class="row"><label style="flex:1">Volume da música <input id="musicVolume" type="range" min="0" max="100" value="18" oninput="$('musicVolumeValue').textContent=this.value+'%'"></label><strong id="musicVolumeValue">18%</strong></div>
 <div class="panel" style="border-color:#287c9e"><h3>🎙️ Grave sua narração aqui</h3><p>Você também pode falar direto pelo microfone do celular. A gravação será colocada no vídeo automaticamente.</p><div class="row"><button type="button" id="recordNarrationBtn" class="secondary" onclick="startNarrationRecording()">🎙️ Começar gravação</button><button type="button" id="stopNarrationBtn" class="secondary" onclick="stopNarrationRecording()" disabled>⏹ Parar gravação</button></div><div id="narrationStatus" class="status muted">Nenhuma narração gravada.</div></div>
@@ -505,6 +505,7 @@ async function generateProductVideo(previewOnly=false){
       narrationVolume:Number($('narrationVolume').value)/100,
       musicVolume:Number($('musicVolume').value)/100,
       quality:$('videoQuality').value||'standard',
+      style:$('videoStyle').value||'UGC — demonstração natural',
       title:'Produto',price:'',
       ctaText:$('brandCta').value.trim()||'Gostou? Aproveite agora!',
       brandColor:$('brandColor').value||'#ffbd45',
@@ -613,11 +614,41 @@ function prepareVideoScript(){
       {headline:'NÃO DEIXE PASSAR',sub:'Consulte as informações e condições disponíveis.'},
       {headline:'ACESSE E CONFIRA',sub:cta}
     ],
-    'Review — apresentação do produto':[
-      {headline:'VAMOS CONFERIR?',sub:'Neste vídeo, um olhar rápido para esta oportunidade.'},
-      {headline:'PRIMEIRO OLHAR',sub:'Observe as imagens e os detalhes apresentados.'},
-      {headline:'SAIBA MAIS',sub:'Consulte a descrição completa no anúncio.'},
-      {headline:'VEJA SE É PRA VOCÊ',sub:cta}
+    'Review — análise rápida':[
+      {headline:'REVIEW RÁPIDO',sub:'Vamos observar os detalhes deste item.'},
+      {headline:'O QUE OBSERVAR',sub:'Veja o acabamento e os componentes que aparecem nas imagens.'},
+      {headline:'CONFIRA A FICHA',sub:'Consulte medidas, conteúdo da embalagem e especificações no anúncio.'},
+      {headline:'VALE CONHECER?',sub:cta}
+    ],
+    'Unboxing — abertura e detalhes':[
+      {headline:'VAMOS ABRIR?',sub:'Acompanhe um primeiro olhar sobre o que aparece no anúncio.'},
+      {headline:'OLHE OS DETALHES',sub:'Veja de perto as partes e os acessórios mostrados nas fotos.'},
+      {headline:'CONFIRA O CONTEÚDO',sub:'Consulte no anúncio tudo o que acompanha o produto.'},
+      {headline:'QUER CONFERIR?',sub:cta}
+    ],
+    'Viral — gancho rápido':[
+      {headline:'VOCÊ JÁ VIU ISSO?',sub:'Pare um segundo e olha esse achado.'},
+      {headline:'OLHA ESSE DETALHE!',sub:'Repare no que aparece nas imagens.'},
+      {headline:'MANDA PRA QUEM PRECISA',sub:'Confira as informações completas no anúncio.'},
+      {headline:'SALVA E CONFERE!',sub:cta}
+    ],
+    'Ads — anúncio comercial':[
+      {headline:'ATENÇÃO PARA ESTA OPÇÃO',sub:'Conheça esta oferta e veja os detalhes.'},
+      {headline:'VEJA OS DESTAQUES',sub:'Observe as imagens e as informações disponíveis.'},
+      {headline:'CONSULTE AS CONDIÇÕES',sub:'Confira disponibilidade e especificações no anúncio.'},
+      {headline:'ACESSE AGORA',sub:cta}
+    ],
+    'Vendas — chamada direta':[
+      {headline:'PROCURANDO UMA OPÇÃO?',sub:'Talvez valha a pena conhecer esta.'},
+      {headline:'VEJA OS DETALHES',sub:'Confira de perto as imagens e informações.'},
+      {headline:'TIRE SUAS DÚVIDAS',sub:'Consulte a descrição completa antes de comprar.'},
+      {headline:'APROVEITE E CONFIRA',sub:cta}
+    ],
+    'Apresentador — oferta direta':[
+      {headline:'ATENÇÃO!',sub:'Pare um instante e confira esta oportunidade.'},
+      {headline:'OLHA OS DETALHES',sub:'Veja as imagens e conheça melhor o anúncio.'},
+      {headline:'NÃO DEIXE PASSAR',sub:'Consulte as informações e condições disponíveis.'},
+      {headline:'ACESSE E CONFIRA',sub:cta}
     ]
   };
   const chosen=templates[style]||templates['UGC — demonstração natural'];
