@@ -447,6 +447,22 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       stageGradient.addColorStop(1, "#071326");
       ctx.fillStyle = stageGradient;
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+      // Animated studio spotlights stay behind the product, preserving its real colors and details.
+      const lightPhase = local * Math.PI * 2 + sceneIndex * 0.72;
+      const glowX = imageFrame.x + imageFrame.width * (0.5 + Math.sin(lightPhase) * 0.22);
+      const glowY = imageFrame.y + imageFrame.height * (0.48 + Math.cos(lightPhase * 0.7) * 0.12);
+      const studioGlow = ctx.createRadialGradient(glowX, glowY, 8, glowX, glowY, imageFrame.width * 0.72);
+      studioGlow.addColorStop(0, "rgba(86,164,255,0.22)");
+      studioGlow.addColorStop(0.48, "rgba(55,112,190,0.09)");
+      studioGlow.addColorStop(1, "rgba(7,19,38,0)");
+      ctx.fillStyle = studioGlow;
+      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+      const edgePulse = 0.45 + (Math.sin(lightPhase * 1.4) + 1) * 0.16;
+      ctx.globalAlpha = edgePulse;
+      ctx.fillStyle = accent;
+      ctx.fillRect(imageFrame.x, imageFrame.y, 4, imageFrame.height);
+      ctx.fillRect(imageFrame.x + imageFrame.width - 4, imageFrame.y, 4, imageFrame.height);
+      ctx.globalAlpha = 1;
       ctx.save();
       ctx.beginPath(); ctx.rect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height); ctx.clip();
       const transitionProgress = sceneIndex === 0 || !hasDifferentSceneImage ? 1 : Math.min(1, local / 0.34);
@@ -536,14 +552,6 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.lineWidth = 2;
       ctx.strokeRect(imageFrame.x + 1, imageFrame.y + 1, imageFrame.width - 2, imageFrame.height - 2);
-      // A restrained animated halo behind the product reinforces depth without changing the item.
-      const haloX = imageFrame.x + imageFrame.width * (0.5 + Math.sin(local * Math.PI * 2 + sceneIndex) * 0.12);
-      const haloY = imageFrame.y + imageFrame.height * 0.5;
-      const halo = ctx.createRadialGradient(haloX, haloY, 12, haloX, haloY, imageFrame.width * 0.58);
-      halo.addColorStop(0, "rgba(91,170,255,0.15)");
-      halo.addColorStop(1, "rgba(7,23,45,0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
       const accentPulse = 0.65 + Math.sin(local * Math.PI * 2) * 0.18;
       ctx.globalAlpha = accentPulse;
       ctx.fillStyle = accent;
