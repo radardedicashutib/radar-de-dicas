@@ -135,7 +135,16 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
 
-  const reportProgress = typeof onProgress === "function" ? onProgress : () => {};
+  const progressCallback = typeof onProgress === "function" ? onProgress : null;
+  const reportProgress = value => {
+    const numericValue = Number(value);
+    if (!progressCallback || !Number.isFinite(numericValue)) return;
+    try {
+      progressCallback(Math.max(0, Math.min(100, numericValue)));
+    } catch {
+      // A UI progress callback must never interrupt video generation.
+    }
+  };
   const suppliedImageUrls = Array.isArray(imageUrls) ? imageUrls : [];
   const sources = (suppliedImageUrls.length ? suppliedImageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
   const imageResults = await Promise.allSettled(sources.map(loadImage));
