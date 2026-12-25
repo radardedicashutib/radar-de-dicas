@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071a35"><link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#071a35">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <title>ROBÔ CRIADOR DE VÍDEOS VIRAIS</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
@@ -695,5 +698,11 @@ async function uploadWelcomeVideo(){if(!isAdmin)return;const file=$('welcomeFile
 async function signOut(){try{await db.auth.signOut();currentUser=null;$('appArea').classList.add('hidden');$('authPanel').classList.remove('hidden');}catch(e){msg('appMessage','Erro ao sair: '+e.message,'error');}}
 async function init(){try{await ensureSupabase();db.auth.onAuthStateChange((_event,session)=>{void handleSession(session);});const{data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await handleSession(data.session);}catch(e){msg('authMessage','Falha ao conectar: '+e.message,'error');}}
 document.addEventListener('DOMContentLoaded',()=>{init();loadVideoLibrary();});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(error => console.warn('Não foi possível ativar o suporte de instalação:', error));
+  });
+}
 </script>
 </body></html>
