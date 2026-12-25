@@ -135,6 +135,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     throw new Error("Este navegador não oferece gravação de vídeo compatível. Tente no Chrome atualizado.");
   }
 
+  const reportProgress = typeof onProgress === "function" ? onProgress : () => {};
   const suppliedImageUrls = Array.isArray(imageUrls) ? imageUrls : [];
   const sources = (suppliedImageUrls.length ? suppliedImageUrls : [imageUrl]).filter(url => typeof url === 'string' && url.trim()).slice(0, 8);
   const imageResults = await Promise.allSettled(sources.map(loadImage));
@@ -376,7 +377,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.restore();
       ctx.fillStyle = accent;
       ctx.fillRect(28, 1220, 664, 8);
-      onProgress(Math.min(65, Math.round(t / duration * 65)));
+      reportProgress(Math.min(65, Math.round(t / duration * 65)));
       await wait(33);
     }
     stopRecorder();
@@ -409,14 +410,14 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
   chunks.length = 0;
   if (!webm.size) throw new Error("O navegador não gerou o arquivo de vídeo.");
 
-  if (previewOnly) { onProgress(100); return webm; }
+  if (previewOnly) { reportProgress(100); return webm; }
 
-  onProgress(68);
+  reportProgress(68);
   const ffmpeg = new FFmpeg();
   let loaded = false;
   let outputData = null;
   try {
-    ffmpeg.on("progress", ({ progress }) => onProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
+    ffmpeg.on("progress", ({ progress }) => reportProgress(68 + Math.round(Math.max(0, Math.min(1, progress)) * 30)));
     const base = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd";
     try {
       await withTimeout(async () => {
@@ -456,7 +457,7 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
     if (!isMp4) throw new Error("O arquivo exportado não passou na verificação MP4. Tente gerar novamente.");
     const output = new Blob([outputData], { type: "video/mp4" });
     outputData = null;
-    onProgress(100);
+    reportProgress(100);
     return output;
   } catch (error) {
     if (error instanceof Error) throw error;
