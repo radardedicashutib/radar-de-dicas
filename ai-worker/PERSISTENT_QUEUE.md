@@ -57,3 +57,12 @@ A migration `20261225200000_ai_video_outbox_claim.sql` adiciona a função `publ
 - recupera leases expirados e incrementa o contador de tentativas.
 
 A função somente concede o lease. Ela não chama o modelo, não altera o estado do job e não marca eventos como concluídos. O worker ainda precisa implementar confirmação de sucesso, reagendamento com backoff, dead-letter, cancelamento e reconciliação. A função e as migrations continuam pendentes de aplicação no Supabase ativo.
+
+## Confirmação, retry e dead-letter
+
+A migration `20261225203000_ai_video_outbox_lifecycle.sql` acrescenta:
+- `ack_ai_video_outbox`: confirma um evento somente se o worker informado ainda possuir o lease.
+- `retry_ai_video_outbox`: libera o lease e agenda nova tentativa após o intervalo configurado.
+- Ao atingir o limite de tentativas, marca o evento como dead-letter e o job como `failed`, com mensagem segura para o usuário.
+
+A confirmação do evento não significa que o MP4 foi gerado: o worker só deve confirmar depois de persistir o resultado ou concluir uma etapa durável. A transição do job para `completed` deve ocorrer separadamente, após upload validado do MP4 no bucket privado. Essas funções ainda não foram aplicadas nem testadas no banco Supabase ativo.
