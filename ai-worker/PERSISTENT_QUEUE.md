@@ -66,3 +66,16 @@ A migration `20261225203000_ai_video_outbox_lifecycle.sql` acrescenta:
 - Ao atingir o limite de tentativas, marca o evento como dead-letter e o job como `failed`, com mensagem segura para o usuário.
 
 A confirmação do evento não significa que o MP4 foi gerado: o worker só deve confirmar depois de persistir o resultado ou concluir uma etapa durável. A transição do job para `completed` deve ocorrer separadamente, após upload validado do MP4 no bucket privado. Essas funções ainda não foram aplicadas nem testadas no banco Supabase ativo.
+
+## Armazenamento privado dos MP4
+
+A migration `20261225210000_ai_video_private_storage.sql` prepara o bucket privado `ai-video-results`:
+- aceita somente `video/mp4`;
+- limita cada objeto a 200 MiB;
+- não cria política de leitura pública nem acesso direto para os papéis de navegador;
+- upload é responsabilidade do backend/worker confiável com service role;
+- o backend só emite URL assinada de curta duração depois de conferir que o trabalho pertence ao usuário autenticado.
+
+Convenção recomendada de chave: `<user_id>/<job_id>/final.mp4`. O servidor deve gerar a chave, nunca confiar em um caminho arbitrário enviado pelo navegador. Antes de marcar o job como concluído, validar que o objeto existe, pertence ao prefixo esperado, tem MIME `video/mp4` e tamanho dentro do limite.
+
+Esta migration configura apenas o bucket. Ela ainda não foi aplicada ao Supabase ativo, e o upload, a validação do objeto e a emissão de URL assinada ainda precisam ser implementados no backend.
