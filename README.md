@@ -9,3 +9,4 @@ A interface utiliza a infraestrutura Supabase, os cadastros e planos existentes,
 O objetivo é desenvolver um motor generativo controlado pelo projeto, sem API comercial externa de geração. O renderizador atual continua sendo o compositor de MP4, mas não deve ser confundido com geração de cenas realistas. Consulte [Motor próprio de geração de vídeos com IA](./AI_VIDEO_ENGINE_PLAN.md) para arquitetura, etapas, requisitos de fidelidade do produto e critérios de aceite.
 - [Contrato HTTP do motor de IA](./AI_VIDEO_API_CONTRACT.md): rotas privadas para criar, acompanhar e cancelar gerações.
 - `ai-video-client.js`: cliente same-origin preparado para o futuro backend próprio; permanece desativado até o worker GPU estar implantado.
+- [Worker de IA (estrutura inicial)](./ai-worker/README.md): validação de pedidos, interface do adaptador de modelo e testes. O worker permanece sem modelo e não gera vídeos até a infraestrutura GPU ser instalada.
