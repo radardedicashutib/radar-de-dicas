@@ -25,18 +25,21 @@ function wrap(ctx, text, maxWidth) {
   for (const word of words) {
     let remaining = word;
     while (remaining && ctx.measureText(remaining).width > maxWidth) {
+      const characters = Array.from(remaining);
       let splitAt = 1;
-      for (let index = 1; index <= remaining.length; index++) {
-        if (ctx.measureText(remaining.slice(0, index)).width > maxWidth) break;
+      let chunk = characters[0];
+      for (let index = 1; index <= characters.length; index++) {
+        const candidate = characters.slice(0, index).join("");
+        if (ctx.measureText(candidate).width > maxWidth) break;
         splitAt = index;
+        chunk = candidate;
       }
-      const chunk = remaining.slice(0, splitAt);
       if (line) {
         lines.push(line);
         line = "";
       }
       lines.push(chunk);
-      remaining = remaining.slice(splitAt);
+      remaining = characters.slice(splitAt).join("");
     }
     if (!remaining) continue;
     const next = line ? line + " " + remaining : remaining;
@@ -57,7 +60,9 @@ function limitWrappedLines(ctx, text, maxWidth, maxLines) {
   const visible = lines.slice(0, maxLines);
   let last = visible[maxLines - 1];
   while (last && ctx.measureText(last + "…").width > maxWidth) {
-    last = last.slice(0, -1);
+    const characters = Array.from(last);
+    characters.pop();
+    last = characters.join("");
   }
   visible[maxLines - 1] = (last.trimEnd() || "") + "…";
   return visible;
