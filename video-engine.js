@@ -447,6 +447,49 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       stageGradient.addColorStop(1, "#071326");
       ctx.fillStyle = stageGradient;
       ctx.fillRect(imageFrame.x, imageFrame.y, imageFrame.width, imageFrame.height);
+      // Animated graphic set dressing creates a distinct commercial stage behind the untouched product photo.
+      const styleAccents = {
+        'UGC — demonstração natural': { shape: 'soft', label: 'CONHEÇA DE PERTO' },
+        'POV — experiência em primeira pessoa': { shape: 'orbit', label: 'NA PRÁTICA' },
+        'Review — análise rápida': { shape: 'grid', label: 'ANÁLISE VISUAL' },
+        'Unboxing — abertura e detalhes': { shape: 'rays', label: 'CADA DETALHE' },
+        'Viral — gancho rápido': { shape: 'burst', label: 'OLHA ISSO' },
+        'Ads — anúncio comercial': { shape: 'premium', label: 'DESTAQUE' },
+        'Vendas — chamada direta': { shape: 'bars', label: 'ESCOLHA INTELIGENTE' },
+        'Apresentador — oferta direta': { shape: 'soft', label: 'APRESENTAÇÃO' }
+      };
+      const stageStyle = styleAccents[style] || styleAccents['UGC — demonstração natural'];
+      const decorPhase = local * Math.PI * 2 + sceneIndex * 0.8;
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      if (stageStyle.shape === 'orbit' || stageStyle.shape === 'premium') {
+        for (let ring = 0; ring < 3; ring++) {
+          ctx.beginPath();
+          ctx.ellipse(360, 610, 220 + ring * 42, 300 + ring * 35, decorPhase * 0.08, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (stageStyle.shape === 'grid') {
+        for (let x = 58; x < 700; x += 54) {
+          ctx.beginPath(); ctx.moveTo(x, 170); ctx.lineTo(x, 1050); ctx.stroke();
+        }
+        for (let y = 190; y < 1050; y += 54) {
+          ctx.beginPath(); ctx.moveTo(22, y); ctx.lineTo(698, y); ctx.stroke();
+        }
+      } else if (stageStyle.shape === 'rays' || stageStyle.shape === 'burst') {
+        for (let ray = 0; ray < 12; ray++) {
+          const angle = ray * Math.PI / 6 + decorPhase * 0.12;
+          ctx.beginPath();
+          ctx.moveTo(360 + Math.cos(angle) * 240, 610 + Math.sin(angle) * 240);
+          ctx.lineTo(360 + Math.cos(angle) * 390, 610 + Math.sin(angle) * 390);
+          ctx.stroke();
+        }
+      } else {
+        const drift = Math.sin(decorPhase) * 32;
+        ctx.beginPath(); ctx.ellipse(360 + drift, 610, 290, 390, decorPhase * 0.05, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
       // Animated studio spotlights stay behind the product, preserving its real colors and details.
       const lightPhase = local * Math.PI * 2 + sceneIndex * 0.72;
       const glowX = imageFrame.x + imageFrame.width * (0.5 + Math.sin(lightPhase) * 0.22);
@@ -569,6 +612,15 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       };
       const layout = visualLayouts[style] || visualLayouts['UGC — demonstração natural'];
       const sceneNumber = String(sceneIndex + 1).padStart(2, '0');
+      // Small style-specific kicker adds hierarchy without inventing product specifications.
+      ctx.save();
+      ctx.globalAlpha = 0.82;
+      ctx.fillStyle = accent;
+      ctx.font = '800 17px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(stageStyle.label, W / 2, 178);
+      ctx.textAlign = 'start';
+      ctx.restore();
       if (layout.top === 'viral') {
         ctx.fillStyle = accent;
         ctx.fillRect(0, 0, W, 150);
