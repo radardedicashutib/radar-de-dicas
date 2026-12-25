@@ -142,10 +142,10 @@ class PipelineTests(unittest.TestCase):
         pipeline = VideoJobPipeline(
             self.jobs, Generator(), Composer(), self.storage, LostLeaseOutbox()
         )
-        # The lost lease happens after the result is stored and job is complete;
-        # the next worker can safely observe completion and acknowledge it.
-        with self.assertRaises(RuntimeError):
-            pipeline.process(self.event)
+        # A lost lease is not success. The adapter decides whether a retry is
+        # still owned; this fake records the retry request for the test.
+        self.assertEqual(pipeline.process(self.event), "scheduled_retry")
+        self.assertIsNotNone(self.jobs.completed)
 
 
 if __name__ == "__main__":
