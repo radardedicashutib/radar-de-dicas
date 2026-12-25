@@ -485,6 +485,22 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
           ctx.lineTo(360 + Math.cos(angle) * 390, 610 + Math.sin(angle) * 390);
           ctx.stroke();
         }
+      } else if (stageStyle.shape === 'bars') {
+        for (let bar = 0; bar < 13; bar++) {
+          const x = 62 + bar * 50;
+          const pulse = 0.5 + (Math.sin(decorPhase * 1.35 + bar * 0.62) + 1) * 0.25;
+          const height = 100 + pulse * 230;
+          ctx.beginPath();
+          ctx.moveTo(x, 610 - height / 2);
+          ctx.lineTo(x, 610 + height / 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(50, 610);
+        ctx.lineTo(670, 610);
+        ctx.stroke();
       } else {
         const drift = Math.sin(decorPhase) * 32;
         ctx.beginPath(); ctx.ellipse(360 + drift, 610, 290, 390, decorPhase * 0.05, 0, Math.PI * 2); ctx.stroke();
