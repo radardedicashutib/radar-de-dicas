@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - "ai-worker/**"
+      - "index.html"
+      - "ai-video-client.js"
       - ".github/workflows/ai-worker-tests.yml"
   workflow_dispatch:
 
