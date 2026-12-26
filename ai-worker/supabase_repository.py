@@ -6,6 +6,7 @@ environment. Never place it in frontend code or commit it to the repository.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
@@ -125,7 +126,7 @@ class SupabaseJobRepository:
                 "message": "Vídeo pronto para baixar.",
                 "result_storage_path": storage_key,
                 "error_code": None,
-                "finished_at": "now()",
+                "finished_at": datetime.now(timezone.utc).isoformat(),
             },
         )
 
