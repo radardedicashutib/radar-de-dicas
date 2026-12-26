@@ -579,13 +579,14 @@ async function generateAiVideo(){
 }
 async function cancelAiVideo(){
   if(!activeAiVideoJobId||!aiVideoClientModule)return;
-  aiVideoCancelRequested=true;
   $('cancelAiVideoBtn').disabled=true;
   try{
     await aiVideoClientModule.cancelAiVideoJob(db,activeAiVideoJobId);
+    aiVideoCancelRequested=true;
     msg('realAiVideoStatus','Cancelamento solicitado ao servidor...');
   }catch(error){
-    msg('realAiVideoStatus',error?.message||'Não foi possível solicitar o cancelamento.','error');
+    aiVideoCancelRequested=false;
+    msg('realAiVideoStatus',error?.message||'Não foi possível solicitar o cancelamento. Acompanhamento continuará ativo.','error');
   }finally{
     $('cancelAiVideoBtn').disabled=false;
   }
