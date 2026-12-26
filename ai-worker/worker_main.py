@@ -17,7 +17,7 @@ import socket
 import sys
 from threading import Event
 
-from local_pipeline_factory import build_wan22_local_pipeline
+from local_pipeline_factory import build_wan22_supabase_local_pipeline
 from runtime_preflight import run_preflight
 from runner import WorkerRunner
 from safe_download import SafeImageDownloader
@@ -89,16 +89,13 @@ def main() -> int:
     if not 0.1 <= poll_interval <= 300:
         raise RuntimeError("WORKER_POLL_INTERVAL deve ficar entre 0.1 e 300 segundos.")
 
-    components = build_wan22_local_pipeline(
+    components = build_wan22_supabase_local_pipeline(
+        project_url=project_url,
+        service_role_key=service_key,
         repo_directory=wan_repo,
         model_path=model_dir,
         device=device,
         downloader=SafeImageDownloader(allowlist),
-        jobs=None,  # The factory creates the authenticated Supabase adapters below.
-        storage=None,
-        outbox=None,
-        project_url=project_url,
-        service_role_key=service_key,
         timeout_seconds=timeout,
         frame_rate=frame_rate,
         offload_model=_boolean("WAN22_OFFLOAD_MODEL", True),
@@ -107,8 +104,7 @@ def main() -> int:
         logging.error("O backend local não passou na verificação de prontidão.")
         return 3
 
-    # build_wan22_local_pipeline receives Supabase adapters through the
-    # dedicated helper below; no credentials are logged or passed to the model.
+    # Supabase credentials are used only by the private database/storage adapters.
     runner = WorkerRunner(
         components.outbox,
         components.pipeline,
