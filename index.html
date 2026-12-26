@@ -89,6 +89,13 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 </details>
 <button id="scriptBtn" onclick="prepareVideoScript()">✨ Criar roteiro e cenas</button>
 <div id="scriptOutput" class="status" style="white-space:pre-wrap;line-height:1.6"></div><div id="scenePreviewGrid" class="scene-preview-grid" aria-live="polite"></div><div class="row"><button id="copyScriptBtn" class="secondary hidden" onclick="copyVideoScript()">📋 Copiar roteiro</button><button id="listenScriptBtn" class="secondary hidden" onclick="speakVideoScript()">🔊 Ouvir narração</button><button id="stopScriptVoiceBtn" class="secondary hidden" onclick="stopVideoScriptVoice()">⏹ Parar voz</button></div><div id="scriptCopyStatus" class="status muted"></div><div class="muted">O roteiro é preparado automaticamente. A voz falada e a música só entram no MP4 quando você grava ou envia os respectivos áudios; a voz de leitura do navegador é apenas uma prévia.</div>
+<section class="panel" id="realAiVideoPanel" style="border-color:#8b65d6">
+<h3>✨ Geração generativa real com IA</h3>
+<p>Este modo usa o modelo de vídeo do servidor para criar movimento e cenas a partir da imagem do produto. Não é a animação de fotos do navegador.</p>
+<button id="realAiVideoBtn" onclick="generateAiVideo()" disabled>✨ GERAR VÍDEO COM IA REAL</button>
+<button id="cancelAiVideoBtn" class="secondary hidden" onclick="cancelAiVideo()">Cancelar geração</button>
+<div id="realAiVideoStatus" class="status muted">Motor generativo em implantação. Será liberado após validar GPU, modelo e servidor.</div>
+</section>
 <div class="row" id="renderActions"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
 <div id="renderStatus" class="status muted">Gere uma prévia para conferir imagens, textos e áudio. Depois gere o MP4 final.</div>
 <progress id="renderProgress" class="hidden" max="100" value="0" aria-label="Progresso da geração do vídeo"></progress>
@@ -110,6 +117,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 </main>
 <script>
 const SUPABASE_URL='https://uwdhjiuufrsjqcbgtoyn.supabase.co';
+window.ROBO_AI_VIDEO_CONFIG=window.ROBO_AI_VIDEO_CONFIG||{enabled:false};
 const SUPABASE_ANON_KEY='sb_publishable_XZG-ucLX-b4eq7kCu-cfAA_JctKNxZY';
 const ADMIN_USER_ID='df77bfd4-2f65-4026-9b79-26224bc128ea';
 let db=null,currentUser=null,isAdmin=false,hasPaidMembership=false,hasTrialAccess=false,selectedProduct=null;
@@ -476,6 +484,112 @@ function validateStudioFiles(kind){
   status.textContent=files.length+' '+config.label+' selecionada(s) • '+size+'.';
   status.className='status ok';
 }
+let activeAiVideoJobId=null;
+let aiVideoClientModule=null;
+let aiVideoCancelRequested=false;
+function refreshAiVideoControls(){
+  const enabled=window.ROBO_AI_VIDEO_CONFIG?.enabled===true;
+  const button=$('realAiVideoBtn');
+  if(button)button.disabled=!enabled||Boolean(activeAiVideoJobId);
+  if(!enabled)msg('realAiVideoStatus','Motor generativo em implantação. Será liberado após validar GPU, modelo e servidor.');
+}
+async function generateAiVideo(){
+  if(window.ROBO_AI_VIDEO_CONFIG?.enabled!==true){
+    msg('realAiVideoStatus','A geração real ainda está bloqueada até o servidor de IA passar nos testes de produção.','error');
+    return;
+  }
+  if(!selectedProduct){msg('realAiVideoStatus','Primeiro selecione um produto.','error');return;}
+  if(!currentVideoScriptScenes.length){msg('realAiVideoStatus','Primeiro clique em “Criar roteiro e cenas”.','error');return;}
+  const imageUrl=safe(selectedProduct.image);
+  if(!imageUrl){msg('realAiVideoStatus','O produto precisa ter uma imagem HTTPS válida.','error');return;}
+  const button=$('realAiVideoBtn');
+  button.disabled=true;
+  $('cancelAiVideoBtn').classList.add('hidden');
+  aiVideoCancelRequested=false;
+  try{
+    aiVideoClientModule=aiVideoClientModule||await import('./ai-video-client.js');
+    const styleMap={
+      'UGC — demonstração natural':'UGC',
+      'POV — experiência em primeira pessoa':'POV',
+      'Review — análise rápida':'Review',
+      'Unboxing — abertura e detalhes':'Unboxing',
+      'Viral — gancho rápido':'Viral',
+      'Ads — anúncio comercial':'Ads',
+      'Vendas — chamada direta':'Vendas',
+      'Apresentador — oferta direta':'Apresentador'
+    };
+    const scenes=currentVideoScriptScenes.slice(0,8).map((scene,index)=>({
+      durationSeconds:4,
+      prompt:[
+        'Photorealistic vertical 9:16 commercial video scene.',
+        'Use the supplied product reference image as the exact visual source.',
+        'Preserve the product identity, shape, proportions, color, materials, labels, logo and all visible details. Do not redesign, replace, add or remove product parts. Do not invent specifications or functions.',
+        'Natural realistic lighting, believable camera movement, coherent physical motion, clean commercial cinematography.',
+        'Scene '+(index+1)+': '+String(scene.headline||'Product detail')+'. '+String(scene.sub||'Show the product clearly and naturally.')
+      ].join(' '),
+      referenceImageUrl:imageUrl
+    }));
+    msg('realAiVideoStatus','Enviando o produto e as cenas para o worker privado...');
+    const created=await aiVideoClientModule.createAiVideoJob(db,{
+      product:{name:String(selectedProduct.name||'Produto'),imageUrl,notes:String($('videoNotes')?.value||'').slice(0,1000)},
+      style:styleMap[$('videoStyle').value]||'UGC',
+      scenes
+    });
+    activeAiVideoJobId=created.jobId;
+    $('cancelAiVideoBtn').classList.remove('hidden');
+    msg('realAiVideoStatus','Trabalho '+created.jobId+' recebido. Aguardando geração no servidor GPU...');
+    for(let attempt=0;attempt<720;attempt++){
+      if(aiVideoCancelRequested)break;
+      await new Promise(resolve=>setTimeout(resolve,5000));
+      if(aiVideoCancelRequested)break;
+      const job=await aiVideoClientModule.getAiVideoJob(db,activeAiVideoJobId);
+      msg('realAiVideoStatus','Processamento de IA: '+job.status+' • consulta '+(attempt+1)+'.');
+      if(job.status==='failed')throw Error(job.error||job.message||'A geração não foi concluída.');
+      if(job.status==='cancelled')throw Error('A geração foi cancelada.');
+      if(job.status==='completed'){
+        const downloadUrl=job.result?.downloadUrl;
+        if(!downloadUrl)throw Error('O servidor concluiu sem fornecer o vídeo para download.');
+        msg('realAiVideoStatus','Vídeo generativo pronto. Baixando o MP4...');
+        const response=await fetch(downloadUrl);
+        if(!response.ok)throw Error('Não foi possível baixar o MP4 gerado.');
+        const blob=await response.blob();
+        if(!blob.size||blob.size>200*1024*1024)throw Error('O arquivo MP4 está vazio ou excede o limite permitido.');
+        if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
+        generatedVideoUrl=URL.createObjectURL(blob);
+        $('renderPreview').src=generatedVideoUrl;
+        $('renderPreview').classList.remove('hidden');
+        const filename=String(selectedProduct.name||'video-produto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto';
+        $('downloadVideo').href=generatedVideoUrl;
+        $('downloadVideo').download=filename+'-ia.mp4';
+        $('downloadVideo').classList.remove('hidden');
+        try{await saveVideoToLibrary(blob,selectedProduct.name||'Vídeo IA');await loadVideoLibrary();}catch(saveError){console.warn('Não foi possível salvar na biblioteca local:',saveError);}
+        msg('realAiVideoStatus','Vídeo gerado por IA e pronto para assistir ou baixar!','ok');
+        return;
+      }
+    }
+    if(aiVideoCancelRequested)msg('realAiVideoStatus','Solicitação de cancelamento enviada.','ok');
+    else msg('realAiVideoStatus','A geração continua no servidor. Consulte novamente mais tarde; o trabalho não foi apagado.');
+  }catch(error){
+    msg('realAiVideoStatus',error?.message||'Falha ao gerar o vídeo com IA.','error');
+  }finally{
+    activeAiVideoJobId=null;
+    $('cancelAiVideoBtn').classList.add('hidden');
+    refreshAiVideoControls();
+  }
+}
+async function cancelAiVideo(){
+  if(!activeAiVideoJobId||!aiVideoClientModule)return;
+  aiVideoCancelRequested=true;
+  $('cancelAiVideoBtn').disabled=true;
+  try{
+    await aiVideoClientModule.cancelAiVideoJob(db,activeAiVideoJobId);
+    msg('realAiVideoStatus','Cancelamento solicitado ao servidor...');
+  }catch(error){
+    msg('realAiVideoStatus,error?.message||'Não foi possível solicitar o cancelamento.','error');
+  }finally{
+    $('cancelAiVideoBtn').disabled=false;
+  }
+}
 async function generateProductVideo(previewOnly=false){
   if(!selectedProduct){msg('renderStatus','Primeiro cole o link ou selecione um produto.','error');return;}
   const btn=previewOnly?$('previewBtn'):$('renderBtn');
@@ -735,7 +849,7 @@ function safe(v){const s=String(v||'');return /^https:\/\//i.test(s)?s:'';}
 async function loadWelcomeVideo(){try{const{data,error}=await db.from('radar_config').select('valor').eq('chave','video_principal').maybeSingle();if(error)throw error;const raw=String(data?.valor||'').trim();if(!raw)return;let url=raw;if(!/^https?:\/\//i.test(raw)){const path=raw.replace(/^\/+/,'').replace(/^videos-radar\//,'');const{data:signed,error:signedError}=await db.storage.from('videos-radar').createSignedUrl(path,3600);if(!signedError&&signed?.signedUrl)url=signed.signedUrl;else url=db.storage.from('videos-radar').getPublicUrl(path).data?.publicUrl||'';}if(url)$('welcomeVideo').innerHTML='<video controls playsinline preload="metadata" src="'+safe(url)+'"></video>';}catch(e){console.warn('Vídeo de boas-vindas:',e);}}
 async function uploadWelcomeVideo(){if(!isAdmin)return;const file=$('welcomeFile').files?.[0];if(!file){msg('welcomeAdminMessage','Selecione seu vídeo primeiro.','error');return;}if(!file.type.startsWith('video/')){msg('welcomeAdminMessage','Selecione um arquivo de vídeo.','error');return;}msg('welcomeAdminMessage','Enviando vídeo...');try{const path='welcome-'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const{data,error}=await db.storage.from('videos-radar').upload(path,file,{upsert:false,contentType:file.type,cacheControl:'3600'});if(error)throw error;const{error:saveError}=await db.from('radar_config').upsert({chave:'video_principal',valor:data.path},{onConflict:'chave'});if(saveError)throw saveError;$('welcomeFile').value='';await loadWelcomeVideo();msg('welcomeAdminMessage','Vídeo de boas-vindas salvo.','ok');}catch(e){msg('welcomeAdminMessage','Não foi possível salvar: '+e.message,'error');}}
 async function signOut(){try{await db.auth.signOut();currentUser=null;$('appArea').classList.add('hidden');$('authPanel').classList.remove('hidden');}catch(e){msg('appMessage','Erro ao sair: '+e.message,'error');}}
-async function init(){try{await ensureSupabase();db.auth.onAuthStateChange((_event,session)=>{void handleSession(session);});const{data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await handleSession(data.session);}catch(e){msg('authMessage','Falha ao conectar: '+e.message,'error');}}
+async function init(){try{refreshAiVideoControls();await ensureSupabase();db.auth.onAuthStateChange((_event,session)=>{void handleSession(session);});const{data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await handleSession(data.session);}catch(e){msg('authMessage','Falha ao conectar: '+e.message,'error');}}
 document.addEventListener('DOMContentLoaded',()=>{init();loadVideoLibrary();});
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
