@@ -44,6 +44,23 @@ class LocalModelAdapterTests(unittest.TestCase):
         self.assertIsInstance(runtime.calls[0][3], int)
         self.assertGreaterEqual(runtime.calls[0][3], 0)
 
+    def test_acceptance_can_supply_local_reference_image_without_downloading(self):
+        downloader = FakeDownloader()
+        runtime = FakeRuntime()
+        adapter = LocalVideoModelAdapter(runtime, downloader)
+        result = adapter.generate_scene(
+            self.scene, ProductRequest("Produto", None), b"local-image-bytes", seed=42
+        )
+        self.assertEqual(result, b"scene-video")
+        self.assertEqual(downloader.urls, [])
+        self.assertEqual(runtime.calls[0][2], b"local-image-bytes")
+        self.assertEqual(runtime.calls[0][3], 42)
+
+    def test_invalid_explicit_seed_is_rejected(self):
+        adapter = LocalVideoModelAdapter(FakeRuntime(), FakeDownloader())
+        with self.assertRaises(ValueError):
+            adapter.generate_scene(self.scene, self.product, seed=True)
+
     def test_scene_seed_is_reproducible_for_same_scene(self):
         first = FakeRuntime()
         second = FakeRuntime()
