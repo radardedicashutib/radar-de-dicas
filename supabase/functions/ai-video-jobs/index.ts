@@ -142,18 +142,19 @@ async function handle(req: Request): Promise<Response> {
       }
     }
 
+    // Persist the exact snake_case contract consumed by ai-worker/scene_generator.py.
     const payload = {
       product: {
         name: productName.trim(),
-        imageUrl: typeof body.product.imageUrl === "string" ? body.product.imageUrl : null,
+        image_url: typeof body.product.imageUrl === "string" ? body.product.imageUrl : null,
         notes: typeof body.product.notes === "string" ? body.product.notes.slice(0, 1000) : "",
       },
       format: "9:16",
       style: body.style,
       scenes: body.scenes.map((scene: JsonObject) => ({
         prompt: (scene.prompt as string).trim(),
-        durationSeconds: scene.durationSeconds,
-        referenceImageUrl: typeof scene.referenceImageUrl === "string"
+        duration_seconds: scene.durationSeconds,
+        reference_image_url: typeof scene.referenceImageUrl === "string"
           ? scene.referenceImageUrl
           : null,
       })),
