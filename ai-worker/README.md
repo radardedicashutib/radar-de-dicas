@@ -9,6 +9,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 ## Arquivos
 
 - `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
+- `model_runtime.py`: fronteira de inferência local em GPU, sem download automático de pesos nem API hospedada; exige backend e checkpoint instalados no servidor do projeto.
+- `test_model_runtime.py`: testes do contrato local e da falha segura sem modelo instalado.
 - `scene_planner.py`: roteiros determinísticos para UGC, POV, Review, Unboxing, Viral, Ads, Vendas e Apresentador, com regras explícitas de fidelidade ao produto.
 - `test_scene_planner.py`: testes de duração, estilos e restrições de fidelidade.
 - `safe_download.py`: downloader HTTPS de imagens com allowlist explícita, validação DNS/IP público, bloqueio de redirecionamentos, limite de bytes e conferência de assinatura/MIME.
