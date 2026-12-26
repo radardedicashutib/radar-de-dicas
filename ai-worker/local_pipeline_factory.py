@@ -110,3 +110,35 @@ def build_supabase_local_pipeline(
         ffmpeg_path=ffmpeg_path,
         ffprobe_path=ffprobe_path,
     )
+
+
+def build_wan22_backend(
+    *,
+    repo_directory: str,
+    model_path: str,
+    device: str,
+    python_executable: str = "python",
+    timeout_seconds: int = 1800,
+    frame_rate: int = 24,
+    offload_model: bool = True,
+):
+    """Compose the official Wan2.2 CLI with the strict local backend boundary.
+
+    This only creates adapters. It does not install the Wan2.2 checkout,
+    download weights, allocate a GPU, or prove that inference will succeed.
+    """
+    from wan22_backend import Wan22TI2V5BBackend
+    from wan22_cli import Wan22CliPipeline
+
+    cli = Wan22CliPipeline(
+        repo_directory=repo_directory,
+        python_executable=python_executable,
+        timeout_seconds=timeout_seconds,
+        frame_rate=frame_rate,
+        offload_model=offload_model,
+    )
+    return Wan22TI2V5BBackend(
+        pipeline=cli,
+        model_directory=model_path,
+        device=device,
+    )
