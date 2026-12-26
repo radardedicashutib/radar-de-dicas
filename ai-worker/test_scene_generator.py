@@ -1,6 +1,10 @@
 import unittest
 
-from scene_generator import PayloadRejected, WorkerSceneGenerator, job_request_from_payload
+from scene_generator import (
+    PayloadRejected, WorkerSceneGenerator, job_request_from_payload,
+    payload_from_scene_plan,
+)
+from scene_planner import build_scene_plan
 from worker import GenerationWorker, ModelNotConfigured
 
 
@@ -38,6 +42,37 @@ class SceneGeneratorTests(unittest.TestCase):
         self.assertEqual(request.style, "UGC")
         self.assertEqual(len(request.scenes), 2)
         self.assertEqual(request.scenes[0].duration_seconds, 5)
+
+
+    def test_scene_plan_converts_to_worker_payload_without_losing_reference(self):
+        plan = build_scene_plan(
+            product_name="Luminária",
+            reference_image_url="https://cdn.example.com/lamp.jpg",
+            style="UGC",
+            total_seconds=20,
+            scene_count=4,
+        )
+        data = payload_from_scene_plan(plan, product_notes="Preservar acabamento")
+        request = job_request_from_payload(data)
+
+        self.assertEqual(request.product.name, "Luminária")
+        self.assertEqual(request.product.notes, "Preservar acabamento")
+        self.assertEqual(request.style, "UGC")
+        self.assertEqual(len(request.scenes), 4)
+        self.assertTrue(all(
+            scene.reference_image_url == "https://cdn.example.com/lamp.jpg"
+            for scene in request.scenes
+        ))
+        self.assertEqual(sum(scene.duration_seconds for scene in request.scenes), 20)
+
+    def test_scene_plan_conversion_rejects_invalid_input(self):
+        with self.assertRaises(PayloadRejected):
+            payload_from_scene_plan(None)
+        plan = build_scene_plan(
+            product_name="Produto", reference_image_url=None, style="Ads"
+        )
+        with self.assertRaises(PayloadRejected):
+            payload_from_scene_plan(plan, product_notes=None)
 
     def test_generates_each_scene_through_local_worker(self):
         adapter = FakeAdapter()
