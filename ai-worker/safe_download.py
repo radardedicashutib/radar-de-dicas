@@ -191,8 +191,8 @@ class SafeImageDownloader:
         if not content:
             raise DownloadRejected("O servidor retornou uma imagem vazia.")
         signatures = {
-            "image/jpeg": lambda b: b.startswith(b"\\xff\\xd8\\xff"),
-            "image/png": lambda b: b.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+            "image/jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
+            "image/png": lambda b: b.startswith(b"\x89PNG\r\n\x1a\n"),
             "image/webp": lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP",
         }
         if not signatures[content_type](content):
