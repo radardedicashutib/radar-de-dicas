@@ -69,19 +69,16 @@ class WorkerRunnerTests(unittest.TestCase):
         stop = Event()
         waits = []
 
-        class StoppingEvent:
-            def is_set(self):
-                return False
-
-            def wait(self, delay):
-                waits.append(delay)
-                stop.set()
-                return True
+        def wait_and_stop(delay):
+            waits.append(delay)
+            stop.set()
+            return True
 
         runner = WorkerRunner(
             FakeOutbox([[]]), FakePipeline([]), "worker-a", poll_interval=0.5
         )
-        runner.run_forever(StoppingEvent())
+        with patch.object(stop, "wait", side_effect=wait_and_stop):
+            runner.run_forever(stop)
         self.assertEqual(waits, [0.5])
 
 
