@@ -56,6 +56,29 @@ class WorkerContractTests(unittest.TestCase):
                 [SceneRequest("x" * 2401, 5)],
             ))
 
+    def test_worker_reports_local_adapter_not_ready(self):
+        class UnreadyAdapter:
+            ready = False
+
+            def generate_scene(self, scene, product):
+                raise AssertionError("generation must not start")
+
+        worker = GenerationWorker(UnreadyAdapter())
+        self.assertFalse(worker.ready)
+        with self.assertRaises(ModelNotConfigured):
+            worker.generate(valid_job())
+
+    def test_worker_reports_ready_adapter(self):
+        class ReadyAdapter:
+            ready = True
+
+            def generate_scene(self, scene, product):
+                return b"scene-video"
+
+        worker = GenerationWorker(ReadyAdapter())
+        self.assertTrue(worker.ready)
+        self.assertEqual(worker.generate(valid_job()), [b"scene-video"])
+
     def test_worker_does_not_fake_generation_without_model(self):
         worker = GenerationWorker()
         self.assertFalse(worker.ready)
