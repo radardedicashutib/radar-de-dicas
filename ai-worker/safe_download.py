@@ -9,6 +9,7 @@ import ipaddress
 import socket
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
+from http.client import HTTPSConnection
 from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_opener
 from urllib.parse import urlparse
 
@@ -41,20 +42,62 @@ def _host_allowed(host: str, allowlist: frozenset[str]) -> bool:
     )
 
 
-def _validate_public_dns(host: str, resolver=socket.getaddrinfo) -> None:
+def _validate_public_dns(host: str, resolver=socket.getaddrinfo) -> str:
+    """Return one validated public IP to pin to the actual HTTPS connection."""
     try:
         records = resolver(host, 443, type=socket.SOCK_STREAM)
     except OSError as exc:
         raise DownloadRejected("Não foi possível validar o endereço da imagem.") from exc
     if not records:
         raise DownloadRejected("O domínio da imagem não possui endereço válido.")
+    public_ips = []
     for record in records:
         try:
-            address = ipaddress.ip_address(record[4][0].split("%", 1)[0])
-        except ValueError as exc:
+            raw_ip = record[4][0].split("%", 1)[0]
+            address = ipaddress.ip_address(raw_ip)
+        except (ValueError, IndexError, TypeError) as exc:
             raise DownloadRejected("O domínio retornou um IP inválido.") from exc
+        # Reject the whole hostname if any answer is non-public.
         if not address.is_global:
             raise DownloadRejected("O domínio resolve para um endereço não público.")
+        if raw_ip not in public_ips:
+            public_ips.append(raw_ip)
+    return public_ips[0]
+
+
+class _PinnedHTTPSConnection(HTTPSConnection):
+    """HTTPS connection pinned to a previously validated IP, with TLS SNI intact."""
+
+    def __init__(self, host, *, pinned_ip, **kwargs):
+        super().__init__(host, **kwargs)
+        self._pinned_ip = pinned_ip
+
+    def connect(self):
+        sock = socket.create_connection(
+            (self._pinned_ip, self.port),
+            self.timeout,
+            source_address=self.source_address,
+        )
+        if self._tunnel_host:
+            self.sock = sock
+            self._tunnel()
+        self.sock = self._context.wrap_socket(
+            sock, server_hostname=self.host
+        )
+
+
+class _PinnedHTTPSHandler(HTTPSHandler):
+    def __init__(self, pinned_ip):
+        super().__init__()
+        self._pinned_ip = pinned_ip
+
+    def https_open(self, request):
+        return self.do_open(
+            lambda host, **kwargs: _PinnedHTTPSConnection(
+                host, pinned_ip=self._pinned_ip, **kwargs
+            ),
+            request,
+        )
 
 
 class SafeImageDownloader:
@@ -78,9 +121,9 @@ class SafeImageDownloader:
         self.max_bytes = max_bytes
         self.timeout = timeout
         self.resolver = resolver
-        self.opener = opener or build_opener(
-            HTTPSHandler(), _NoRedirect()
-        )
+        # Custom openers are retained for deterministic tests/injection. The
+        # production opener is built per request after DNS validation.
+        self.opener = opener
 
     def download(self, url: str) -> DownloadedImage:
         parsed = urlparse(url)
@@ -96,7 +139,7 @@ class SafeImageDownloader:
             raise DownloadRejected("A URL da imagem não é permitida.")
         if not _host_allowed(host, self.allowed_hosts):
             raise DownloadRejected("O domínio da imagem não está na allowlist.")
-        _validate_public_dns(host, self.resolver)
+        pinned_ip = _validate_public_dns(host, self.resolver)
 
         request = Request(
             url,
@@ -104,7 +147,10 @@ class SafeImageDownloader:
             method="GET",
         )
         try:
-            response = self.opener.open(request, timeout=self.timeout)
+            opener = self.opener or build_opener(
+                _PinnedHTTPSHandler(pinned_ip), _NoRedirect()
+            )
+            response = opener.open(request, timeout=self.timeout)
         except HTTPError as exc:
             if exc.code in {301, 302, 303, 307, 308}:
                 raise DownloadRejected("Redirecionamentos de imagem não são permitidos.") from None
