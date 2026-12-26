@@ -54,7 +54,9 @@ function allowedShopeeHost(host: string): boolean {
     host.endsWith(".shopee.com.br") ||
     host === "s.shopee.co" ||
     host === "s.shopee.com.br" ||
-    host === "shope.ee"
+    host === "shope.ee" ||
+    host === "shp.ee" ||
+    host.endsWith(".shp.ee")
   );
 }
 
