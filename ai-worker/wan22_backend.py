@@ -11,6 +11,25 @@ from pathlib import Path
 from typing import Callable
 
 
+def _has_mp4_ftyp(data: bytes) -> bool:
+    """Check the first ISO-BMFF box is a structurally plausible ftyp box."""
+    if len(data) < 16 or data[4:8] != b"ftyp":
+        return False
+    box_size = int.from_bytes(data[:4], "big")
+    header_size = 8
+    if box_size == 1:
+        if len(data) < 24:
+            return False
+        box_size = int.from_bytes(data[8:16], "big")
+        header_size = 16
+    elif box_size == 0:
+        return False
+    if box_size < header_size + 8 or box_size > len(data):
+        return False
+    brand_bytes = box_size - header_size
+    return brand_bytes >= 8 and (brand_bytes - 8) % 4 == 0
+
+
 class Wan22BackendError(RuntimeError):
     pass
 
@@ -92,6 +111,6 @@ class Wan22TI2V5BBackend:
             raise Wan22BackendError(
                 f"A inferência local Wan2.2 falhou ({type(exc).__name__})."
             ) from None
-        if not isinstance(output, bytes) or len(output) < 12 or output[4:8] != b"ftyp":
+        if not isinstance(output, bytes) or not _has_mp4_ftyp(output):
             raise Wan22BackendError("Wan2.2 não retornou um MP4 reconhecível.")
         return output
