@@ -1,11 +1,19 @@
 """Tests for the injected Wan2.2 TI2V backend boundary."""
+import struct
 import tempfile
 import unittest
 
 from wan22_backend import Wan22BackendError, Wan22TI2V5BBackend
 
 
-VALID_MP4 = b"0000ftyp-test-video"
+def make_mp4_ftyp(*, extended=False):
+    payload = b"isom" + struct.pack(">I", 0) + b"mp42"
+    if extended:
+        return struct.pack(">I4sQ", 1, b"ftyp", 16 + len(payload)) + payload + b"mdat"
+    return struct.pack(">I4s", 8 + len(payload), b"ftyp") + payload + b"mdat"
+
+
+VALID_MP4 = make_mp4_ftyp()
 
 
 class Wan22BackendTests(unittest.TestCase):
@@ -71,6 +79,44 @@ class Wan22BackendTests(unittest.TestCase):
                     height=1024,
                     seed=1,
                 )
+
+    def test_rejects_truncated_or_impossible_ftyp_box(self):
+        invalid_outputs = [
+            b"0000ftyp",  # header without the required brand fields
+            struct.pack(">I4s", 1000, b"ftyp") + b"isom" + struct.pack(">I", 0),
+            struct.pack(">I4s", 8, b"ftyp") + b"mdat",
+            struct.pack(">I4sQ", 1, b"ftyp", 80) + b"isom" + struct.pack(">I", 0),
+        ]
+        for invalid in invalid_outputs:
+            with self.subTest(invalid=invalid):
+                with tempfile.TemporaryDirectory() as directory:
+                    backend = Wan22TI2V5BBackend(
+                        pipeline=lambda **kwargs: invalid,
+                        model_directory=directory,
+                        device="cuda:0",
+                    )
+                    with self.assertRaises(Wan22BackendError):
+                        backend.generate_video(
+                            prompt="Cena",
+                            reference_image=b"image",
+                            duration_seconds=5,
+                            width=576,
+                            height=1024,
+                            seed=1,
+                        )
+
+    def test_accepts_extended_size_ftyp_box(self):
+        with tempfile.TemporaryDirectory() as directory:
+            backend = Wan22TI2V5BBackend(
+                pipeline=lambda **kwargs: make_mp4_ftyp(extended=True),
+                model_directory=directory,
+                device="cuda:0",
+            )
+            output = backend.generate_video(
+                prompt="Cena", reference_image=b"image",
+                duration_seconds=5, width=576, height=1024, seed=1,
+            )
+        self.assertTrue(output[4:8] == b"ftyp")
 
     def test_rejects_invalid_duration_before_inference(self):
         called = []
