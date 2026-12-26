@@ -1,0 +1,95 @@
+import unittest
+from io import BytesIO
+from urllib.error import HTTPError
+
+from safe_download import DownloadRejected, SafeImageDownloader
+
+
+JPEG = b"\\xff\\xd8\\xff" + b"image-data"
+
+
+class FakeResponse:
+    status = 200
+
+    def __init__(self, content=JPEG, content_type="image/jpeg", url="https://cdn.example.com/a.jpg"):
+        self.stream = BytesIO(content)
+        self.headers = {"Content-Type": content_type, "Content-Length": str(len(content))}
+        self.url = url
+
+    def read(self, size=-1):
+        return self.stream.read(size)
+
+    def geturl(self):
+        return self.url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.stream.close()
+
+
+class FakeOpener:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+
+    def open(self, request, timeout):
+        if self.error:
+            raise self.error
+        return self.response
+
+
+def public_resolver(host, port, type):
+    return [(None, None, None, None, ("93.184.216.34", port))]
+
+
+def private_resolver(host, port, type):
+    return [(None, None, None, None, ("127.0.0.1", port))]
+
+
+class SafeImageDownloaderTests(unittest.TestCase):
+    def downloader(self, response=None, resolver=public_resolver, max_bytes=1024, error=None):
+        return SafeImageDownloader(
+            {"example.com"}, resolver=resolver, max_bytes=max_bytes,
+            opener=FakeOpener(response or FakeResponse(), error),
+        )
+
+    def test_downloads_valid_jpeg(self):
+        result = self.downloader().download("https://cdn.example.com/a.jpg")
+        self.assertEqual(result.content, JPEG)
+        self.assertEqual(result.content_type, "image/jpeg")
+
+    def test_rejects_non_allowlisted_host(self):
+        with self.assertRaises(DownloadRejected):
+            self.downloader().download("https://evil.test/a.jpg")
+
+    def test_rejects_private_dns(self):
+        with self.assertRaises(DownloadRejected):
+            self.downloader(resolver=private_resolver).download("https://cdn.example.com/a.jpg")
+
+    def test_rejects_http_and_credentials(self):
+        for url in ("http://cdn.example.com/a.jpg", "https://user:pass@cdn.example.com/a.jpg"):
+            with self.subTest(url=url), self.assertRaises(DownloadRejected):
+                self.downloader().download(url)
+
+    def test_rejects_redirect(self):
+        self.downloader(error=HTTPError("https://cdn.example.com/a.jpg", 302, "redirect", {}, None))
+        with self.assertRaises(DownloadRejected):
+            self.downloader(error=HTTPError("https://cdn.example.com/a.jpg", 302, "redirect", {}, None)).download(
+                "https://cdn.example.com/a.jpg"
+            )
+
+    def test_rejects_mime_signature_mismatch(self):
+        response = FakeResponse(content=b"not-an-image", content_type="image/jpeg")
+        with self.assertRaises(DownloadRejected):
+            self.downloader(response=response).download("https://cdn.example.com/a.jpg")
+
+    def test_rejects_oversized_response(self):
+        response = FakeResponse(content=JPEG + b"x" * 2048)
+        with self.assertRaises(DownloadRejected):
+            self.downloader(response=response, max_bytes=1024).download("https://cdn.example.com/a.jpg")
+
+
+if __name__ == "__main__":
+    unittest.main()
