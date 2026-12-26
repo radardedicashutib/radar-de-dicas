@@ -87,6 +87,11 @@ class LocalVideoRuntime:
     def health(self) -> RuntimeHealth:
         return self._health
 
+    @property
+    def ready(self) -> bool:
+        """Expose a simple readiness flag for the local acceptance harness."""
+        return self._health.ready
+
     def generate_scene(
         self,
         scene: SceneRequest,
