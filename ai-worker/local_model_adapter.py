@@ -45,26 +45,42 @@ class LocalVideoModelAdapter:
     def ready(self) -> bool:
         return bool(self.runtime.health.ready)
 
-    def generate_scene(self, scene: SceneRequest, product: ProductRequest) -> bytes:
-        reference_url = scene.reference_image_url or product.image_url
-        if not reference_url:
-            raise ValueError("O produto precisa ter uma imagem de referência.")
+    def generate_scene(
+        self,
+        scene: SceneRequest,
+        product: ProductRequest,
+        reference_image: bytes | None = None,
+        *,
+        seed: int | None = None,
+    ) -> bytes:
         if not self.ready:
             raise RuntimeError("O modelo local não está pronto para gerar cenas.")
-        downloaded = self.downloader.download(reference_url)
-        if not downloaded.content:
-            raise ValueError("A imagem de referência está vazia.")
+        if reference_image is not None:
+            if not isinstance(reference_image, bytes) or not reference_image:
+                raise ValueError("A imagem de referência local está vazia ou inválida.")
+            image_bytes = reference_image
+        else:
+            reference_url = scene.reference_image_url or product.image_url
+            if not reference_url:
+                raise ValueError("O produto precisa ter uma imagem de referência.")
+            downloaded = self.downloader.download(reference_url)
+            if not downloaded.content:
+                raise ValueError("A imagem de referência está vazia.")
+            image_bytes = downloaded.content
         seed_material = (
             f"{self.base_seed}:{scene.prompt}:{scene.duration_seconds}:"
             f"{scene.reference_image_url or product.image_url or ''}"
         ).encode("utf-8")
         # Stable per-scene seeds avoid repeating the same latent noise for every
         # scene while keeping retries reproducible.
-        seed = int.from_bytes(hashlib.sha256(seed_material).digest()[:4], "big") & 0x7FFFFFFF
+        if seed is None:
+            seed = int.from_bytes(hashlib.sha256(seed_material).digest()[:4], "big") & 0x7FFFFFFF
+        elif not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+            raise ValueError("Seed inválida.")
         output = self.runtime.generate_scene(
             scene,
             product,
-            downloaded.content,
+            image_bytes,
             seed=seed,
         )
         if not isinstance(output, bytes) or not output:
