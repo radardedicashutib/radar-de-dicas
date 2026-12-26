@@ -55,8 +55,8 @@ As faixas de VRAM são apenas planejamento. A compatibilidade real depende do ch
 1. Substituir a fila em memória por fila persistente e banco com isolamento por usuário.
 2. Implementar autenticação serviço-a-serviço e limites por plano.
 3. Instalar runtime/modelo licenciado em GPU privada sob controle do projeto.
-4. Implementar downloader seguro com allowlist, bloqueio de IP privado após DNS, limite de bytes e validação MIME.
-5. Implementar armazenamento privado, URLs temporárias, retries e observabilidade.
-6. Só habilitar geração após testes de segurança e fidelidade.
+5. Reforçar o downloader seguro contra rebind de DNS, além de allowlist, limite de bytes e validação MIME.
+6. Aplicar as migrações no Supabase, validar armazenamento privado, URLs temporárias, retries e observabilidade.
+7. Só habilitar geração após instalar o modelo, executar benchmark real e concluir testes de segurança e fidelidade.
 
 Nenhum vídeo realista é gerado por este protótipo.
