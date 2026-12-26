@@ -87,6 +87,11 @@ def run_preflight(
     model_id = None
     if manifest is not None:
         model_id = str(manifest.get("model_id") or "").strip() or None
+        model_version = str(manifest.get("model_version") or "").strip()
+        if model_id is None:
+            errors.append("O manifesto precisa informar um model_id não vazio.")
+        if not model_version:
+            errors.append("O manifesto precisa informar um model_version não vazio.")
         weights_entries = manifest.get("weights_files")
         valid_entries = isinstance(weights_entries, list) and bool(weights_entries)
         if not valid_entries:
