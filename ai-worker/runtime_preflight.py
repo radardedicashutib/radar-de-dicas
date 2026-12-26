@@ -6,6 +6,7 @@ verified before the GPU backend may be enabled.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,7 @@ REQUIRED_FIELDS = (
     "model_id",
     "model_version",
     "weights_file",
+    "weights_sha256",
     "license",
     "license_reviewed",
     "supports_image_to_video",
@@ -61,6 +63,7 @@ def run_preflight(
         "directory_exists": root.is_absolute() and root.is_dir(),
         "manifest_valid": False,
         "weights_present": False,
+        "weights_checksum_valid": False,
         "license_reviewed": False,
         "image_to_video_declared": False,
         "portrait_declared": False,
@@ -94,6 +97,25 @@ def run_preflight(
                 checks["weights_present"] = False
         if not checks["weights_present"]:
             errors.append("Arquivo de pesos ausente ou fora do diretório do modelo.")
+        else:
+            expected_hash = manifest.get("weights_sha256")
+            if (
+                isinstance(expected_hash, str)
+                and len(expected_hash) == 64
+                and all(char in "0123456789abcdefABCDEF" for char in expected_hash)
+            ):
+                digest = hashlib.sha256()
+                try:
+                    with weights_path.open("rb") as model_file:
+                        for chunk in iter(lambda: model_file.read(8 * 1024 * 1024), b""):
+                            digest.update(chunk)
+                    checks["weights_checksum_valid"] = (
+                        digest.hexdigest().lower() == expected_hash.lower()
+                    )
+                except OSError:
+                    checks["weights_checksum_valid"] = False
+            if not checks["weights_checksum_valid"]:
+                errors.append("O SHA-256 dos pesos está ausente ou não confere.")
 
         checks["license_reviewed"] = (
             manifest.get("license_reviewed") is True
