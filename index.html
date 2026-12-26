@@ -43,6 +43,54 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
   .welcome-video{aspect-ratio:16/9}
 }
 .account-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:10px 0 14px;background:#081b34;border:1px solid #234d72;border-radius:12px}.account-copy{display:flex;flex:1 1 180px;min-width:0;flex-direction:column;gap:2px}.account-copy strong{font-size:14px}.account-email{font-size:11px;color:#8faac5;overflow-wrap:anywhere}.account-strip>button{flex:0 0 auto;min-height:36px;padding:8px 13px}.account-strip .status{flex-basis:100%;margin:0;min-height:0}.welcome-admin{margin-top:14px;padding:12px;border:1px solid #28577d;border-radius:12px;background:#081b34}.upload-picker{display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed #3d83b2;border-radius:11px;background:#0b2545;cursor:pointer;margin:0 0 10px}.upload-picker .upload-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#164675;color:#ffbd45;font-size:22px;font-weight:900}.upload-picker strong,.upload-picker small{display:block}.upload-picker strong{font-size:14px}.upload-picker small{margin-top:3px;color:#9eb6d0;font-size:12px}.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.welcome-admin>button{width:100%}@media(max-width:650px){.account-strip{padding:9px 11px;margin:8px 0 12px}.account-copy{flex-basis:calc(100% - 70px)}.upload-picker{min-height:62px}}
+
+/* Experiência de entrada e estúdio mobile */
+.creator-hero{position:relative;overflow:hidden;margin:12px 0 16px;padding:23px 20px 20px;border:1px solid #3477a7;border-radius:20px;background:radial-gradient(circle at 92% 5%,#245c91 0,transparent 38%),linear-gradient(135deg,#102f55,#07182f 72%);box-shadow:0 14px 34px #0004}
+.creator-hero:after{content:"";position:absolute;width:170px;height:170px;right:-75px;bottom:-100px;border:1px solid #ffbd4540;border-radius:50%;box-shadow:0 0 0 20px #ffbd4510,0 0 0 42px #ffbd4508;pointer-events:none}
+.creator-eyebrow{font-size:10px;letter-spacing:2px;font-weight:900;color:#ffca69;margin-bottom:9px}
+.creator-hero h1{max-width:650px;font-size:clamp(23px,5vw,36px);line-height:1.12;margin:0 0 9px;letter-spacing:-.5px}
+.creator-hero>p{max-width:620px;margin:0;color:#c2d5ea;font-size:14px}
+.creator-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 16px;max-width:650px}
+.creator-steps>div{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#06172d99;min-width:0}
+.creator-steps b{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:8px;background:#ffbd4520;color:#ffca69;font-size:11px}
+.creator-steps span{font-size:11px;font-weight:750;color:#e8f2ff;line-height:1.2}
+.creator-jump{display:inline-flex;align-items:center;gap:18px;padding:11px 17px;border-radius:11px;background:linear-gradient(110deg,#ff982b,#f42b83);color:white;text-decoration:none;font-weight:900;font-size:13px;box-shadow:0 7px 18px #f42b8330}
+.creator-jump span{font-size:18px;line-height:12px}
+.section-heading{display:flex;align-items:flex-start;gap:12px;margin-bottom:13px}
+.heading-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border-radius:13px;background:#164875;border:1px solid #3378a7;font-size:21px}
+.section-heading h2{margin:0 0 4px;font-size:21px}
+.section-heading p{margin:0;font-size:13px}
+.product-search-panel{border-color:#3277a3;background:linear-gradient(145deg,#0d2a4c,#081a32)}
+.studio-main-panel{border-color:#386c91;background:linear-gradient(145deg,#0c2747,#07172e)}
+.studio-main-panel>.section-heading{padding-bottom:13px;border-bottom:1px solid #ffffff16}
+.studio-main-panel>.section-heading h2{font-size:24px}
+.studio-main-panel>.section-heading p{font-size:14px}
+.studio-main-panel>#selectedProduct{padding:10px 12px;border:1px dashed #3c739b;border-radius:10px;background:#06172c;margin:8px 0 13px}
+.studio-main-panel>.panel{box-shadow:none;background:#091d35}
+.studio-main-panel>label{display:block;margin-top:13px}
+#productSearch>.row{align-items:stretch}
+#productSearch>.row input{min-width:0}
+#productSearch>.row button{flex:0 0 auto;min-width:125px}
+#scriptBtn{min-width:190px;margin-top:12px}
+#renderActions{margin-top:16px}
+#realAiVideoPanel{background:linear-gradient(145deg,#171d42,#0a1c35)}
+@media(max-width:650px){
+ .creator-hero{padding:19px 15px;margin:9px 0 12px;border-radius:16px}
+ .creator-hero h1{font-size:25px}
+ .creator-hero>p{font-size:13px}
+ .creator-steps{gap:5px;margin:16px 0 14px}
+ .creator-steps>div{display:block;padding:8px 6px}
+ .creator-steps b{margin-bottom:6px}
+ .creator-steps span{display:block;font-size:10px}
+ .section-heading{gap:9px}
+ .heading-icon{flex-basis:37px;height:37px;font-size:18px}
+ .section-heading h2{font-size:19px}
+ #productSearch>.row{display:grid;grid-template-columns:1fr;gap:3px}
+ #productSearch>.row button{width:100%;min-height:45px}
+ #productSearch>.row input{width:100%;margin-bottom:5px}
+ #scriptBtn{width:100%}
+ .studio-main-panel>.section-heading h2{font-size:22px}
+}
 </style>
 </head>
 <body>
@@ -72,12 +120,19 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 </section>
 <div class="account-strip"><div class="account-copy"><strong id="welcome">Olá!</strong><span id="membership" class="muted"></span><span id="accountEmail" class="account-email"></span></div><button class="secondary" onclick="signOut()">Sair</button><div id="appMessage" class="status"></div></div>
 <section id="paidArea" class="hidden">
-<div class="panel"><h2>🔗 Criar vídeo colando o link</h2><p>Cole o link do produto Shopee. O robô tentará localizar os dados e as imagens disponíveis pela API oficial de afiliados.</p>
+<section class="creator-hero">
+<div class="creator-eyebrow">✦ SEU ESTÚDIO DE VÍDEOS</div>
+<h1>Transforme produtos em vídeos que chamam atenção.</h1>
+<p>Encontre o produto, escolha o estilo e deixe o robô preparar seu vídeo vertical para divulgar.</p>
+<div class="creator-steps"><div><b>01</b><span>Escolha o produto</span></div><div><b>02</b><span>Prepare o roteiro</span></div><div><b>03</b><span>Gere seu vídeo</span></div></div>
+<a class="creator-jump" href="#productSearch">Começar agora <span>↓</span></a>
+</section>
+<div class="panel product-search-panel" id="productSearch"><div class="section-heading"><span class="heading-icon">🔗</span><div><h2>Encontre seu produto</h2><p>Use o link da Shopee ou pesquise pelo nome.</p></div></div><p>Cole o link do produto Shopee. O robô tentará localizar os dados e as imagens disponíveis pela API oficial de afiliados.</p>
 <div class="row"><input id="productUrl" type="url" placeholder="Cole aqui o link do produto da Shopee"><button id="linkBtn" onclick="searchProductLink()">Analisar link</button></div>
 <div class="status muted">Links curtos e links completos podem ser aceitos quando a Shopee permitir identificar o produto.</div>
 <hr style="border-color:#245078;opacity:.6;margin:18px 0">
 <h3>Ou pesquisar pelo nome</h3><div class="row"><input id="keyword" placeholder="Ex.: mini compressor, fone bluetooth, tênis"><button id="searchBtn" onclick="searchShopee()">Buscar</button></div><div id="searchMessage" class="status"></div><div id="products"></div></div>
-<div class="panel"><h2>🎥 Estúdio de criação</h2><p>Escolha o produto e prepare o roteiro comercial para o vídeo vertical.</p>
+<div class="panel studio-main-panel"><div class="section-heading"><span class="heading-icon">🎥</span><div><div class="creator-eyebrow">ETAPA 2 · PERSONALIZE</div><h2>Estúdio de criação</h2><p>Seu vídeo começa aqui. Escolha o estilo e deixe o robô montar as cenas.</p></div></div>
 <div id="selectedProduct" class="muted">Cole um link ou escolha um produto na busca.</div>
 <div class="panel" style="border-color:#287c9e"><h3>🛒 Chamada de vendas</h3><p>Vídeos sem nome do produto, marcas, logotipos, preços ou descontos.</p><label>Frase final<input id="brandCta" maxlength="70" value="Gostou? Aproveite agora!"></label><label>Cor dos detalhes<input id="brandColor" type="color" value="#ffbd45"></label></div>
 <label>Qualidade do vídeo<select id="videoQuality"><option value="standard">720p — qualidade equilibrada (recomendado)</option><option value="light">540p — arquivo mais leve</option></select></label><div class="muted">720p oferece mais definição. 540p reduz a resolução e geralmente gera um arquivo menor, facilitando o envio pelo celular.</div>
