@@ -41,7 +41,19 @@ class LocalModelAdapterTests(unittest.TestCase):
         self.assertEqual(result, b"scene-video")
         self.assertEqual(downloader.urls, [self.product.image_url])
         self.assertEqual(runtime.calls[0][2], b"reference-bytes")
-        self.assertEqual(runtime.calls[0][3], 77)
+        self.assertIsInstance(runtime.calls[0][3], int)
+        self.assertGreaterEqual(runtime.calls[0][3], 0)
+
+    def test_scene_seed_is_reproducible_for_same_scene(self):
+        first = FakeRuntime()
+        second = FakeRuntime()
+        LocalVideoModelAdapter(first, FakeDownloader(), base_seed=321).generate_scene(
+            self.scene, self.product
+        )
+        LocalVideoModelAdapter(second, FakeDownloader(), base_seed=321).generate_scene(
+            self.scene, self.product
+        )
+        self.assertEqual(first.calls[0][3], second.calls[0][3])
 
     def test_scene_reference_overrides_product_reference(self):
         scene = SceneRequest(
@@ -96,7 +108,9 @@ class LocalModelAdapterTests(unittest.TestCase):
 
         self.assertEqual(outputs, [b"scene-video", b"scene-video"])
         self.assertEqual(downloader.urls, [self.product.image_url, self.product.image_url])
-        self.assertEqual([call[3] for call in runtime.calls], [909, 909])
+        seeds = [call[3] for call in runtime.calls]
+        self.assertEqual(len(set(seeds)), 2)
+        self.assertTrue(all(isinstance(seed, int) and 0 <= seed <= 0x7FFFFFFF for seed in seeds))
 
     def test_worker_blocks_local_adapter_when_runtime_is_not_ready(self):
         downloader = FakeDownloader()
