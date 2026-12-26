@@ -83,14 +83,19 @@ class LocalVideoRuntime:
             )
         return RuntimeHealth(True, self.backend_name, device, str(self.model_path))
 
-    @property
-    def health(self) -> RuntimeHealth:
+    def refresh_health(self) -> RuntimeHealth:
+        """Re-check the local backend and model directory after startup changes."""
+        self._health = self._inspect()
         return self._health
 
     @property
+    def health(self) -> RuntimeHealth:
+        return self.refresh_health()
+
+    @property
     def ready(self) -> bool:
-        """Expose a simple readiness flag for the local acceptance harness."""
-        return self._health.ready
+        """Report current readiness instead of a stale startup snapshot."""
+        return self.refresh_health().ready
 
     def generate_scene(
         self,
@@ -100,8 +105,9 @@ class LocalVideoRuntime:
         *,
         seed: int | None = None,
     ) -> bytes:
-        if not self._health.ready or self.backend is None:
-            raise LocalModelNotReady(self._health.reason)
+        health = self.refresh_health()
+        if not health.ready or self.backend is None:
+            raise LocalModelNotReady(health.reason)
         if not isinstance(reference_image, bytes) or not reference_image:
             raise ValueError("A cena precisa da imagem real de referência do produto.")
         if not isinstance(scene.prompt, str) or not scene.prompt.strip():
