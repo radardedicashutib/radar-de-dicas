@@ -29,6 +29,7 @@ class LocalPipelineComponents:
     runtime: LocalVideoRuntime
     model_adapter: LocalVideoModelAdapter
     generation_worker: GenerationWorker
+    outbox: Any
 
 
 def build_local_pipeline(
@@ -74,6 +75,7 @@ def build_local_pipeline(
         runtime=runtime,
         model_adapter=model_adapter,
         generation_worker=generation_worker,
+        outbox=outbox,
     )
 
 
@@ -184,6 +186,45 @@ def build_wan22_local_pipeline(
         jobs=jobs,
         storage=storage,
         outbox=outbox,
+        base_seed=base_seed,
+        ffmpeg_path=ffmpeg_path,
+        ffprobe_path=ffprobe_path,
+    )
+
+
+def build_wan22_supabase_local_pipeline(
+    *,
+    project_url: str,
+    service_role_key: str,
+    repo_directory: str,
+    model_path: str,
+    device: str,
+    downloader: SafeImageDownloader,
+    python_executable: str = "python",
+    timeout_seconds: int = 1800,
+    frame_rate: int = 24,
+    offload_model: bool = True,
+    base_seed: int = 1000,
+    ffmpeg_path: str = "ffmpeg",
+    ffprobe_path: str = "ffprobe",
+) -> LocalPipelineComponents:
+    """Build the full Wan2.2 worker with private Supabase adapters."""
+    backend = build_wan22_backend(
+        repo_directory=repo_directory,
+        model_path=model_path,
+        device=device,
+        python_executable=python_executable,
+        timeout_seconds=timeout_seconds,
+        frame_rate=frame_rate,
+        offload_model=offload_model,
+    )
+    return build_supabase_local_pipeline(
+        project_url=project_url,
+        service_role_key=service_role_key,
+        backend=backend,
+        model_path=model_path,
+        backend_name="Wan2.2-TI2V-5B",
+        downloader=downloader,
         base_seed=base_seed,
         ffmpeg_path=ffmpeg_path,
         ffprobe_path=ffprobe_path,
