@@ -6,6 +6,7 @@ It does not provide a model implementation; a local backend is still required.
 """
 from __future__ import annotations
 
+import hashlib
 from typing import Protocol
 
 from model_runtime import LocalVideoRuntime
@@ -53,7 +54,13 @@ class LocalVideoModelAdapter:
         downloaded = self.downloader.download(reference_url)
         if not downloaded.content:
             raise ValueError("A imagem de referência está vazia.")
-        seed = self.base_seed
+        seed_material = (
+            f"{self.base_seed}:{scene.prompt}:{scene.duration_seconds}:"
+            f"{scene.reference_image_url or product.image_url or ''}"
+        ).encode("utf-8")
+        # Stable per-scene seeds avoid repeating the same latent noise for every
+        # scene while keeping retries reproducible.
+        seed = int.from_bytes(hashlib.sha256(seed_material).digest()[:4], "big") & 0x7FFFFFFF
         output = self.runtime.generate_scene(
             scene,
             product,
