@@ -596,13 +596,12 @@ export async function createProductVideo({ imageUrl, imageUrls = [], audioUrl = 
       ctx.beginPath();
       ctx.roundRect(dx, dy, dw, dh, 22);
       ctx.clip();
-      // Directional reveal gives each still-photo scene a clear commercial entrance.
-      const revealWidth = dw * (0.18 + entranceEase * 0.82);
-      const revealX = sceneDirection > 0 ? dx : dx + dw - revealWidth;
+      // Always reveal the complete product photo. The partial clip exposed
+      // the white card underneath and obscured the product during scene entry.
       ctx.beginPath();
-      ctx.rect(revealX, dy, revealWidth, dh);
+      ctx.rect(dx, dy, dw, dh);
       ctx.clip();
-      ctx.globalAlpha = 0.88 + entranceEase * 0.12;
+      ctx.globalAlpha = 1;
       ctx.drawImage(image, dx, dy, dw, dh);
       ctx.restore();
       ctx.restore();
