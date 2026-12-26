@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 from safe_download import DownloadRejected, SafeImageDownloader, _PinnedHTTPSConnection
 
 
-JPEG = b"\\xff\\xd8\\xff" + b"image-data"
+JPEG = bytes.fromhex("ffd8ff") + b"image-data"
 
 
 class FakeResponse:
