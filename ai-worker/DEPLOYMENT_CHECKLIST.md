@@ -31,7 +31,7 @@ Antes de publicar:
 - manter verificação JWT ativada no gateway;
 - validar login, plano pago, teste grátis, usuário sem acesso e isolamento entre duas contas;
 - testar criação, consulta, cancelamento e URL assinada expirada;
-- confirmar que a função grava o payload interno em snake_case, compatível com `ai-worker/scene_generator.py`.
+- confirmar que a função grava o payload interno em snake_case, compatível com `ai-worker/scene_generator.py`;\n- testar no navegador, com sessão real, criação/consulta/cancelamento pela Edge Function e verificar que a flag `ROBO_AI_VIDEO_CONFIG.enabled` continua desligada até o worker passar no aceite.
 
 O service-role key nunca pode ser incluído no frontend ou no repositório.
 
