@@ -9,6 +9,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 ## Arquivos
 
 - `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
+- `safe_download.py`: downloader HTTPS de imagens com allowlist explícita, validação DNS/IP público, bloqueio de redirecionamentos, limite de bytes e conferência de assinatura/MIME.
+- `test_safe_download.py`: testes do downloader com DNS e HTTP simulados.
 - `test_worker.py`: testes de validação e falha segura.
 - `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
 - `pipeline.py`: orquestração por interfaces da geração de cenas, composição MP4, validação, upload e confirmação do outbox (sem adaptadores reais conectados).
