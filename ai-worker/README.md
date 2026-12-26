@@ -24,6 +24,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `test_worker.py`: testes de validação e falha segura.
 - `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
 - `pipeline.py`: orquestração por interfaces da geração de cenas, composição MP4, validação, upload e confirmação do outbox (sem adaptadores reais conectados).
+- `ffmpeg_composer.py`: compositor local que normaliza e une cenas MP4 geradas pelo modelo em vídeo vertical 576×1024; requer FFmpeg instalado no worker.
+- `test_ffmpeg_composer.py`: testes do compositor com execução FFmpeg simulada.
 - `result_storage.py`: validação do MP4 privado e contrato de URL assinada.
 - `supabase_storage.py`: adaptador HTTP para upload, HEAD e URL assinada do Supabase Storage; credencial somente no ambiente privado.
 - `supabase_repository.py`: adaptador PostgREST para consultar jobs, atualizar estado e reivindicar/confirmar/reagendar eventos outbox.
