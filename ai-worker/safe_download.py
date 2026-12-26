@@ -10,7 +10,7 @@ import socket
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from http.client import HTTPSConnection
-from urllib.request import HTTPSHandler, HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPSHandler, HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from urllib.parse import urlparse
 
 
@@ -148,7 +148,7 @@ class SafeImageDownloader:
         )
         try:
             opener = self.opener or build_opener(
-                _PinnedHTTPSHandler(pinned_ip), _NoRedirect()
+                ProxyHandler({}), _PinnedHTTPSHandler(pinned_ip), _NoRedirect()
             )
             response = opener.open(request, timeout=self.timeout)
         except HTTPError as exc:
