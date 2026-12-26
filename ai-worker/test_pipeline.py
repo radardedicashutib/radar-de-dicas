@@ -2,13 +2,7 @@
 import unittest
 from uuid import uuid4
 
-from pipeline import (
-    ClaimedEvent,
-    JobRecord,
-    VideoJobPipeline,
-    validate_mp4_bytes,
-    InvalidMp4,
-)
+from pipeline import ClaimedEvent, JobRecord, VideoJobPipeline, validate_mp4_bytes, InvalidMp4
 from result_storage import StoredObject, BUCKET
 
 
@@ -24,7 +18,7 @@ class Jobs:
         self.cancelled = []
 
     def get_job(self, job_id):
-        return self.job if self.job.job_id == job_id else None
+        return self.job if self.job and self.job.job_id == job_id else None
 
     def mark_generating(self, job_id):
         self.generating.append(job_id)
@@ -50,6 +44,18 @@ class Composer:
 
     def compose(self, scene_videos, payload):
         return self.output
+
+
+class Validator:
+    def __init__(self, error=None):
+        self.error = error
+        self.calls = []
+
+    def validate(self, content, **kwargs):
+        self.calls.append(content)
+        if self.error:
+            raise self.error
+        return {"codec": "h264", "width": 576, "height": 1024, "duration_seconds": 12.0}
 
 
 class Storage:
@@ -88,23 +94,35 @@ class PipelineTests(unittest.TestCase):
         self.jobs = Jobs(self.job)
         self.storage = Storage()
         self.outbox = Outbox()
+        self.validator = Validator()
         self.pipeline = VideoJobPipeline(
-            self.jobs, Generator(), Composer(), self.storage, self.outbox
+            self.jobs, Generator(), Composer(), self.validator, self.storage, self.outbox
         )
 
-    def test_success_uploads_verifies_marks_complete_then_acks(self):
+    def test_success_validates_before_upload_marks_complete_then_acks(self):
         outcome = self.pipeline.process(self.event)
         expected_key = f"{self.owner}/{self.job_id}/final.mp4"
         self.assertEqual(outcome, "acknowledged")
+        self.assertEqual(self.validator.calls, [fake_mp4()])
         self.assertEqual(self.storage.upload_args[0], BUCKET)
         self.assertEqual(self.storage.upload_args[1], expected_key)
         self.assertEqual(self.jobs.completed, (self.job_id, expected_key))
         self.assertEqual(self.outbox.acked, [(self.event.event_id, "worker-a")])
 
+    def test_media_validation_failure_is_retried_before_upload(self):
+        pipeline = VideoJobPipeline(
+            self.jobs, Generator(), Composer(),
+            Validator(RuntimeError("invalid media")), self.storage, self.outbox
+        )
+        self.assertEqual(pipeline.process(self.event), "scheduled_retry")
+        self.assertIsNone(self.storage.upload_args)
+        self.assertIsNone(self.jobs.completed)
+        self.assertEqual(self.outbox.retried[0][2], "RuntimeError")
+
     def test_invalid_mp4_is_retried_and_not_completed(self):
         pipeline = VideoJobPipeline(
             self.jobs, Generator(), Composer(b"not-an-mp4-file"),
-            self.storage, self.outbox
+            self.validator, self.storage, self.outbox
         )
         self.assertEqual(pipeline.process(self.event), "scheduled_retry")
         self.assertIsNone(self.jobs.completed)
@@ -124,7 +142,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_empty_scene_output_is_retried(self):
         pipeline = VideoJobPipeline(
-            self.jobs, Generator([]), Composer(), self.storage, self.outbox
+            self.jobs, Generator([]), Composer(), self.validator, self.storage, self.outbox
         )
         self.assertEqual(pipeline.process(self.event), "scheduled_retry")
         self.assertIsNone(self.jobs.completed)
@@ -140,10 +158,8 @@ class PipelineTests(unittest.TestCase):
                 return False
 
         pipeline = VideoJobPipeline(
-            self.jobs, Generator(), Composer(), self.storage, LostLeaseOutbox()
+            self.jobs, Generator(), Composer(), self.validator, self.storage, LostLeaseOutbox()
         )
-        # A lost lease is not success. The adapter decides whether a retry is
-        # still owned; this fake records the retry request for the test.
         self.assertEqual(pipeline.process(self.event), "scheduled_retry")
         self.assertIsNotNone(self.jobs.completed)
 
