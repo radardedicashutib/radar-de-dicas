@@ -585,7 +585,7 @@ async function cancelAiVideo(){
     await aiVideoClientModule.cancelAiVideoJob(db,activeAiVideoJobId);
     msg('realAiVideoStatus','Cancelamento solicitado ao servidor...');
   }catch(error){
-    msg('realAiVideoStatus,error?.message||'Não foi possível solicitar o cancelamento.','error');
+    msg('realAiVideoStatus',error?.message||'Não foi possível solicitar o cancelamento.','error');
   }finally{
     $('cancelAiVideoBtn').disabled=false;
   }
