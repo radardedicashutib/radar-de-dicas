@@ -138,7 +138,7 @@ class PipelineTests(unittest.TestCase):
         self.jobs.job = JobRecord(self.job_id, self.owner, "cancelled", {})
         self.assertEqual(self.pipeline.process(self.event), "acknowledged")
         self.assertEqual(self.jobs.generating, [])
-        self.assertEqual(self.jobs.cancelled, [self.job_id])
+        self.assertEqual(self.jobs.cancelled, [])
 
     def test_empty_scene_output_is_retried(self):
         pipeline = VideoJobPipeline(
