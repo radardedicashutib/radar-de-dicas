@@ -118,6 +118,9 @@ GPU_PLANNING_PROFILES = (
 class VideoModelAdapter(Protocol):
     """Interface to a model running on infrastructure controlled by the project."""
 
+    @property
+    def ready(self) -> bool: ...
+
     def generate_scene(self, scene: SceneRequest, product: ProductRequest) -> bytes:
         """Return encoded scene video bytes; implementation must enforce model limits."""
         ...
@@ -133,11 +136,15 @@ class GenerationWorker:
 
     @property
     def ready(self) -> bool:
-        return self.adapter is not None
+        if self.adapter is None:
+            return False
+        # Older/test adapters without a readiness flag are considered configured;
+        # local GPU adapters expose the real runtime readiness explicitly.
+        return bool(getattr(self.adapter, "ready", True))
 
     def generate(self, job: VideoJobRequest) -> list[bytes]:
         validate_job_request(job)
-        if self.adapter is None:
+        if not self.ready:
             raise ModelNotConfigured(
                 "Nenhum modelo generativo foi instalado neste worker. "
                 "A geração real está desabilitada até configurar o modelo próprio."
