@@ -1,13 +1,12 @@
 /**
- * Cliente do futuro motor generativo próprio.
+ * Cliente da Edge Function do motor generativo próprio.
  *
- * Contrato reservado para um backend do projeto no mesmo domínio.
- * Não chama SaaS/API de geração de terceiros e não substitui video-engine.js.
- * Enquanto o backend GPU não estiver implantado, as chamadas falham de forma
- * explícita: nenhuma animação Canvas é apresentada como vídeo generativo.
+ * O cliente usa a sessão do Supabase já autenticada no navegador. Não guarda
+ * service-role key e não chama serviços hospedados de geração de terceiros.
+ * A chave de ativação permanece desligada até o worker GPU real ser validado.
  */
 
-const API_BASE = "/api/ai-video/v1";
+const FUNCTION_NAME = "ai-video-jobs";
 const JOB_STATES = new Set([
   "queued", "preparing", "generating", "compositing", "completed", "failed", "cancelled"
 ]);
@@ -15,6 +14,12 @@ const JOB_STATES = new Set([
 function configured() {
   return typeof window !== "undefined" &&
     window.ROBO_AI_VIDEO_CONFIG?.enabled === true;
+}
+
+function validateClient(client) {
+  if (!client?.functions?.invoke) {
+    throw new Error("A conexão autenticada do Supabase não está disponível.");
+  }
 }
 
 function validateRequest(input) {
@@ -28,37 +33,46 @@ function validateRequest(input) {
     if (!scene || typeof scene.prompt !== "string" || !scene.prompt.trim()) {
       throw new Error("Cada cena precisa de uma descrição visual.");
     }
+    const duration = Number(scene.durationSeconds);
+    if (!Number.isInteger(duration) || duration < 2 || duration > 10) {
+      throw new Error("Cada cena deve ter duração entre 2 e 10 segundos.");
+    }
   }
 }
 
-async function request(path, options = {}) {
+async function invoke(client, path, options = {}) {
+  validateClient(client);
   if (!configured()) {
-    throw new Error("O motor generativo próprio ainda não está conectado. A geração realista será habilitada quando o worker GPU do projeto estiver implantado.");
+    throw new Error("O motor generativo próprio ainda não está conectado. A geração realista será habilitada quando o worker GPU do projeto estiver implantado e validado.");
   }
-  const response = await fetch(API_BASE + path, {
-    ...options,
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
+  const { data, error } = await client.functions.invoke(FUNCTION_NAME + path, {
+    method: options.method || "GET",
+    ...(options.body === undefined ? {} : { body: options.body })
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.message || "O motor de IA não conseguiu processar a solicitação.");
+  if (error) {
+    let detail = error.message || "O motor de IA não conseguiu processar a solicitação.";
+    try {
+      const payload = await error.context?.json?.();
+      if (typeof payload?.error === "string") detail = payload.error;
+      else if (typeof payload?.message === "string") detail = payload.message;
+    } catch { /* Keep the safe SDK error message. */ }
+    throw new Error(detail);
+  }
+  if (!data || typeof data !== "object") {
+    throw new Error("O servidor retornou uma resposta inválida.");
   }
   return data;
 }
 
 /**
- * Cria trabalho de vídeo. Imagens devem ser referências temporárias autorizadas
- * pelo backend; não enviar credenciais ou URLs privadas de origem no prompt.
+ * Cria trabalho. A Edge Function valida a sessão, plano e entrada no servidor.
+ * A referência de imagem deve ser uma URL acessível ao worker e aprovada para uso.
  */
-export async function createAiVideoJob(input) {
+export async function createAiVideoJob(client, input) {
   validateRequest(input);
-  const data = await request("/jobs", {
+  const data = await invoke(client, "/jobs", {
     method: "POST",
-    body: JSON.stringify({
+    body: {
       product: {
         name: input.product.name,
         imageUrl: input.product.imageUrl || null,
@@ -68,10 +82,10 @@ export async function createAiVideoJob(input) {
       style: input.style || "UGC",
       scenes: input.scenes.map(scene => ({
         prompt: scene.prompt.trim(),
-        durationSeconds: Math.max(2, Math.min(10, Number(scene.durationSeconds) || 5)),
+        durationSeconds: Number(scene.durationSeconds),
         referenceImageUrl: scene.referenceImageUrl || input.product.imageUrl || null
       }))
-    })
+    }
   });
   if (!data.jobId || typeof data.jobId !== "string") {
     throw new Error("O servidor não retornou um identificador válido para a geração.");
@@ -79,14 +93,17 @@ export async function createAiVideoJob(input) {
   return data;
 }
 
-export async function getAiVideoJob(jobId) {
+export async function getAiVideoJob(client, jobId) {
   if (typeof jobId !== "string" || !jobId.trim()) throw new Error("Identificador de geração inválido.");
-  const data = await request("/jobs/" + encodeURIComponent(jobId));
+  const data = await invoke(client, "/jobs/" + encodeURIComponent(jobId));
   if (!JOB_STATES.has(data.status)) throw new Error("O servidor retornou um estado de geração desconhecido.");
   return data;
 }
 
-export async function cancelAiVideoJob(jobId) {
+export async function cancelAiVideoJob(client, jobId) {
   if (typeof jobId !== "string" || !jobId.trim()) throw new Error("Identificador de geração inválido.");
-  return request("/jobs/" + encodeURIComponent(jobId) + "/cancel", { method: "POST", body: "{}" });
+  return invoke(client, "/jobs/" + encodeURIComponent(jobId) + "/cancel", {
+    method: "POST",
+    body: {}
+  });
 }
