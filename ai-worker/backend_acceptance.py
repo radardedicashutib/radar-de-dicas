@@ -20,7 +20,14 @@ class LocalSceneAdapter(Protocol):
     @property
     def ready(self) -> bool: ...
 
-    def generate_scene(self, scene: SceneRequest, product: ProductRequest) -> bytes: ...
+    def generate_scene(
+        self,
+        scene: SceneRequest,
+        product: ProductRequest,
+        reference_image: bytes,
+        *,
+        seed: int | None = None,
+    ) -> bytes: ...
 
 
 @dataclass(frozen=True)
