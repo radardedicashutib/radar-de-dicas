@@ -11,6 +11,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
 - `scene_generator.py`: converte o plano de cenas em payload, valida o trabalho persistido e encaminha as cenas ao worker local; não chama serviços hospedados.
 - `test_scene_generator.py`: testes do contrato entre payload, worker e adaptador local.
+- `wan22_backend.py`: adaptador estrito para o pipeline Wan2.2 TI2V-5B instalado localmente; exige uma função de inferência real injetada e não baixa pesos nem simula geração.
+- `test_wan22_backend.py`: testes de validação, falha segura e delegação do adaptador Wan2.2.
 - `model_runtime.py`: fronteira de inferência local em GPU, sem download automático de pesos nem API hospedada; exige backend e checkpoint instalados no servidor do projeto.
 - `local_model_adapter.py`: conecta o contrato de cenas do worker ao runtime local e ao downloader de imagem, enviando a referência real ao backend.
 - `test_local_model_adapter.py`: testes da ponte entre imagem do produto, cena e runtime local.
