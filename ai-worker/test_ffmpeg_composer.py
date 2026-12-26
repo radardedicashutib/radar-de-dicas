@@ -7,7 +7,7 @@ from ffmpeg_composer import CompositionError, FFmpegSceneComposer
 
 
 def mp4(payload=b"scene"):
-    return b"\\x00\\x00\\x00\\x18ftypisom" + payload
+    return b"\x00\x00\x00\x18ftypisom" + payload
 
 
 class FFmpegComposerTests(unittest.TestCase):
