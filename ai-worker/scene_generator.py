@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
+from scene_planner import ScenePlan
 from worker import (
     GenerationWorker,
     ProductRequest,
@@ -30,6 +31,31 @@ from worker import (
 
 class PayloadRejected(ValueError):
     pass
+
+
+def payload_from_scene_plan(plan: ScenePlan, *, product_notes: str = "") -> dict:
+    """Convert the deterministic planner output into the durable worker payload."""
+    if not isinstance(plan, ScenePlan):
+        raise PayloadRejected("Plano de cenas inválido.")
+    if not isinstance(product_notes, str):
+        raise PayloadRejected("As observações do produto precisam ser texto.")
+    return {
+        "product": {
+            "name": plan.product_name,
+            "image_url": plan.reference_image_url,
+            "notes": product_notes,
+        },
+        "style": plan.style,
+        "format": plan.format,
+        "scenes": [
+            {
+                "prompt": scene.prompt,
+                "duration_seconds": scene.duration_seconds,
+                "reference_image_url": plan.reference_image_url,
+            }
+            for scene in plan.scenes
+        ],
+    }
 
 
 def job_request_from_payload(payload: Mapping) -> VideoJobRequest:
