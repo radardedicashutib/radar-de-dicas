@@ -58,6 +58,30 @@ class LocalVideoRuntimeTests(unittest.TestCase):
         self.assertEqual(backend.calls[0]["reference_image"], b"reference-image")
         self.assertEqual(backend.calls[0]["seed"], 42)
 
+
+    def test_readiness_refreshes_after_model_directory_is_created(self):
+        with tempfile.TemporaryDirectory() as parent:
+            model_dir = Path(parent) / "weights"
+            runtime = LocalVideoRuntime(
+                backend=FakeBackend(), model_path=str(model_dir),
+                backend_name="project-local",
+            )
+            self.assertFalse(runtime.ready)
+            model_dir.mkdir()
+            self.assertTrue(runtime.ready)
+            self.assertEqual(runtime.health.device, "cuda:0")
+
+    def test_readiness_refreshes_when_backend_device_becomes_unavailable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            backend = FakeBackend()
+            runtime = LocalVideoRuntime(
+                backend=backend, model_path=directory, backend_name="project-local"
+            )
+            self.assertTrue(runtime.ready)
+            backend.device = ""
+            self.assertFalse(runtime.ready)
+            self.assertIn("dispositivo", runtime.health.reason)
+
     def test_rejects_empty_reference_and_invalid_seed(self):
         with tempfile.TemporaryDirectory() as directory:
             runtime = LocalVideoRuntime(
