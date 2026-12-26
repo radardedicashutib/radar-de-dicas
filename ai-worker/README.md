@@ -14,7 +14,7 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `model_runtime.py`: fronteira de inferência local em GPU, sem download automático de pesos nem API hospedada; exige backend e checkpoint instalados no servidor do projeto.
 - `local_model_adapter.py`: conecta o contrato de cenas do worker ao runtime local e ao downloader de imagem, enviando a referência real ao backend.
 - `test_local_model_adapter.py`: testes da ponte entre imagem do produto, cena e runtime local.
-- `runtime_preflight.py`: pré-verificação de diretório, manifesto, pesos, licença declarada, suporte imagem-para-vídeo, formato vertical e CUDA; não substitui benchmark.
+- `runtime_preflight.py`: pré-verificação de diretório, manifesto, presença e SHA-256 dos pesos, licença declarada, suporte imagem-para-vídeo, formato vertical e CUDA; não substitui benchmark.
 - `local_benchmark.py`: mede tempo de inferência, tamanho de saída e hash de cada cena gerada por um backend local injetado; não baixa nem escolhe modelos.
 - `test_local_benchmark.py`: testes do benchmark com backend simulado.
 - `test_runtime_preflight.py`: testes de manifesto, licença, caminho seguro dos pesos e GPU.
