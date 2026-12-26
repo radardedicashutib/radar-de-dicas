@@ -60,6 +60,39 @@ async function handle(req: Request): Promise<Response> {
   const user = await authResponse.json();
   if (typeof user?.id !== "string") return json({ error: "Sessão inválida." }, 401);
 
+  // Revalidate the existing plan rules on the server; browser state is not authorization.
+  let hasAccess = user.id === "df77bfd4-2f65-4026-9b79-26224bc128ea";
+  const rpcHeaders = {
+    apikey: anonKey,
+    authorization: `Bearer ${token}`,
+    "content-type": "application/json",
+  };
+  if (!hasAccess) {
+    try {
+      const paid = await fetch(`${supabaseUrl}/rest/v1/rpc/radar_is_paid_member`, {
+        method: "POST", headers: rpcHeaders,
+        body: JSON.stringify({ p_user: user.id }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (paid.ok) hasAccess = (await paid.json()) === true;
+    } catch { /* Continue to the trial check. */ }
+  }
+  if (!hasAccess) {
+    try {
+      const trial = await fetch(`${supabaseUrl}/rest/v1/rpc/radar_verificar_teste_cpf`, {
+        method: "POST", headers: rpcHeaders, body: "{}",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (trial.ok) {
+        const value = await trial.json();
+        hasAccess = value?.ativo === true;
+      }
+    } catch { /* Access remains denied. */ }
+  }
+  if (!hasAccess) {
+    return json({ error: "Seu plano não está ativo. Escolha um plano para liberar a criação de vídeos." }, 403);
+  }
+
   const restHeaders = {
     apikey: serviceKey,
     authorization: `Bearer ${serviceKey}`,
