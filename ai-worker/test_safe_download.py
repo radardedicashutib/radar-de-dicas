@@ -95,6 +95,8 @@ class SafeImageDownloaderTests(unittest.TestCase):
 
     def test_https_connection_uses_pinned_ip_and_original_tls_hostname(self):
         class FakeTLSContext:
+            verify_mode = 2  # ssl.CERT_REQUIRED
+            check_hostname = True
             def __init__(self):
                 self.server_hostname = None
             def wrap_socket(self, raw_socket, server_hostname):
