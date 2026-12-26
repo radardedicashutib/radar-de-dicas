@@ -23,6 +23,7 @@ class LocalVideoRuntimeTests(unittest.TestCase):
             backend=None, model_path="/models/video", backend_name="local-model"
         )
         self.assertFalse(runtime.health.ready)
+        self.assertFalse(runtime.ready)
         with self.assertRaises(LocalModelNotReady):
             runtime.generate_scene(
                 SceneRequest("Cena realista", 5),
@@ -50,6 +51,7 @@ class LocalVideoRuntimeTests(unittest.TestCase):
                 seed=42,
             )
         self.assertTrue(runtime.health.ready)
+        self.assertTrue(runtime.ready)
         self.assertEqual(result, b"local-scene-video")
         self.assertEqual(backend.calls[0]["width"], 576)
         self.assertEqual(backend.calls[0]["height"], 1024)
