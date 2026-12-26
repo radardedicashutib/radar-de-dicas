@@ -32,7 +32,7 @@ class SupabasePrivateVideoStorage:
         self.timeout = timeout
 
     def _request(self, method: str, path: str, *, body: bytes | None = None,
-                 content_type: str | None = None):
+                 content_type: str | None = None, extra_headers: dict | None = None):
         url = self.base_url + path
         headers = {
             "apikey": self._key,
@@ -40,6 +40,8 @@ class SupabasePrivateVideoStorage:
         }
         if content_type:
             headers["Content-Type"] = content_type
+        if extra_headers:
+            headers.update(extra_headers)
         request = Request(url, data=body, headers=headers, method=method)
         try:
             with urlopen(request, timeout=self.timeout) as response:
@@ -76,6 +78,7 @@ class SupabasePrivateVideoStorage:
             path,
             body=content,
             content_type="video/mp4",
+            extra_headers={"x-upsert": "true"},
         )
 
     def head(self, bucket: str, key: str) -> StoredObject | None:
