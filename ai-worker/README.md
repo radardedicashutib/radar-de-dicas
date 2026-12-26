@@ -1,66 +1,62 @@
 # Worker de IA de vídeo
 
-Estrutura inicial da camada de execução do motor generativo próprio, separada do compositor MP4 do navegador.
+Camada privada de execução do motor generativo do ROBÔ CRIADOR DE VÍDEOS VIRAIS. O worker é separado do compositor legado que roda no navegador.
 
-## Estado atual
+## Estado real do projeto
 
-**Não é um servidor de geração e não contém um modelo instalado.** O adaptador de modelo não está configurado. A fila em `job_queue.py` é somente uma referência em memória para desenvolvimento local; ela perde os trabalhos ao reiniciar e não serve para produção.
+**Ainda não existe geração generativa operacional.** O repositório contém contratos, fila persistente no Supabase, API autenticada, adaptadores e testes. Não há checkpoint Wan2.2 instalado nem backend de inferência real validado; portanto, o runner de produção ainda não deve ser iniciado e a flag de IA no frontend deve permanecer desligada.
 
-## Arquivos
+## Primeiro passo: diagnóstico da máquina
 
-- `worker.py`: contrato de entrada, validação e interface `VideoModelAdapter`.
-- `scene_generator.py`: converte o plano de cenas em payload, valida o trabalho persistido e encaminha as cenas ao worker local; não chama serviços hospedados.
-- `test_scene_generator.py`: testes do contrato entre payload, worker e adaptador local.
-- `wan22_backend.py`: adaptador estrito para o pipeline Wan2.2 TI2V-5B instalado localmente; exige uma função de inferência real injetada e não baixa pesos nem simula geração.
-- `test_wan22_backend.py`: testes de validação, falha segura e delegação do adaptador Wan2.2.
-- `model_runtime.py`: fronteira de inferência local em GPU, sem download automático de pesos nem API hospedada; exige backend e checkpoint instalados no servidor do projeto.
-- `local_model_adapter.py`: conecta o contrato de cenas do worker ao runtime local e ao downloader de imagem, enviando a referência real ao backend.
-- `test_local_model_adapter.py`: testes da ponte entre imagem do produto, cena e runtime local.
-- `doctor.py`: diagnóstico somente de leitura de Python, FFmpeg, FFprobe, NVIDIA/nvidia-smi e PyTorch/CUDA; não instala nada e nunca declara o modelo pronto.
-- `test_doctor.py`: testes do diagnóstico local.
-- `runtime_preflight.py`: pré-verificação de diretório, manifesto, presença e SHA-256 de todos os shards dos pesos, licença declarada, suporte imagem-para-vídeo, formato vertical e CUDA; não substitui benchmark.
-- `local_benchmark.py`: mede tempo de inferência, tamanho de saída e hash de cada cena gerada por um backend local injetado; não baixa nem escolhe modelos.
-- `test_local_benchmark.py`: testes do benchmark com backend simulado.
-- `test_runtime_preflight.py`: testes de manifesto, licença, caminho seguro dos pesos e GPU.
-- `test_model_runtime.py`: testes do contrato local e da falha segura sem modelo instalado.
-- `scene_planner.py`: roteiros determinísticos para UGC, POV, Review, Unboxing, Viral, Ads, Vendas e Apresentador, com regras explícitas de fidelidade ao produto.
-- `test_scene_planner.py`: testes de duração, estilos e restrições de fidelidade.
-- `safe_download.py`: downloader HTTPS de imagens com allowlist explícita, validação DNS/IP público, bloqueio de redirecionamentos, limite de bytes e conferência de assinatura/MIME.
-- `test_safe_download.py`: testes do downloader com DNS e HTTP simulados.
-- `test_worker.py`: testes de validação e falha segura.
-- `job_queue.py`: estados, limite de trabalhos ativos por usuário, isolamento por proprietário e cancelamento para protótipo local.
-- `pipeline.py`: orquestração por interfaces da geração de cenas, composição MP4, validação, upload e confirmação do outbox (sem adaptadores reais conectados).
-- `ffmpeg_composer.py`: compositor local que normaliza e une cenas MP4 geradas pelo modelo em vídeo vertical 576×1024; requer FFmpeg instalado no worker.
-- `test_ffmpeg_composer.py`: testes do compositor com execução FFmpeg simulada.
-- `result_storage.py`: validação do MP4 privado e contrato de URL assinada.
-- `supabase_storage.py`: adaptador HTTP para upload, HEAD e URL assinada do Supabase Storage; credencial somente no ambiente privado.
-- `supabase_repository.py`: adaptador PostgREST para consultar jobs, atualizar estado e reivindicar/confirmar/reagendar eventos outbox.
-- `runner.py`: loop de polling com lote, lease, espera sem busy-loop e parada graciosa; recebe pipeline e adaptadores por injeção.
-- `test_runner.py`: testes do polling e processamento de lotes com dependências simuladas.
-- `test_supabase_repository.py`: testes com HTTP simulado.
-- `test_supabase_storage.py`: testes do adaptador com rede simulada.
-- `test_job_queue.py`, `test_pipeline.py`, `test_result_storage.py`: testes unitários com dependências simuladas.
+Na máquina que poderá hospedar o worker, na raiz do repositório, execute:
 
-## Testes
+```bash
+python ai-worker/doctor.py
+```
 
-Com Python 3:
+O diagnóstico é somente de leitura. Informa versão do Python, FFmpeg/FFprobe, GPUs NVIDIA, memória total/livre quando disponível e visibilidade CUDA pelo PyTorch. Não instala pacotes, não baixa pesos e não conecta ao Supabase.
+
+Compartilhe o JSON do resultado para decidir se a máquina atual é adequada. Não compre hardware com base apenas em estimativas: o candidato Wan2.2 TI2V-5B documenta uma configuração single-GPU com pelo menos 24 GB de VRAM, mas o desempenho e a compatibilidade do nosso pipeline precisam ser medidos.
+
+## Componentes
+
+- `worker.py`: contratos, validação e interface do gerador.
+- `scene_planner.py`: roteiros determinísticos para UGC, POV, Review, Unboxing, Viral, Ads, Vendas e Apresentador.
+- `scene_generator.py`: valida o payload persistido e encaminha as cenas ao worker.
+- `model_runtime.py`: fronteira de inferência local; exige backend e pesos instalados.
+- `wan22_backend.py`: adaptador estrito para pipeline Wan2.2 local injetado; não baixa pesos nem simula inferência.
+- `local_model_adapter.py`: baixa a imagem de referência e encaminha bytes ao runtime.
+- `safe_download.py`: downloader HTTPS com allowlist explícita, validação DNS/IP público, sem redirecionamentos, limite de bytes e validação de assinatura/MIME.
+- `runtime_preflight.py`: verifica manifesto, presença e SHA-256 dos pesos, licença declarada, suporte I2V/vertical e CUDA; não substitui benchmark.
+- `local_benchmark.py`: mede tempo, tamanho e hash das saídas de um backend local real.
+- `ffmpeg_composer.py` e `ffprobe_validator.py`: composição e validação técnica dos MP4.
+- `pipeline.py`: orquestra geração, composição, validação, armazenamento e confirmação da fila.
+- `supabase_repository.py`, `supabase_storage.py`: adaptadores privados do banco e storage.
+- `runner.py`: loop de polling com lease, retries e parada graciosa.
+- `local_pipeline_factory.py`: composição dos adaptadores do worker.
+- `doctor.py`: diagnóstico somente de leitura do computador candidato.
+- Os arquivos `test_*.py`: testes unitários com dependências simuladas.
+
+## Testes automatizados
+
+Com Python 3.11:
 
 ```bash
 cd ai-worker
-python -m unittest -v
+python -m unittest discover -v -p "test_*.py"
 ```
 
-## Perfis de capacidade
+O workflow GitHub Actions `AI video worker tests` executa esse comando a cada alteração em `ai-worker/**`.
 
-As faixas de VRAM são apenas planejamento. A compatibilidade real depende do checkpoint, quantização, resolução, frames, duração, batch e offload. Não comprar hardware antes de benchmark.
+## Caminho até a primeira geração real
 
-## Próximas etapas
+1. Diagnosticar a máquina e confirmar GPU/CUDA, FFmpeg e FFprobe.
+2. Revisar a licença exata do código e checkpoint antes de qualquer uso comercial.
+3. Instalar o runtime oficial e os pesos em ambiente privado, sem expor porta de inferência.
+4. Implementar e testar o adaptador concreto para a versão instalada do pipeline Wan2.2.
+5. Executar preflight, uma inferência I2V real e benchmark; medir VRAM, duração, resolução e fidelidade do produto.
+6. Aplicar e validar as seis migrations do Supabase e publicar a Edge Function com secrets protegidos.
+7. Iniciar o worker persistente e validar isolamento de contas, retries, armazenamento privado e download.
+8. Só então conectar a geração real ao estúdio e habilitar a flag.
 
-1. Substituir a fila em memória por fila persistente e banco com isolamento por usuário.
-2. Implementar autenticação serviço-a-serviço e limites por plano.
-3. Instalar runtime/modelo licenciado em GPU privada sob controle do projeto.
-6. Reforçar o downloader seguro contra rebind de DNS, além de allowlist, limite de bytes e validação MIME.
-7. Aplicar as migrações no Supabase, validar armazenamento privado, URLs temporárias, retries e observabilidade.
-8. Só habilitar geração após instalar o modelo, executar benchmark real e concluir testes de segurança e fidelidade.
-
-Nenhum vídeo realista é gerado por este protótipo.
+**Um commit no GitHub não instala o modelo, não aplica migrations e não publica a Edge Function.** Não apresentar o compositor de fotos/Canvas como IA generativa.
