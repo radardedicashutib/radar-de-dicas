@@ -61,6 +61,20 @@ class SafeImageDownloaderTests(unittest.TestCase):
         self.assertEqual(result.content, JPEG)
         self.assertEqual(result.content_type, "image/jpeg")
 
+    def test_downloads_valid_png(self):
+        content = bytes.fromhex("89504e470d0a1a0a") + b"image-data"
+        response = FakeResponse(content=content, content_type="image/png")
+        result = self.downloader(response=response).download("https://cdn.example.com/a.png")
+        self.assertEqual(result.content, content)
+        self.assertEqual(result.content_type, "image/png")
+
+    def test_downloads_valid_webp(self):
+        content = b"RIFF" + (len(b"WEBPdata") + 4).to_bytes(4, "little") + b"WEBPdata"
+        response = FakeResponse(content=content, content_type="image/webp")
+        result = self.downloader(response=response).download("https://cdn.example.com/a.webp")
+        self.assertEqual(result.content, content)
+        self.assertEqual(result.content_type, "image/webp")
+
     def test_rejects_non_allowlisted_host(self):
         with self.assertRaises(DownloadRejected):
             self.downloader().download("https://evil.test/a.jpg")
