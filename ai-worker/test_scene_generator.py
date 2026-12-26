@@ -1,10 +1,12 @@
 import unittest
+from types import SimpleNamespace
 
 from scene_generator import (
     PayloadRejected, WorkerSceneGenerator, job_request_from_payload,
     payload_from_scene_plan,
 )
 from scene_planner import build_scene_plan
+from local_model_adapter import LocalVideoModelAdapter
 from worker import GenerationWorker, ModelNotConfigured
 
 
@@ -81,6 +83,49 @@ class SceneGeneratorTests(unittest.TestCase):
         self.assertEqual(outputs, [b"scene-video", b"scene-video"])
         self.assertEqual(len(adapter.calls), 2)
         self.assertEqual(adapter.calls[0][1].image_url, "https://cdn.example.com/lamp.jpg")
+
+
+    def test_full_planner_to_local_adapter_flow_preserves_product_reference(self):
+        class Downloader:
+            def __init__(self):
+                self.urls = []
+
+            def download(self, url):
+                self.urls.append(url)
+                return SimpleNamespace(content=b"original-product-image")
+
+        class Runtime:
+            health = SimpleNamespace(ready=True)
+
+            def __init__(self):
+                self.calls = []
+
+            def generate_scene(self, scene, product, reference_image, *, seed=None):
+                self.calls.append((scene, product, reference_image, seed))
+                return b"generated-scene-mp4"
+
+        plan = build_scene_plan(
+            product_name="Luminária",
+            reference_image_url="https://cdn.example.com/lamp.jpg",
+            style="UGC",
+            total_seconds=20,
+            scene_count=4,
+        )
+        durable_payload = payload_from_scene_plan(plan)
+        downloader = Downloader()
+        runtime = Runtime()
+        local_adapter = LocalVideoModelAdapter(runtime, downloader, base_seed=2026)
+        generator = WorkerSceneGenerator(GenerationWorker(local_adapter))
+
+        outputs = generator.generate_scenes(durable_payload)
+
+        self.assertEqual(outputs, [b"generated-scene-mp4"] * 4)
+        self.assertEqual(downloader.urls, ["https://cdn.example.com/lamp.jpg"] * 4)
+        self.assertEqual(len(runtime.calls), 4)
+        self.assertTrue(all(
+            call[2] == b"original-product-image" for call in runtime.calls
+        ))
+        self.assertTrue(all(call[3] == 2026 for call in runtime.calls))
 
     def test_rejects_malformed_payload_before_inference(self):
         adapter = FakeAdapter()
