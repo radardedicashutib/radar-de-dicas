@@ -15,6 +15,8 @@ Estrutura inicial da camada de execução do motor generativo próprio, separada
 - `result_storage.py`: validação do MP4 privado e contrato de URL assinada.
 - `supabase_storage.py`: adaptador HTTP para upload, HEAD e URL assinada do Supabase Storage; credencial somente no ambiente privado.
 - `supabase_repository.py`: adaptador PostgREST para consultar jobs, atualizar estado e reivindicar/confirmar/reagendar eventos outbox.
+- `runner.py`: loop de polling com lote, lease, espera sem busy-loop e parada graciosa; recebe pipeline e adaptadores por injeção.
+- `test_runner.py`: testes do polling e processamento de lotes com dependências simuladas.
 - `test_supabase_repository.py`: testes com HTTP simulado.
 - `test_supabase_storage.py`: testes do adaptador com rede simulada.
 - `test_job_queue.py`, `test_pipeline.py`, `test_result_storage.py`: testes unitários com dependências simuladas.
