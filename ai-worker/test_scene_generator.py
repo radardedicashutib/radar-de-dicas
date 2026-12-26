@@ -125,7 +125,12 @@ class SceneGeneratorTests(unittest.TestCase):
         self.assertTrue(all(
             call[2] == b"original-product-image" for call in runtime.calls
         ))
-        self.assertTrue(all(call[3] == 2026 for call in runtime.calls))
+        seeds = [call[3] for call in runtime.calls]
+        self.assertEqual(len(set(seeds)), 4)
+        self.assertTrue(all(
+            isinstance(seed, int) and 0 <= seed <= 0x7FFFFFFF
+            for seed in seeds
+        ))
 
     def test_rejects_malformed_payload_before_inference(self):
         adapter = FakeAdapter()
