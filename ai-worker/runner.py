@@ -6,7 +6,7 @@ Mp4Composer must be injected; no model or rendering implementation is bundled.
 from __future__ import annotations
 
 import logging
-from threading import Event
+from threading import Event, Thread
 from typing import Protocol
 
 from pipeline import ClaimedEvent, VideoJobPipeline
@@ -59,6 +59,23 @@ class WorkerRunner:
         )
         counts = {"claimed": len(events), "acknowledged": 0, "retried": 0, "other": 0}
         for event in events:
+            renew_stop = Event()
+            renew_method = getattr(self.outbox, "renew", None)
+            renew_thread = None
+            if callable(renew_method):
+                def keep_lease(event=event):
+                    interval = max(5.0, self.lease_seconds / 3)
+                    while not renew_stop.wait(interval):
+                        try:
+                            if not renew_method(event.event_id, self.worker_id):
+                                logger.error("Lease do evento não pôde ser renovado.")
+                                return
+                        except Exception as exc:
+                            logger.error("Falha ao renovar lease (%s).", type(exc).__name__)
+                            return
+
+                renew_thread = Thread(target=keep_lease, name="ai-video-lease", daemon=True)
+                renew_thread.start()
             try:
                 outcome = self.pipeline.process(event)
             except Exception as exc:
@@ -66,6 +83,10 @@ class WorkerRunner:
                 logger.error("Falha ao processar evento (%s).", type(exc).__name__)
                 counts["other"] += 1
                 continue
+            finally:
+                renew_stop.set()
+                if renew_thread is not None:
+                    renew_thread.join(timeout=2)
             if outcome == "acknowledged":
                 counts["acknowledged"] += 1
             elif outcome in {"scheduled_retry", "dead_lettered", "lease_not_owned"}:
