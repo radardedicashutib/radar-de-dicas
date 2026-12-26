@@ -137,7 +137,7 @@ class SupabaseJobRepository:
             {
                 "status": "cancelled",
                 "message": "Geração cancelada.",
-                "finished_at": "now()",
+                "finished_at": datetime.now(timezone.utc).isoformat(),
             },
         )
 
