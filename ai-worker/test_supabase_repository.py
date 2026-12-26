@@ -77,6 +77,13 @@ class SupabaseRepositoryTests(unittest.TestCase):
                 "https://project.supabase.co", "private-test-key"
             ).acknowledge(str(uuid4()), "worker-1"))
 
+    def test_lease_renewal_requires_true(self):
+        with patch("supabase_repository.urlopen", return_value=response(True)):
+            result = SupabaseOutboxController(
+                "https://project.supabase.co", "private-test-key"
+            ).renew(str(uuid4()), "worker-1")
+        self.assertTrue(result)
+
     def test_retry_returns_known_outcome(self):
         with patch("supabase_repository.urlopen", return_value=response("scheduled_retry")):
             result = SupabaseOutboxController(
