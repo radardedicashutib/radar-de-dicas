@@ -29,3 +29,24 @@ jobs:
       - name: Run AI worker unit tests
         working-directory: ai-worker
         run: python -m unittest discover -v -p "test_*.py"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
+          inline = [item for item in scripts if item.strip()]
+          if len(inline) != 1:
+              raise SystemExit(f"Esperado 1 script inline, encontrados {len(inline)}")
+          Path("/tmp/index-inline.js").write_text(inline[0], encoding="utf-8")
+          Path("/tmp/ai-video-client.mjs").write_text(
+              Path("ai-video-client.js").read_text(encoding="utf-8"), encoding="utf-8"
+          )
+          PY
+          node --check /tmp/index-inline.js
+          node --check /tmp/ai-video-client.mjs
