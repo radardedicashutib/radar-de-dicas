@@ -97,7 +97,9 @@ class VideoJobPipeline:
             if job is None:
                 raise PipelineError("Trabalho não encontrado.")
             if job.status == "cancelled":
-                self.jobs.mark_cancelled(job.job_id)
+                # Cancellation is already persisted by the API. Do not try to
+                # transition it again: that update intentionally excludes the
+                # terminal state and would cause an endless retry/dead-letter.
                 return self._ack(event)
             if job.status in {"completed", "failed"}:
                 return self._ack(event)
