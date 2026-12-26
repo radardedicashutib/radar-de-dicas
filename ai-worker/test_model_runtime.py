@@ -50,13 +50,13 @@ class LocalVideoRuntimeTests(unittest.TestCase):
                 b"reference-image",
                 seed=42,
             )
-        self.assertTrue(runtime.health.ready)
-        self.assertTrue(runtime.ready)
-        self.assertEqual(result, b"local-scene-video")
-        self.assertEqual(backend.calls[0]["width"], 576)
-        self.assertEqual(backend.calls[0]["height"], 1024)
-        self.assertEqual(backend.calls[0]["reference_image"], b"reference-image")
-        self.assertEqual(backend.calls[0]["seed"], 42)
+            self.assertTrue(runtime.health.ready)
+            self.assertTrue(runtime.ready)
+            self.assertEqual(result, b"local-scene-video")
+            self.assertEqual(backend.calls[0]["width"], 576)
+            self.assertEqual(backend.calls[0]["height"], 1024)
+            self.assertEqual(backend.calls[0]["reference_image"], b"reference-image")
+            self.assertEqual(backend.calls[0]["seed"], 42)
 
 
     def test_readiness_refreshes_after_model_directory_is_created(self):
