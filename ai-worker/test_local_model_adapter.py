@@ -1,0 +1,84 @@
+import unittest
+from types import SimpleNamespace
+
+from local_model_adapter import LocalVideoModelAdapter
+from worker import ProductRequest, SceneRequest
+
+
+class FakeDownloader:
+    def __init__(self, content=b"reference-bytes"):
+        self.content = content
+        self.urls = []
+
+    def download(self, url):
+        self.urls.append(url)
+        return SimpleNamespace(content=self.content)
+
+
+class FakeRuntime:
+    def __init__(self, ready=True, output=b"scene-video"):
+        self.health = SimpleNamespace(ready=ready)
+        self.calls = []
+        self.output = output
+
+    def generate_scene(self, scene, product, reference_image, *, seed=None):
+        self.calls.append((scene, product, reference_image, seed))
+        return self.output
+
+
+class LocalModelAdapterTests(unittest.TestCase):
+    def setUp(self):
+        self.product = ProductRequest("Produto", "https://cdn.example.com/product.jpg")
+        self.scene = SceneRequest("Pessoa demonstra o produto", 5)
+
+    def test_downloads_product_image_and_sends_bytes_to_local_runtime(self):
+        downloader = FakeDownloader()
+        runtime = FakeRuntime()
+        adapter = LocalVideoModelAdapter(runtime, downloader, base_seed=77)
+
+        result = adapter.generate_scene(self.scene, self.product)
+
+        self.assertEqual(result, b"scene-video")
+        self.assertEqual(downloader.urls, [self.product.image_url])
+        self.assertEqual(runtime.calls[0][2], b"reference-bytes")
+        self.assertEqual(runtime.calls[0][3], 77)
+
+    def test_scene_reference_overrides_product_reference(self):
+        scene = SceneRequest(
+            "Close do produto", 4, "https://cdn.example.com/scene-reference.jpg"
+        )
+        downloader = FakeDownloader()
+        adapter = LocalVideoModelAdapter(FakeRuntime(), downloader)
+        adapter.generate_scene(scene, self.product)
+        self.assertEqual(downloader.urls, [scene.reference_image_url])
+
+    def test_missing_reference_is_rejected(self):
+        with self.assertRaises(ValueError):
+            LocalVideoModelAdapter(FakeRuntime(), FakeDownloader()).generate_scene(
+                self.scene, ProductRequest("Produto", None)
+            )
+
+    def test_unready_runtime_does_not_download_or_generate(self):
+        downloader = FakeDownloader()
+        adapter = LocalVideoModelAdapter(FakeRuntime(ready=False), downloader)
+        with self.assertRaises(RuntimeError):
+            adapter.generate_scene(self.scene, self.product)
+        self.assertEqual(downloader.urls, [])
+
+    def test_rejects_empty_download_and_empty_model_output(self):
+        with self.assertRaises(ValueError):
+            LocalVideoModelAdapter(FakeRuntime(), FakeDownloader(b"")).generate_scene(
+                self.scene, self.product
+            )
+        with self.assertRaises(RuntimeError):
+            LocalVideoModelAdapter(
+                FakeRuntime(output=b""), FakeDownloader()
+            ).generate_scene(self.scene, self.product)
+
+    def test_rejects_invalid_seed(self):
+        with self.assertRaises(ValueError):
+            LocalVideoModelAdapter(FakeRuntime(), FakeDownloader(), base_seed=-1)
+
+
+if __name__ == "__main__":
+    unittest.main()
