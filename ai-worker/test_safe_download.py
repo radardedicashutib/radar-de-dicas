@@ -1,8 +1,9 @@
 import unittest
+from unittest.mock import patch
 from io import BytesIO
 from urllib.error import HTTPError
 
-from safe_download import DownloadRejected, SafeImageDownloader
+from safe_download import DownloadRejected, SafeImageDownloader, _PinnedHTTPSConnection
 
 
 JPEG = b"\\xff\\xd8\\xff" + b"image-data"
@@ -84,6 +85,29 @@ class SafeImageDownloaderTests(unittest.TestCase):
         response = FakeResponse(content=b"not-an-image", content_type="image/jpeg")
         with self.assertRaises(DownloadRejected):
             self.downloader(response=response).download("https://cdn.example.com/a.jpg")
+
+
+    def test_rejects_mixed_public_and_private_dns_answers(self):
+        def mixed_resolver(host, port, type):
+            return [(None, None, None, None, ('93.184.216.34', port)), (None, None, None, None, ('127.0.0.1', port))]
+        with self.assertRaises(DownloadRejected):
+            self.downloader(resolver=mixed_resolver).download('https://cdn.example.com/a.jpg')
+
+    def test_https_connection_uses_pinned_ip_and_original_tls_hostname(self):
+        class FakeTLSContext:
+            def __init__(self):
+                self.server_hostname = None
+            def wrap_socket(self, raw_socket, server_hostname):
+                self.server_hostname = server_hostname
+                return raw_socket
+        raw_socket = object()
+        tls_context = FakeTLSContext()
+        connection = _PinnedHTTPSConnection('cdn.example.com', pinned_ip='93.184.216.34', timeout=7, context=tls_context)
+        with patch('safe_download.socket.create_connection', return_value=raw_socket) as create:
+            connection.connect()
+        create.assert_called_once_with(('93.184.216.34', 443), 7, source_address=None)
+        self.assertIs(connection.sock, raw_socket)
+        self.assertEqual(tls_context.server_hostname, 'cdn.example.com')
 
     def test_rejects_oversized_response(self):
         response = FakeResponse(content=JPEG + b"x" * 2048)
