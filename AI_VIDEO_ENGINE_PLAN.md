@@ -94,3 +94,29 @@ O compositor existente pode continuar responsável por legendas, trilha, narraç
 ## Fora do escopo desta etapa
 
 Este documento não instala modelo, não cria capacidade GPU, não treina pesos e não afirma que a geração realista já está funcionando. É a especificação técnica para implementar essas partes sem mascarar as limitações do motor atual.
+
+## Requisitos adicionais: operação mobile-first e execução remota
+
+O usuário final deve conseguir operar o fluxo completo em um smartphone Android moderno, sem precisar manter o computador pessoal ligado. O celular é o painel de controle; a inferência generativa deve acontecer em um worker remoto com GPU, privado e autenticado.
+
+### Jornada obrigatória no celular
+1. Colar o link do produto ou escolher um produto já identificado.
+2. Conferir nome e imagem de referência; corrigir apenas se necessário.
+3. Escolher um estilo simples (Viral, UGC, POV, Review, Unboxing ou Ads) e iniciar a geração.
+4. Acompanhar o trabalho com estados claros: na fila, preparando, gerando cenas, finalizando vídeo, pronto ou falhou.
+5. Poder sair da página e voltar depois para consultar o mesmo trabalho, sem perder o identificador.
+6. Reproduzir o MP4 com controles nativos do Android e baixar/compartilhar o arquivo final.
+
+### Requisitos técnicos mobile
+- Não executar inferência de vídeo no navegador nem exigir GPU no telefone.
+- Manter chamadas e respostas pequenas; transferir mídia por URLs assinadas de curta duração.
+- Exibir progresso real vindo do backend; nunca inventar percentual ou concluir antes do upload e validação do MP4.
+- Tratar perda de rede, retomada da página, expiração de URL e repetição de consulta sem criar trabalhos duplicados.
+- Usar botões grandes, campos mínimos, layout responsivo e mensagens de erro em português claro.
+- Validar no Android real: autenticação, envio do pedido, retomada após fechar/reabrir o navegador, reprodução, download e compartilhamento.
+
+### Condição para habilitar a geração generativa
+A interface de geração remota só pode ser habilitada depois que o endpoint de jobs estiver implantado, as migrações necessárias estiverem aplicadas, o worker GPU estiver conectado e uma inferência real tiver produzido um MP4 vertical validado por FFprobe. Até lá, a flag `ROBO_AI_VIDEO_CONFIG.enabled` permanece `false`; o renderizador local existente deve ser identificado honestamente como composição de imagens, não como geração de cenas realistas.
+
+### Limite de infraestrutura
+Não provisionar GPU, contratar serviços, baixar checkpoints grandes ou gerar custos sem autorização expressa. Antes da escolha do worker, registrar GPU/VRAM disponíveis, licença do modelo, custo estimado, tempo por vídeo e política de armazenamento.
