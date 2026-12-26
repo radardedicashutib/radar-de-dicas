@@ -111,8 +111,13 @@ async function handle(req: Request): Promise<Response> {
   const segments = url.pathname.split("/").filter(Boolean);
   const jobsIndex = segments.lastIndexOf("jobs");
   const jobId = jobsIndex >= 0 ? segments[jobsIndex + 1] : undefined;
+  const isJobsCollection = jobsIndex === segments.length - 1;
+  const isJobResource = jobsIndex >= 0 && segments.length === jobsIndex + 2 &&
+    typeof jobId === "string" && jobId.length > 0;
+  const isCancelResource = jobsIndex >= 0 && segments.length === jobsIndex + 3 &&
+    typeof jobId === "string" && jobId.length > 0 && segments.at(-1) === "cancel";
 
-  if (req.method === "POST" && !jobId) {
+  if (req.method === "POST" && isJobsCollection) {
     if (!(req.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
       return json({ error: "Envie os dados no formato JSON." }, 415);
     }
@@ -181,7 +186,7 @@ async function handle(req: Request): Promise<Response> {
     return json({ jobId: row.id, status: row.status }, 202);
   }
 
-  if (req.method === "GET" && jobId) {
+  if (req.method === "GET" && isJobResource) {
     const response = await fetch(
       `${supabaseUrl}/rest/v1/ai_video_jobs?id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(user.id)}&select=id,status,progress,message,result_storage_path,error_code,created_at,updated_at`,
       { headers: restHeaders, signal: AbortSignal.timeout(10000) },
@@ -192,7 +197,7 @@ async function handle(req: Request): Promise<Response> {
     return json(await safeJob(rows[0], supabaseUrl, serviceKey));
   }
 
-  if (req.method === "POST" && jobId && segments.at(-1) === "cancel") {
+  if (req.method === "POST" && isCancelResource) {
     const response = await fetch(
       `${supabaseUrl}/rest/v1/ai_video_jobs?id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(user.id)}&status=in.(queued,preparing)&select=id,status`,
       {
