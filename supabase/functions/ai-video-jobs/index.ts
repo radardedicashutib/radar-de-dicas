@@ -22,18 +22,27 @@ function errorMessage(value: unknown): string {
   return value instanceof Error ? value.message : "Erro interno.";
 }
 
-function safeJob(row: JsonObject): JsonObject {
+async function safeJob(row: JsonObject, supabaseUrl: string, serviceKey: string): Promise<JsonObject> {
+  let result: JsonObject | null = null;
+  if (row.status === "completed" && typeof row.result_storage_path === "string") {
+    const path = row.result_storage_path.split("/").map(encodeURIComponent).join("/");
+    const signedResponse = await fetch(`${supabaseUrl}/storage/v1/object/sign/ai-video-results/${path}`, {
+      method: "POST",
+      headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ expiresIn: 300 }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (signedResponse.ok) {
+      const signed = await signedResponse.json();
+      if (typeof signed?.signedURL === "string") {
+        result = { downloadUrl: new URL(signed.signedURL, supabaseUrl).toString(), expiresIn: 300 };
+      }
+    }
+  }
   return {
-    jobId: row.id,
-    status: row.status,
-    progress: row.progress,
-    message: row.message,
-    result: row.status === "completed" && row.result_storage_path
-      ? { storagePath: row.result_storage_path }
-      : null,
-    error: row.error_code,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
+    jobId: row.id, status: row.status, progress: row.progress,
+    message: row.message, result, error: row.error_code,
+    createdAt: row.created_at, updatedAt: row.updated_at,
   };
 }
 
@@ -179,7 +188,7 @@ async function handle(req: Request): Promise<Response> {
     if (!response.ok) return json({ error: "Falha ao consultar o trabalho." }, 502);
     const rows = await response.json();
     if (!rows?.[0]) return json({ error: "Trabalho não encontrado." }, 404);
-    return json(safeJob(rows[0]));
+    return json(await safeJob(rows[0], supabaseUrl, serviceKey));
   }
 
   if (req.method === "POST" && jobId && segments.at(-1) === "cancel") {
