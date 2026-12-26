@@ -1,14 +1,8 @@
-"""Orchestration contract for one durable AI-video generation event.
-
-Adapters for the database, GPU model, MP4 composer and Supabase Storage must be
-implemented by the private backend. This module intentionally does not pretend
-that a model or live storage connection is already installed.
-"""
+"""Orchestration contract for one durable AI-video generation event."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Protocol, Sequence
-from uuid import UUID
 
 from result_storage import BUCKET, MAX_RESULT_BYTES, StoredObject, result_key
 
@@ -43,6 +37,10 @@ class Mp4Composer(Protocol):
     def compose(self, scene_videos: Sequence[bytes], payload: dict) -> bytes: ...
 
 
+class MediaValidator(Protocol):
+    def validate(self, mp4_bytes: bytes, **kwargs) -> dict: ...
+
+
 class ResultUploader(Protocol):
     def upload(self, bucket: str, key: str, content: bytes, content_type: str) -> None: ...
     def head(self, bucket: str, key: str) -> StoredObject | None: ...
@@ -66,12 +64,11 @@ class JobCancelled(PipelineError):
 
 
 def validate_mp4_bytes(content: bytes) -> None:
+    """Cheap size/signature guard; full stream validation is mandatory below."""
     if not isinstance(content, bytes) or len(content) < 12:
         raise InvalidMp4("O arquivo de vídeo está vazio ou incompleto.")
     if len(content) > MAX_RESULT_BYTES:
         raise InvalidMp4("O vídeo excede o limite de 200 MB.")
-    # ISO BMFF/MP4 files contain an ftyp box near the beginning. This is a
-    # lightweight sanity check; production should also probe/decode with ffprobe.
     if content[4:8] != b"ftyp":
         raise InvalidMp4("O resultado não possui uma assinatura MP4 reconhecida.")
 
@@ -82,12 +79,14 @@ class VideoJobPipeline:
         jobs: JobRepository,
         generator: SceneGenerator,
         composer: Mp4Composer,
+        media_validator: MediaValidator,
         storage: ResultUploader,
         outbox: OutboxController,
     ):
         self.jobs = jobs
         self.generator = generator
         self.composer = composer
+        self.media_validator = media_validator
         self.storage = storage
         self.outbox = outbox
 
@@ -105,7 +104,6 @@ class VideoJobPipeline:
             if job.status not in {"queued", "preparing", "generating", "compositing"}:
                 raise PipelineError("Estado do trabalho não permitido.")
 
-            # Normalize IDs before using them in a storage path.
             key = result_key(job.owner_id, job.job_id)
             self.jobs.mark_generating(job.job_id)
             scenes = self.generator.generate_scenes(job.payload)
@@ -114,6 +112,9 @@ class VideoJobPipeline:
 
             mp4 = self.composer.compose(scenes, job.payload)
             validate_mp4_bytes(mp4)
+            # A valid MP4 signature alone is insufficient: ffprobe must confirm
+            # the actual video stream, H.264 codec, portrait dimensions and duration.
+            self.media_validator.validate(mp4)
             self.storage.upload(BUCKET, key, mp4, "video/mp4")
 
             stored = self.storage.head(BUCKET, key)
@@ -130,8 +131,6 @@ class VideoJobPipeline:
             self.jobs.mark_cancelled(event.job_id)
             return self._ack(event)
         except Exception as exc:
-            # Keep technical details in worker logs; caller should not expose
-            # arbitrary exception text to an end user.
             outcome = self.outbox.retry(event.event_id, event.worker_id, type(exc).__name__)
             return outcome
 
