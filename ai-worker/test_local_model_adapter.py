@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 
 from local_model_adapter import LocalVideoModelAdapter
-from worker import ProductRequest, SceneRequest
+from worker import GenerationWorker, ProductRequest, SceneRequest, VideoJobRequest
 
 
 class FakeDownloader:
@@ -74,6 +74,44 @@ class LocalModelAdapterTests(unittest.TestCase):
             LocalVideoModelAdapter(
                 FakeRuntime(output=b""), FakeDownloader()
             ).generate_scene(self.scene, self.product)
+
+
+    def test_local_adapter_connects_to_generation_worker_contract(self):
+        downloader = FakeDownloader()
+        runtime = FakeRuntime()
+        adapter = LocalVideoModelAdapter(runtime, downloader, base_seed=909)
+        worker = GenerationWorker(adapter)
+        job = VideoJobRequest(
+            product=self.product,
+            style="UGC",
+            format="9:16",
+            scenes=[
+                SceneRequest("Apresentar o produto", 4),
+                SceneRequest("Mostrar detalhe do produto", 4),
+            ],
+        )
+
+        self.assertTrue(worker.ready)
+        outputs = worker.generate(job)
+
+        self.assertEqual(outputs, [b"scene-video", b"scene-video"])
+        self.assertEqual(downloader.urls, [self.product.image_url, self.product.image_url])
+        self.assertEqual([call[3] for call in runtime.calls], [909, 909])
+
+    def test_worker_blocks_local_adapter_when_runtime_is_not_ready(self):
+        downloader = FakeDownloader()
+        adapter = LocalVideoModelAdapter(FakeRuntime(ready=False), downloader)
+        worker = GenerationWorker(adapter)
+
+        self.assertFalse(worker.ready)
+        with self.assertRaises(Exception):
+            worker.generate(VideoJobRequest(
+                product=self.product,
+                style="UGC",
+                format="9:16",
+                scenes=[self.scene],
+            ))
+        self.assertEqual(downloader.urls, [])
 
     def test_rejects_invalid_seed(self):
         with self.assertRaises(ValueError):
