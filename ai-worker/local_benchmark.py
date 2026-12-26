@@ -96,8 +96,14 @@ def run_local_benchmark(
                 f"Falha no cenário {case.name!r} ({type(exc).__name__})."
             ) from None
         elapsed = time.perf_counter() - started
-        if not isinstance(output, bytes) or len(output) < 12:
-            raise BenchmarkError(f"O cenário {case.name!r} não retornou vídeo válido.")
+        if (
+            not isinstance(output, bytes)
+            or len(output) < 12
+            or output[4:8] != b"ftyp"
+        ):
+            raise BenchmarkError(
+                f"O cenário {case.name!r} não retornou um MP4 reconhecível."
+            )
         samples.append(
             BenchmarkSample(
                 case_name=case.name,
