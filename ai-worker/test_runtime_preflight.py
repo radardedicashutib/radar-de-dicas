@@ -32,6 +32,29 @@ class RuntimePreflightTests(unittest.TestCase):
         self.assertTrue(report.checks["cuda_visible"])
         self.assertTrue(report.checks["weights_checksum_valid"])
 
+    def test_empty_model_id_blocks_readiness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            weights = b"weights"
+            (root / "weights.bin").write_bytes(weights)
+            manifest = dict(MANIFEST, model_id=" ", weights_files=[{"path": "weights.bin", "sha256": hashlib.sha256(weights).hexdigest()}])
+            (root / "model-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            report = run_preflight(directory, cuda_probe=lambda: (True, "Test GPU"))
+        self.assertFalse(report.ready_for_backend_validation)
+        self.assertIsNone(report.model_id)
+        self.assertTrue(any("model_id" in error for error in report.errors))
+
+    def test_empty_model_version_blocks_readiness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            weights = b"weights"
+            (root / "weights.bin").write_bytes(weights)
+            manifest = dict(MANIFEST, model_version="", weights_files=[{"path": "weights.bin", "sha256": hashlib.sha256(weights).hexdigest()}])
+            (root / "model-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            report = run_preflight(directory, cuda_probe=lambda: (True, "Test GPU"))
+        self.assertFalse(report.ready_for_backend_validation)
+        self.assertTrue(any("model_version" in error for error in report.errors))
+
     def test_missing_manifest_blocks_readiness(self):
         with tempfile.TemporaryDirectory() as directory:
             report = run_preflight(directory, cuda_probe=lambda: (True, "Test GPU"))
