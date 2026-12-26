@@ -17,8 +17,7 @@ MANIFEST_NAME = "model-manifest.json"
 REQUIRED_FIELDS = (
     "model_id",
     "model_version",
-    "weights_file",
-    "weights_sha256",
+    "weights_files",
     "license",
     "license_reviewed",
     "supports_image_to_video",
@@ -64,6 +63,7 @@ def run_preflight(
         "manifest_valid": False,
         "weights_present": False,
         "weights_checksum_valid": False,
+        "weights_file_count": 0,
         "license_reviewed": False,
         "image_to_video_declared": False,
         "portrait_declared": False,
@@ -87,35 +87,63 @@ def run_preflight(
     model_id = None
     if manifest is not None:
         model_id = str(manifest.get("model_id") or "").strip() or None
-        weights_name = manifest.get("weights_file")
-        if isinstance(weights_name, str) and weights_name.strip():
-            weights_path = (root / weights_name).resolve()
-            try:
-                weights_path.relative_to(root.resolve())
-                checks["weights_present"] = weights_path.is_file()
-            except ValueError:
-                checks["weights_present"] = False
-        if not checks["weights_present"]:
-            errors.append("Arquivo de pesos ausente ou fora do diretório do modelo.")
+        weights_entries = manifest.get("weights_files")
+        valid_entries = isinstance(weights_entries, list) and bool(weights_entries)
+        if not valid_entries:
+            errors.append("O manifesto precisa listar weights_files com caminho e SHA-256.")
         else:
-            expected_hash = manifest.get("weights_sha256")
-            if (
-                isinstance(expected_hash, str)
-                and len(expected_hash) == 64
-                and all(char in "0123456789abcdefABCDEF" for char in expected_hash)
-            ):
+            checks["weights_file_count"] = len(weights_entries)
+            checks["weights_present"] = True
+            checks["weights_checksum_valid"] = True
+            seen_paths: set[str] = set()
+            for entry in weights_entries:
+                if not isinstance(entry, dict):
+                    checks["weights_present"] = False
+                    checks["weights_checksum_valid"] = False
+                    continue
+                relative_name = entry.get("path")
+                expected_hash = entry.get("sha256")
+                if not isinstance(relative_name, str) or not relative_name.strip():
+                    checks["weights_present"] = False
+                    checks["weights_checksum_valid"] = False
+                    continue
+                weights_path = (root / relative_name).resolve()
+                try:
+                    weights_path.relative_to(root.resolve())
+                except ValueError:
+                    checks["weights_present"] = False
+                    checks["weights_checksum_valid"] = False
+                    continue
+                if relative_name in seen_paths:
+                    checks["weights_present"] = False
+                    checks["weights_checksum_valid"] = False
+                    continue
+                seen_paths.add(relative_name)
+                if not weights_path.is_file():
+                    checks["weights_present"] = False
+                    checks["weights_checksum_valid"] = False
+                    continue
+                if (
+                    not isinstance(expected_hash, str)
+                    or len(expected_hash) != 64
+                    or any(char not in "0123456789abcdefABCDEF" for char in expected_hash)
+                ):
+                    checks["weights_checksum_valid"] = False
+                    continue
                 digest = hashlib.sha256()
                 try:
                     with weights_path.open("rb") as model_file:
                         for chunk in iter(lambda: model_file.read(8 * 1024 * 1024), b""):
                             digest.update(chunk)
-                    checks["weights_checksum_valid"] = (
-                        digest.hexdigest().lower() == expected_hash.lower()
-                    )
+                    if digest.hexdigest().lower() != expected_hash.lower():
+                        checks["weights_checksum_valid"] = False
                 except OSError:
                     checks["weights_checksum_valid"] = False
-            if not checks["weights_checksum_valid"]:
-                errors.append("O SHA-256 dos pesos está ausente ou não confere.")
+
+        if not checks["weights_present"]:
+            errors.append("Um ou mais arquivos de pesos estão ausentes, duplicados ou fora do diretório do modelo.")
+        if not checks["weights_checksum_valid"]:
+            errors.append("O SHA-256 de um ou mais arquivos de pesos está ausente ou não confere.")
 
         checks["license_reviewed"] = (
             manifest.get("license_reviewed") is True
