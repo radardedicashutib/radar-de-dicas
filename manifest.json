@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "./?app=creator-videos-v2",
   "name": "ROBÔ CRIADOR DE VÍDEOS",
   "short_name": "CRIADOR VÍDEOS",
   "description": "Estúdio de criação de vídeos para produtos",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./?app=creator-videos",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -12,7 +12,7 @@
   "theme_color": "#10284f",
   "icons": [
     {
-      "src": "./icon-criador.svg",
+      "src": "./icon-criador.svg?v=2",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
