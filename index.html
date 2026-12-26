@@ -500,7 +500,8 @@ async function generateAiVideo(){
   }
   if(!selectedProduct){msg('realAiVideoStatus','Primeiro selecione um produto.','error');return;}
   if(!currentVideoScriptScenes.length){msg('realAiVideoStatus','Primeiro clique em “Criar roteiro e cenas”.','error');return;}
-  const imageUrl=safe(selectedProduct.image);
+  const productSnapshot={name:String(selectedProduct.name||'Produto'),imageUrl:safe(selectedProduct.image)};
+  const imageUrl=productSnapshot.imageUrl;
   if(!imageUrl){msg('realAiVideoStatus','O produto precisa ter uma imagem HTTPS válida.','error');return;}
   const button=$('realAiVideoBtn');
   button.disabled=true;
@@ -531,7 +532,7 @@ async function generateAiVideo(){
     }));
     msg('realAiVideoStatus','Enviando o produto e as cenas para o worker privado...');
     const created=await aiVideoClientModule.createAiVideoJob(db,{
-      product:{name:String(selectedProduct.name||'Produto'),imageUrl,notes:String($('videoNotes')?.value||'').slice(0,1000)},
+      product:{name:productSnapshot.name,imageUrl,notes:String($('videoNotes')?.value||'').slice(0,1000)},
       style:styleMap[$('videoStyle').value]||'UGC',
       scenes
     });
@@ -558,11 +559,11 @@ async function generateAiVideo(){
         generatedVideoUrl=URL.createObjectURL(blob);
         $('renderPreview').src=generatedVideoUrl;
         $('renderPreview').classList.remove('hidden');
-        const filename=String(selectedProduct.name||'video-produto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto';
+        const filename=productSnapshot.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,55)||'video-produto';
         $('downloadVideo').href=generatedVideoUrl;
         $('downloadVideo').download=filename+'-ia.mp4';
         $('downloadVideo').classList.remove('hidden');
-        try{await saveVideoToLibrary(blob,selectedProduct.name||'Vídeo IA');await loadVideoLibrary();}catch(saveError){console.warn('Não foi possível salvar na biblioteca local:',saveError);}
+        try{await saveVideoToLibrary(blob,productSnapshot.name||'Vídeo IA');await loadVideoLibrary();}catch(saveError){console.warn('Não foi possível salvar na biblioteca local:',saveError);}
         msg('realAiVideoStatus','Vídeo gerado por IA e pronto para assistir ou baixar!','ok');
         return;
       }
