@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 
 from local_model_adapter import LocalVideoModelAdapter
-from worker import GenerationWorker, ProductRequest, SceneRequest, VideoJobRequest
+from worker import GenerationWorker, ModelNotConfigured, ProductRequest, SceneRequest, VideoJobRequest
 
 
 class FakeDownloader:
@@ -104,7 +104,7 @@ class LocalModelAdapterTests(unittest.TestCase):
         worker = GenerationWorker(adapter)
 
         self.assertFalse(worker.ready)
-        with self.assertRaises(Exception):
+        with self.assertRaises(ModelNotConfigured):
             worker.generate(VideoJobRequest(
                 product=self.product,
                 style="UGC",
