@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from backend_acceptance import run_backend_acceptance
+from model_runtime import LocalVideoRuntime
 
 
 class Adapter:
@@ -55,6 +56,36 @@ class BackendAcceptanceTests(unittest.TestCase):
         self.assertEqual(validator.calls[0][0], b"generated-mp4-bytes")
         self.assertEqual(report.width, 576)
         self.assertEqual(report.height, 1024)
+
+
+    def test_accepts_local_video_runtime_directly(self):
+        class Backend:
+            device = "cuda:0"
+
+            def __init__(self):
+                self.calls = []
+
+            def generate_video(self, **kwargs):
+                self.calls.append(kwargs)
+                return b"runtime-generated-mp4"
+
+        with tempfile.TemporaryDirectory() as model_dir:
+            backend = Backend()
+            runtime = LocalVideoRuntime(
+                backend=backend, model_path=model_dir, backend_name="project-local"
+            )
+            validator = Validator()
+            report = run_backend_acceptance(
+                runtime, image_path=str(self.image),
+                prompt="Realistic product demonstration",
+                duration_seconds=4, validator=validator, seed=77,
+            )
+
+        self.assertTrue(report.passed)
+        self.assertEqual(backend.calls[0]["reference_image"], b"image-reference")
+        self.assertEqual(backend.calls[0]["seed"], 77)
+        self.assertEqual(backend.calls[0]["width"], 576)
+        self.assertEqual(backend.calls[0]["height"], 1024)
 
     def test_not_ready_backend_does_not_infer(self):
         adapter = Adapter()
