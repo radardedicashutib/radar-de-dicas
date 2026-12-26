@@ -1,0 +1,82 @@
+import unittest
+
+from scene_generator import PayloadRejected, WorkerSceneGenerator, job_request_from_payload
+from worker import GenerationWorker, ModelNotConfigured
+
+
+def payload():
+    return {
+        "product": {
+            "name": "Luminária",
+            "image_url": "https://cdn.example.com/lamp.jpg",
+            "notes": "Manter aparência original",
+        },
+        "style": "UGC",
+        "format": "9:16",
+        "scenes": [
+            {"prompt": "Pessoa apresenta a luminária", "duration_seconds": 5},
+            {"prompt": "Close na luminária", "duration_seconds": 5},
+        ],
+    }
+
+
+class FakeAdapter:
+    ready = True
+
+    def __init__(self):
+        self.calls = []
+
+    def generate_scene(self, scene, product):
+        self.calls.append((scene, product))
+        return b"scene-video"
+
+
+class SceneGeneratorTests(unittest.TestCase):
+    def test_parses_and_validates_durable_payload(self):
+        request = job_request_from_payload(payload())
+        self.assertEqual(request.product.name, "Luminária")
+        self.assertEqual(request.style, "UGC")
+        self.assertEqual(len(request.scenes), 2)
+        self.assertEqual(request.scenes[0].duration_seconds, 5)
+
+    def test_generates_each_scene_through_local_worker(self):
+        adapter = FakeAdapter()
+        generator = WorkerSceneGenerator(GenerationWorker(adapter))
+        outputs = generator.generate_scenes(payload())
+        self.assertEqual(outputs, [b"scene-video", b"scene-video"])
+        self.assertEqual(len(adapter.calls), 2)
+        self.assertEqual(adapter.calls[0][1].image_url, "https://cdn.example.com/lamp.jpg")
+
+    def test_rejects_malformed_payload_before_inference(self):
+        adapter = FakeAdapter()
+        generator = WorkerSceneGenerator(GenerationWorker(adapter))
+        invalid = payload()
+        invalid["scenes"] = [{"prompt": "Cena", "duration_seconds": True}]
+        with self.assertRaises(PayloadRejected):
+            generator.generate_scenes(invalid)
+        self.assertEqual(adapter.calls, [])
+
+    def test_rejects_missing_product_and_bad_scene_shape(self):
+        invalid = payload()
+        invalid["product"] = None
+        with self.assertRaises(PayloadRejected):
+            job_request_from_payload(invalid)
+        invalid = payload()
+        invalid["scenes"] = ["não é objeto"]
+        with self.assertRaises(PayloadRejected):
+            job_request_from_payload(invalid)
+
+    def test_fails_closed_when_local_model_is_not_ready(self):
+        class UnreadyAdapter:
+            ready = False
+
+            def generate_scene(self, scene, product):
+                raise AssertionError("inference must not be called")
+
+        generator = WorkerSceneGenerator(GenerationWorker(UnreadyAdapter()))
+        with self.assertRaises(ModelNotConfigured):
+            generator.generate_scenes(payload())
+
+
+if __name__ == "__main__":
+    unittest.main()
