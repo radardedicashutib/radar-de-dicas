@@ -22,6 +22,7 @@ from typing import Mapping
 from scene_planner import ScenePlan
 from worker import (
     GenerationWorker,
+    ModelNotConfigured,
     ProductRequest,
     SceneRequest,
     VideoJobRequest,
@@ -111,5 +112,5 @@ class WorkerSceneGenerator:
     def generate_scenes(self, payload: dict) -> list[bytes]:
         request = job_request_from_payload(payload)
         if not self.worker.ready:
-            raise RuntimeError("O modelo local não está pronto para gerar cenas.")
+            raise ModelNotConfigured("O modelo local não está pronto para gerar cenas.")
         return self.worker.generate(request)
