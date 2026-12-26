@@ -183,3 +183,11 @@ class SupabaseOutboxController:
         if result not in {"scheduled_retry", "dead_lettered", "lease_not_owned"}:
             raise SupabaseDatabaseError("Resposta desconhecida ao reagendar o evento.")
         return result
+
+    def renew(self, event_id: str, worker_id: str) -> bool:
+        """Extend an active lease during long-running model inference."""
+        result = self._rpc("renew_ai_video_outbox_lease", {
+            "p_event_id": self.db._uuid(event_id),
+            "p_worker_id": worker_id,
+        })
+        return result is True
