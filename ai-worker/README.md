@@ -26,7 +26,7 @@ Compartilhe o JSON do resultado para decidir se a máquina atual é adequada. N�
 - `model_runtime.py`: fronteira de inferência local; exige backend e pesos instalados.
 - `wan22_backend.py`: adaptador estrito para pipeline Wan2.2 local injetado; não baixa pesos nem simula inferência.
 - `local_model_adapter.py`: baixa a imagem de referência e encaminha bytes ao runtime.
-- `safe_download.py`: downloader HTTPS com allowlist explícita, validação DNS/IP público, sem redirecionamentos, limite de bytes e validação de assinatura/MIME.
+- `safe_download.py`: downloader HTTPS com allowlist explícita, validação DNS/IP público e conexão fixada ao IP validado (mitiga DNS rebinding), proxy desativado, sem redirecionamentos, limite de bytes e validação de assinatura/MIME.
 - `runtime_preflight.py`: verifica manifesto, presença e SHA-256 dos pesos, licença declarada, suporte I2V/vertical e CUDA; não substitui benchmark.
 - `local_benchmark.py`: mede tempo, tamanho e hash das saídas de um backend local real.
 - `ffmpeg_composer.py` e `ffprobe_validator.py`: composição e validação técnica dos MP4.
