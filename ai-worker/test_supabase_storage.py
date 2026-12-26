@@ -41,6 +41,7 @@ class SupabaseStorageTests(unittest.TestCase):
         self.assertIn("/object/ai-video-results/owner/job/final.mp4", request.full_url)
         self.assertEqual(request.get_header("Content-type"), "video/mp4")
         self.assertEqual(request.data, b"mp4")
+        self.assertEqual(request.get_header("X-upsert"), "true")
 
     def test_head_returns_object_metadata(self):
         response = FakeResponse(
