@@ -75,6 +75,12 @@ class LocalVideoRuntime:
                 False, self.backend_name, "unknown", str(self.model_path),
                 "Diretório local do modelo não encontrado.",
             )
+        backend_ready = getattr(self.backend, "ready", True)
+        if not backend_ready:
+            return RuntimeHealth(
+                False, self.backend_name, "unknown", str(self.model_path),
+                "O backend local informou que ainda não está pronto.",
+            )
         device = str(self.backend.device).strip()
         if not device:
             return RuntimeHealth(
