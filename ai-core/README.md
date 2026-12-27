@@ -53,3 +53,11 @@ JSON UTF-8 com `schema_version`, `dataset_id` e `samples`. Cada amostra contém 
 ## Arquitetura neural própria de vídeo
 
 A decisão técnica e o roteiro de implementação estão em [`VIDEO_MODEL_ARCHITECTURE.md`](VIDEO_MODEL_ARCHITECTURE.md). A proposta é um modelo de difusão latente espaço-temporal condicionado por imagem de produto e texto, treinado do zero pelo projeto. **É uma especificação, não código de modelo treinável**: ainda não há autoencoder neural, rede temporal, pesos próprios nem geração real implementados. O próximo incremento é o protótipo espacial pequeno, com PyTorch opcional, antes de avançar para movimento e difusão.
+
+
+## Primeiro protótipo neural espacial
+
+- `neural_frame_autoencoder.py`: implementa uma arquitetura convolucional própria de encoder/decoder RGB com redução e reconstrução espacial em fator 8, inicialização aleatória e perda MSE. PyTorch é opcional e não é instalado pelo worker.
+- `test_neural_frame_autoencoder.py`: verifica o comportamento sem PyTorch e, quando a dependência estiver instalada, testa dimensões, faixa de pixels, perda e rejeição de entradas inválidas.
+
+**Limite importante:** este é um autoencoder de quadros individuais. Ele ainda não aprende movimento, não condiciona por texto ou imagem de produto e não gera vídeo. Não há treinamento executado nem pesos produzidos. É a primeira peça neural do plano, não o gerador final. O próximo passo é implementar um ciclo de treinamento local reproduzível, com dataset de imagens autorizado e checkpoint verificável.
