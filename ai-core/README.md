@@ -288,3 +288,9 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - `video_tensor_contract.py` valida metadados de layout RGB `[B,C,T,H,W]` e limites observados de pixels normalizados; não inspeciona nem transforma tensores.
 - `video_preprocess_record.py` cria registro JSON auditável e hash SHA-256 para uma operação planejada; não extrai quadros nem grava vídeo.
 - Os testes verificam contratos e registros sintéticos. Ainda é necessário integrar um decodificador local, usar dados autorizados reais e validar a saída em equipamento compatível antes de qualquer treino.
+
+
+## Extração local de quadros
+- `local_video_frame_extractor.py` chama apenas um executável FFmpeg instalado localmente, com uma lista explícita e ordenada de índices de quadro.
+- A rotina não baixa FFmpeg, não envia mídia e não presume consentimento ou licença; verifica se os arquivos de saída esperados existem e não estão vazios.
+- `test_local_video_frame_extractor.py` usa subprocesso simulado. Isso valida montagem do comando e tratamento de erros, mas não substitui um teste com FFmpeg real e um vídeo autorizado.
