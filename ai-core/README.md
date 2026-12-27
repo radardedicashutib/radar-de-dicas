@@ -273,3 +273,11 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - O relatório bloqueia configurações cuja estimativa exceda a memória utilizável.
 - Mesmo quando a estimativa cabe, `ready_to_train` permanece `false`: é obrigatório medir o pico real no hardware-alvo e passar pelos demais gates de dataset, pesos, compatibilidade e qualidade.
 - Não confundir memória RAM do Android com VRAM dedicada de uma GPU nem usar a estimativa como prova de compatibilidade CUDA.
+
+
+## Planejador determinístico de clipes
+
+- `video_clip_sampling.py` cria planos reproduzíveis de índices de quadros para clipes de duração e FPS-alvo configuráveis.
+- Valida metadados de origem, FPS, duração, stride e rejeita fontes curtas demais ou amostragem com índices duplicados.
+- O módulo apenas planeja índices: não decodifica mídia, não redimensiona, não cria tensores e não treina.
+- O plano pode ser usado por um futuro extrator local, desde que este confirme FPS/duração reais via FFprobe e valide cada quadro extraído.
