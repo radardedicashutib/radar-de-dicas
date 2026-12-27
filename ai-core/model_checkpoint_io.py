@@ -28,7 +28,7 @@ def write_checkpoint_manifest(checkpoint_path, manifest_path, *, model_id, model
     }
     target = Path(manifest_path).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return payload
 
 def verify_checkpoint(checkpoint_path, manifest_path):
