@@ -70,3 +70,11 @@ A decisão técnica e o roteiro de implementação estão em [`VIDEO_MODEL_ARCHI
 - O treino recebe lotes de tensores RGB normalizados fornecidos pelo operador. A origem/licença/consentimento e a separação por sessão precisam ser garantidos pelo dataset antes da chamada.
 
 O loop foi implementado, mas **não foi executado para treinar pesos neste repositório**: não há dataset aprovado nem ambiente PyTorch/GPU confirmado. Os testes de treino são condicionais à disponibilidade local de PyTorch; no ambiente padrão, validam que a dependência ausente é reportada sem quebrar os testes gerais.
+
+
+## Primeiro protótipo neural espaço-temporal
+
+- `neural_clip_autoencoder.py`: adiciona encoder/decoder convolucional 3D que recebe clipes RGB em formato `[B, 3, T, H, W]`, reduz resolução espacial e preserva o comprimento temporal na reconstrução.
+- `test_neural_clip_autoencoder.py`: verifica a dependência opcional e, quando PyTorch está disponível, testa formato, faixa de pixels e rejeição de clipes inválidos.
+
+Esse protótipo aprende reconstrução de clipes, não geração a partir de ruído. Ainda não tem atenção temporal, condicionamento de texto/produto, sampler de difusão ou treinamento executado. O autoencoder de quadros e o de clipes são protótipos separados de pesquisa; nenhum deve ser anunciado como gerador pronto.
