@@ -158,6 +158,7 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
 <p>Este modo usa o modelo de vídeo do servidor para criar movimento e cenas a partir da imagem do produto. Não é a animação de fotos do navegador.</p>
 <button id="realAiVideoBtn" onclick="generateAiVideo()" disabled>✨ GERAR VÍDEO COM IA REAL</button>
 <button id="cancelAiVideoBtn" class="secondary hidden" onclick="cancelAiVideo()">Cancelar geração</button>
+<button id="resumeAiVideoBtn" class="secondary hidden" onclick="resumeAiVideoJob()">↻ Retomar acompanhamento</button>
 <div id="realAiVideoStatus" class="status muted">Motor generativo em implantação. Será liberado após validar GPU, modelo e servidor.</div>
 </section>
 <div class="row" id="renderActions"><button id="previewBtn" class="secondary" onclick="generateProductVideo(true)">👀 GERAR PRÉVIA</button><button id="renderBtn" onclick="generateProductVideo(false)">🎬 GERAR MP4 FINAL</button></div>
@@ -195,7 +196,7 @@ async function signUp(){try{await ensureSupabase();const fullName=$('fullName').
 async function resetPassword(){try{await ensureSupabase();const email=$('email').value.trim();if(!email)throw Error('Informe seu e-mail primeiro.');const{error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;msg('authMessage','Se o e-mail estiver cadastrado, você receberá o link de recuperação.','ok');}catch(e){msg('authMessage',e.message,'error');}}
 async function activateTrial(){if(!currentUser?.email_confirmed_at)return;try{const{data:status,error:statusError}=await db.rpc('radar_verificar_teste_cpf');if(!statusError&&status?.ativo){hasTrialAccess=true;localStorage.removeItem('radar_pending_cpf');return;}const cpf=localStorage.getItem('radar_pending_cpf');if(!cpf)return;const{data,error}=await db.rpc('radar_ativar_teste_cpf',{p_cpf:cpf});if(error)throw error;if(data?.ativo||['ativado','ja_ativo','ativo'].includes(String(data?.status||'').toLowerCase())){hasTrialAccess=true;localStorage.removeItem('radar_pending_cpf');localStorage.removeItem('radar_pending_name');}}catch(e){console.warn('Teste por CPF:',e);}}
 async function checkMembership(){isAdmin=currentUser.id===ADMIN_USER_ID;hasPaidMembership=isAdmin;hasTrialAccess=false;if(!isAdmin){try{const{data,error}=await db.rpc('radar_is_paid_member',{p_user:currentUser.id});if(error)throw error;hasPaidMembership=data===true;}catch(e){console.warn('Verificação de plano:',e);}try{const{data,error}=await db.rpc('radar_verificar_teste_cpf');if(!error&&data?.ativo)hasTrialAccess=true;}catch(e){console.warn(e);}try{const{data,error}=await db.from('radar_assinaturas').select('*').eq('user_id',currentUser.id).eq('status','active').order('criado_em',{ascending:false}).limit(1);if(!error&&data?.length){const sub=data[0],expires=sub.data_expiracao?new Date(sub.data_expiracao):null,valid=!expires||expires>new Date(),trial=String(sub.plano||'').toLowerCase().includes('teste');if(valid&&!trial)hasPaidMembership=true;if(valid&&trial)hasTrialAccess=true;}}catch(e){console.warn(e);}}const active=isAdmin||hasPaidMembership||hasTrialAccess;$('membership').textContent=isAdmin?'Administrador':hasPaidMembership?'Assinatura paga ativa':hasTrialAccess?'Teste grátis ativo':'Sem assinatura ativa';$('paidArea').classList.toggle('hidden',!active);$('plansPanel').classList.toggle('hidden',isAdmin||hasPaidMembership);msg('appMessage',active?'Acesso autorizado.':'Seu acesso está limitado. Escolha um plano para continuar.',active?'ok':'error');}
-async function handleSession(session){currentUser=session?.user||null;if(!currentUser){$('authPanel').classList.remove('hidden');$('appArea').classList.add('hidden');return;}$('authPanel').classList.add('hidden');$('appArea').classList.remove('hidden');$('welcome').textContent='Olá!';$('accountEmail').textContent=currentUser.email||'';await activateTrial();await checkMembership();$('welcomeAdmin').classList.toggle('hidden',!isAdmin);await loadWelcomeVideo();}
+async function handleSession(session){currentUser=session?.user||null;if(!currentUser){$('authPanel').classList.remove('hidden');$('appArea').classList.add('hidden');refreshAiVideoControls();return;}$('authPanel').classList.add('hidden');$('appArea').classList.remove('hidden');$('welcome').textContent='Olá!';$('accountEmail').textContent=currentUser.email||'';await activateTrial();await checkMembership();refreshAiVideoControls();$('welcomeAdmin').classList.toggle('hidden',!isAdmin);await loadWelcomeVideo();}
 async function requestPlan(plan){if(!currentUser){msg('authMessage','Entre ou crie uma conta antes de escolher um plano.','error');return;}if(plan==='teste_gratis'){try{const{error}=await db.from('radar_solicitacoes').insert({user_id:currentUser.id,email:currentUser.email,plano:plan,status:'pendente'});if(error)throw error;msg('planStatus','Solicitação do teste grátis registrada.','ok');}catch(e){msg('planStatus','Não foi possível registrar a solicitação: '+e.message,'error');}return;}const choice=window.prompt('Como deseja pagar? Digite PIX ou CARTAO.','PIX');if(choice===null)return;const billing=choice.trim().toUpperCase(),forma_pagamento=billing==='PIX'?'PIX':(['CARTAO','CARTÃO','CREDIT_CARD'].includes(billing)?'CREDIT_CARD':null);if(!forma_pagamento){msg('planStatus','Forma inválida. Escolha PIX ou CARTAO.','error');return;}msg('planStatus','Preparando checkout seguro do Asaas...');try{const{data,error}=await db.functions.invoke('rapid-endpoint',{body:{plano:plan,forma_pagamento}});if(error)throw Error(error.message||'Falha ao criar checkout.');if(!data?.success||!data?.payment_url)throw Error(data?.error||'O Asaas não retornou o link de pagamento.');msg('planStatus','Redirecionando para o pagamento...','ok');location.href=data.payment_url;}catch(e){msg('planStatus','Não foi possível iniciar o pagamento: '+e.message,'error');}}
 async function describeFunctionError(error,fallback){
   const context=error?.context;
@@ -568,10 +569,32 @@ let activeAiVideoJobId=null;
 let aiVideoClientModule=null;
 let aiVideoCancelRequested=false;
 let aiVideoPollErrors=0;
+function aiVideoStoredJobKey(){
+  return currentUser?.id?'robo-ai-video-job:'+currentUser.id:null;
+}
+function readStoredAiVideoJobId(){
+  const key=aiVideoStoredJobKey();
+  if(!key)return null;
+  try{return localStorage.getItem(key)||null;}catch{return null;}
+}
+function saveStoredAiVideoJobId(jobId){
+  const key=aiVideoStoredJobKey();
+  if(!key||typeof jobId!=='string'||!jobId.trim())return;
+  try{localStorage.setItem(key,jobId);}catch(error){console.warn('Não foi possível guardar a referência do trabalho:',error);}
+}
+function clearStoredAiVideoJobId(jobId){
+  const key=aiVideoStoredJobKey();
+  if(!key)return;
+  try{
+    if(!jobId||localStorage.getItem(key)===jobId)localStorage.removeItem(key);
+  }catch(error){console.warn('Não foi possível limpar a referência local do trabalho:',error);}
+}
 function refreshAiVideoControls(){
   const enabled=window.ROBO_AI_VIDEO_CONFIG?.enabled===true;
   const button=$('realAiVideoBtn');
   if(button)button.disabled=!enabled||Boolean(activeAiVideoJobId);
+  const resume=$('resumeAiVideoBtn');
+  if(resume)resume.classList.toggle('hidden',!enabled||!readStoredAiVideoJobId()||Boolean(activeAiVideoJobId));
   if(!enabled)msg('realAiVideoStatus','Motor generativo em implantação. Será liberado após validar GPU, modelo e servidor.');
 }
 async function generateAiVideo(){
@@ -618,6 +641,8 @@ async function generateAiVideo(){
       scenes
     });
     activeAiVideoJobId=created.jobId;
+    saveStoredAiVideoJobId(created.jobId);
+    refreshAiVideoControls();
     $('cancelAiVideoBtn').classList.remove('hidden');
     msg('realAiVideoStatus','Trabalho '+created.jobId+' recebido. Aguardando geração no servidor GPU...');
     aiVideoPollErrors=0;
@@ -636,9 +661,10 @@ async function generateAiVideo(){
         continue;
       }
       msg('realAiVideoStatus','Processamento de IA: '+job.status+' • consulta '+(attempt+1)+'.');
-      if(job.status==='failed')throw Error(job.error||job.message||'A geração não foi concluída.');
-      if(job.status==='cancelled')throw Error('A geração foi cancelada.');
+      if(job.status==='failed'){clearStoredAiVideoJobId(activeAiVideoJobId);throw Error(job.error||job.message||'A geração não foi concluída.');}
+      if(job.status==='cancelled'){clearStoredAiVideoJobId(activeAiVideoJobId);throw Error('A geração foi cancelada.');}
       if(job.status==='completed'){
+        clearStoredAiVideoJobId(activeAiVideoJobId);
         const downloadUrl=job.result?.downloadUrl;
         if(!downloadUrl)throw Error('O servidor concluiu sem fornecer o vídeo para download.');
         msg('realAiVideoStatus','Vídeo generativo pronto. Baixando o MP4...');
@@ -663,6 +689,60 @@ async function generateAiVideo(){
     else msg('realAiVideoStatus','A geração continua no servidor. Consulte novamente mais tarde; o trabalho não foi apagado.');
   }catch(error){
     msg('realAiVideoStatus',error?.message||'Falha ao gerar o vídeo com IA.','error');
+  }finally{
+    activeAiVideoJobId=null;
+    $('cancelAiVideoBtn').classList.add('hidden');
+    refreshAiVideoControls();
+  }
+}
+async function resumeAiVideoJob(){
+  if(window.ROBO_AI_VIDEO_CONFIG?.enabled!==true){
+    msg('realAiVideoStatus','A retomada ficará disponível quando o worker generativo próprio for validado.','error');
+    return;
+  }
+  const jobId=readStoredAiVideoJobId();
+  if(!jobId){refreshAiVideoControls();msg('realAiVideoStatus','Nenhum trabalho salvo para esta conta.','error');return;}
+  if(activeAiVideoJobId){msg('realAiVideoStatus','Já existe um acompanhamento ativo nesta tela.','error');return;}
+  activeAiVideoJobId=jobId;
+  aiVideoCancelRequested=false;
+  aiVideoPollErrors=0;
+  $('cancelAiVideoBtn').classList.remove('hidden');
+  refreshAiVideoControls();
+  try{
+    aiVideoClientModule=aiVideoClientModule||await import('./ai-video-client.js');
+    for(let attempt=0;attempt<720;attempt++){
+      let job;
+      try{
+        job=await aiVideoClientModule.getAiVideoJob(db,jobId);
+        aiVideoPollErrors=0;
+      }catch(error){
+        aiVideoPollErrors++;
+        if(aiVideoPollErrors>3)throw error;
+        msg('realAiVideoStatus','Conexão instável. Retomando a consulta do mesmo trabalho ('+aiVideoPollErrors+'/3)...');
+        await new Promise(resolve=>setTimeout(resolve,5000));
+        continue;
+      }
+      msg('realAiVideoStatus','Trabalho retomado: '+job.status+' • consulta '+(attempt+1)+'.');
+      if(job.status==='failed'||job.status==='cancelled'){
+        clearStoredAiVideoJobId(jobId);
+        throw Error(job.error||job.message||(job.status==='cancelled'?'A geração foi cancelada.':'A geração não foi concluída.'));
+      }
+      if(job.status==='completed'){
+        clearStoredAiVideoJobId(jobId);
+        const url=job.result?.downloadUrl;
+        if(!url)throw Error('O servidor concluiu o trabalho, mas não retornou o link do MP4.');
+        $('downloadVideo').href=url;
+        $('downloadVideo').download='video-ia-retomado.mp4';
+        $('downloadVideo').classList.remove('hidden');
+        msg('realAiVideoStatus','Vídeo concluído. Use “Baixar vídeo MP4” para recuperar o arquivo.','ok');
+        return;
+      }
+      if(aiVideoCancelRequested)return;
+      await new Promise(resolve=>setTimeout(resolve,5000));
+    }
+    msg('realAiVideoStatus','O acompanhamento pausou após o limite desta sessão. O trabalho permanece salvo; toque em “Retomar acompanhamento” novamente.');
+  }catch(error){
+    msg('realAiVideoStatus',error?.message||'Não foi possível retomar o trabalho. A referência foi preservada para nova tentativa.','error');
   }finally{
     activeAiVideoJobId=null;
     $('cancelAiVideoBtn').classList.add('hidden');
