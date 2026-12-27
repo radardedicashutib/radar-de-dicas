@@ -6,12 +6,16 @@ class NeuralDependencyMissing(RuntimeError): pass
 @torch.no_grad() if torch is not None else (lambda f:f)
 def sample_video_latent(model,condition,shape,alpha_bars,*,steps=30,seed=42,device="cpu"):
  if torch is None: raise NeuralDependencyMissing("PyTorch não instalado.")
- if len(shape)!=5 or shape[0]!=condition.shape[0] or steps<2: raise ValueError("shape ou steps inválidos.")
+ if len(shape)!=5 or any(not isinstance(v,int) or isinstance(v,bool) or v<1 for v in shape) or shape[0]!=condition.shape[0]: raise ValueError("shape inválido ou incompatível com condition.")
+ if not isinstance(steps,int) or isinstance(steps,bool) or steps<2: raise ValueError("steps precisa ser inteiro >= 2.")
+ if not isinstance(seed,int) or isinstance(seed,bool) or seed<0: raise ValueError("seed precisa ser inteiro não negativo.")
  if alpha_bars.ndim!=1 or alpha_bars.numel()<2: raise ValueError("alpha_bars inválido.")
+ alpha_bars=alpha_bars.to(device=device)
  if not bool(torch.isfinite(alpha_bars).all()) or bool((alpha_bars<=0).any()) or bool((alpha_bars>1).any()): raise ValueError("alpha_bars deve conter valores finitos em (0,1].")
+ condition=condition.to(device=device)
  generator=torch.Generator(device=device).manual_seed(seed)
  x=torch.randn(shape,generator=generator,device=device)
- schedule=torch.linspace(alpha_bars.numel()-1,0,steps,device=device).long().unique_consecutive()
+ schedule=torch.linspace(alpha_bars.numel()-1,0,min(steps,alpha_bars.numel()),device=device).long().unique_consecutive()
  for i,t in enumerate(schedule):
   ts=torch.full((shape[0],),int(t.item()),device=device,dtype=torch.long)
   eps=model(x,condition,ts)
