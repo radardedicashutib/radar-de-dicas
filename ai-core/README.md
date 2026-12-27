@@ -236,3 +236,24 @@ O relatório JSON informa versão do Python, quantidade de CPUs, RAM total/dispo
 A ausência de NVIDIA/CUDA não impede testes pequenos em CPU, mas pode tornar treinamento de vídeo impraticável. O relatório não mede velocidade real nem confirma memória suficiente para um modelo; isso exige um benchmark local com resolução, duração e lote definidos. Envie o JSON gerado para avaliar a capacidade real da máquina. Não compartilhe caminhos privados ou outros dados que não queira divulgar.
 
 O comando não pode consultar o computador do usuário remotamente: precisa ser executado na máquina de treinamento. O projeto continua sem habilitar geração real até a validação com dados autorizados, checkpoint verificado e teste de MP4.
+
+
+## Relatório observado — Samsung Galaxy A54 5G (Pydroid 3)
+
+Em teste manual realizado no Pydroid 3, o aparelho reportou:
+
+- Modelo Android: `SM-A546E`; SoC/hardware: `s5e8835`; plataforma: `erd8835`.
+- GPU/EGL informada pelo Android: `mali`; família gráfica identificada como ARM Mali-G68; OpenGL ES reportado: 3.2.
+- CPU: 8 processadores lógicos reportados por `os.cpu_count()`.
+- `/proc/meminfo`: MemTotal 7.616.012 kB e MemAvailable 2.596.052 kB no instante da medição (valores variam conforme uso do aparelho).
+- Armazenamento compartilhado: 105,81 GB total e 2,57 GB livres no instante do teste.
+- Um loop Python de um milhão de iterações terminou em aproximadamente 0,4 s no teste pontual. Esse número não é benchmark comparável entre aparelhos nem mede treinamento neural.
+- No ambiente Pydroid consultado, PyTorch, NumPy, OpenCV (cv2), Pillow (PIL), FFmpeg e FFprobe não foram encontrados.
+
+### Decisão de capacidade
+
+O aparelho está validado para executar Python básico e testes leves de lógica/preparação. O teste não demonstra suporte a CUDA: a GPU Mali não é uma GPU NVIDIA CUDA, e a consulta não verificou backend alternativo de aceleração para PyTorch. Também não demonstra capacidade para treinar o gerador de vídeo.
+
+**Não instalar dependências grandes nem iniciar treinamento neste celular nesta etapa**, especialmente com apenas cerca de 2,57 GB livres no armazenamento observado. O A54 pode continuar sendo usado para desenvolvimento leve e inspeção de dados. A validação de treinamento deve ocorrer em um computador local que tenha espaço, memória e acelerador compatíveis, após executar `python ai-worker/doctor.py` nessa própria máquina e medir um benchmark real com clipes autorizados.
+
+Esses valores são uma fotografia do ambiente no momento do teste, não especificações permanentes nem prova de que todos os recursos do aparelho estejam disponíveis ao processo Python. A geração real permanece desabilitada.
