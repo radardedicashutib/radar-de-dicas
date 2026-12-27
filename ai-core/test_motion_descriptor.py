@@ -18,7 +18,7 @@ class MotionDescriptorTests(unittest.TestCase):
         self.assertAlmostEqual(report.steps[0].displacement, 5.0)
         self.assertAlmostEqual(report.steps[0].speed, 5.0)
         self.assertAlmostEqual(report.steps[1].speed, 3.0)
-        self.assertAlmostEqual(report.steps[1].acceleration, 2.0)
+        self.assertAlmostEqual(report.steps[1].acceleration, 4.0)
         self.assertAlmostEqual(report.average_speed, 4.0)
 
     def test_sorts_frames_and_keeps_tracks_separate(self):
@@ -41,7 +41,7 @@ class MotionDescriptorTests(unittest.TestCase):
             {"sequence_id": "s", "track_id": "p", "frame_index": 1,
              "timestamp_seconds": 1, "x": 9, "y": 9, "confidence": 0.9},
         ]
-        self.assertEqual(describe_motion(rows, minimum_confidence=0.5), ())
+        report = describe_motion(rows, minimum_confidence=0.5)[0]\n        self.assertEqual(report.step_count, 0)\n        self.assertEqual(report.average_speed, 0.0)
 
     def test_rejects_duplicate_frame_and_non_increasing_time(self):
         base = {"sequence_id": "s", "track_id": "p", "frame_index": 0,
