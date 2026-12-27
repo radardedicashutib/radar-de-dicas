@@ -265,3 +265,11 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - O cálculo é determinístico e não aloca tensores, não consulta RAM/VRAM e não executa PyTorch.
 - O multiplicador de pico é uma hipótese de planejamento; atenção, gradientes, otimizador, decoder, buffers, fragmentação e implementação real podem alterar muito o consumo.
 - O resultado **não é critério de aprovação de hardware**. Antes de treinar, medir consumo real em um benchmark pequeno, no dispositivo-alvo, com o modelo e a configuração exatos.
+
+
+## Pré-verificação conservadora de memória local
+
+- `local_training_memory_preflight.py` combina a estimativa de tensor com a memória disponível informada pelo operador e uma reserva explícita para o sistema.
+- O relatório bloqueia configurações cuja estimativa exceda a memória utilizável.
+- Mesmo quando a estimativa cabe, `ready_to_train` permanece `false`: é obrigatório medir o pico real no hardware-alvo e passar pelos demais gates de dataset, pesos, compatibilidade e qualidade.
+- Não confundir memória RAM do Android com VRAM dedicada de uma GPU nem usar a estimativa como prova de compatibilidade CUDA.
