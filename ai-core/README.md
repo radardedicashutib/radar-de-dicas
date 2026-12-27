@@ -281,3 +281,10 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - Valida metadados de origem, FPS, duração, stride e rejeita fontes curtas demais ou amostragem com índices duplicados.
 - O módulo apenas planeja índices: não decodifica mídia, não redimensiona, não cria tensores e não treina.
 - O plano pode ser usado por um futuro extrator local, desde que este confirme FPS/duração reais via FFprobe e valide cada quadro extraído.
+
+
+## Contratos de pré-processamento de vídeo
+- `video_clip_sampling.py` calcula índices temporais determinísticos, sem decodificar mídia.
+- `video_tensor_contract.py` valida metadados de layout RGB `[B,C,T,H,W]` e limites observados de pixels normalizados; não inspeciona nem transforma tensores.
+- `video_preprocess_record.py` cria registro JSON auditável e hash SHA-256 para uma operação planejada; não extrai quadros nem grava vídeo.
+- Os testes verificam contratos e registros sintéticos. Ainda é necessário integrar um decodificador local, usar dados autorizados reais e validar a saída em equipamento compatível antes de qualquer treino.
