@@ -23,7 +23,7 @@ class VideoPreprocessRecordTests(unittest.TestCase):
                 sampling_plan=self.plan, output_width=576, output_height=1024)
         with self.assertRaises(ValueError):
             build_preprocess_record(source_id="x", source_sha256="a" * 64,
-                sampling_plan=self.plan, output_width=720, output_height=1280)
+                sampling_plan=self.plan, output_width=720, output_height=1200)
 
     def test_rejects_empty_id_and_unsupported_format(self):
         with self.assertRaises(ValueError):
