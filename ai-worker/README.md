@@ -28,6 +28,22 @@ Camada privada de execução do motor generativo do ROBÔ CRIADOR DE VÍDEOS VIR
 
 Esses componentes são ferramentas de finalização e QA. Os testes cobrem timeline, SRT, plano de áudio, mux local, critérios de exportação e manifesto de entrega. Ainda precisam ser conectados ao runtime generativo próprio e a uma fonte real de narração/música; não afirmam que o modelo já cria apresentadores, demonstrações de produto ou áudio automaticamente.
 
+
+## Dez etapas adicionais de construção própria
+
+1. `render_contract.py`: contrato único de resolução vertical, FPS, duração e quantidade de cenas.
+2. `asset_integrity.py`: confere tamanho e SHA-256 dos arquivos locais de referência antes da composição.
+3. `scene_continuity.py`: bloqueia troca acidental da referência do produto, do apresentador ou do formato entre cenas.
+4. `local_runtime_contract.py`: valida pesos e configuração presentes dentro do diretório autorizado do modelo local; não baixa artefatos.
+5. `finalization_bundle.py`: reúne muxagem local, QA e manifesto num único ponto de finalização; exige metadados reais do FFprobe e não sintetiza voz/música.
+6. `storyboard_contract.py`: valida roteiro comercial com gancho, demonstração visual do produto e CTA.
+7. `audio_asset_guard.py`: reconhece assinaturas de formatos de áudio antes de entregá-los ao FFmpeg local.
+8. `render_provenance.py`: gera trilha reproduzível com versão do motor, revisão do modelo, seed e hashes, sem guardar o prompt em texto.
+9. `compute_budget.py`: impede solicitações locais que excedam limites configurados de quadros, resolução ou memória estimada.
+10. `local_dependency_check.py`: verifica a presença de FFmpeg e FFprobe já instalados; não baixa nem instala dependências.
+
+Cada etapa possui um arquivo de teste próprio. Esses módulos são contratos e proteções de engenharia, não um modelo generativo treinado. A checagem de continuidade depende de identificadores/hash fornecidos pelo futuro gerador; ela não consegue, sozinha, provar visualmente que um rosto ou produto permaneceu igual. O contrato de runtime apenas verifica arquivos locais; não cria pesos nem executa inferência.
+
 ## Testes automatizados
 
 Com Python 3.11:
