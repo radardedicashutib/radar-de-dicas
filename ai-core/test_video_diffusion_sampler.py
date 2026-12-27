@@ -7,4 +7,11 @@ class TestSampler(unittest.TestCase):
  def test_invalid_shape_when_torch_available(self):
   if m.torch is not None:
    with self.assertRaises(ValueError): m.sample_video_latent(None,m.torch.zeros(1,2),(1,1,2),m.torch.ones(4))
+ def test_passes_timestep_to_model(self):
+  if m.torch is not None:
+   seen=[]
+   def model(x,c,t):
+    seen.append(int(t[0])); return m.torch.zeros_like(x)
+   out=m.sample_video_latent(model,m.torch.zeros(1,2),(1,1,2,2,2),m.torch.tensor([.99,.8,.5]),steps=3,seed=7)
+   self.assertEqual(tuple(out.shape),(1,1,2,2,2)); self.assertEqual(seen,[2,1,0])
 if __name__=="__main__": unittest.main()
