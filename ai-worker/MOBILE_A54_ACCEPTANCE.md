@@ -25,3 +25,10 @@ O ROBÔ CRIADOR DE VÍDEOS VIRAIS deve ser utilizável no Samsung Galaxy A54 5G 
 ## Estado atual
 
 A interface já inclui viewport responsivo, regras de layout para telas estreitas, seletores de arquivo, prévia `playsinline`, biblioteca local IndexedDB e download MP4. Esses elementos foram inspecionados no código, mas ainda não foram testados fisicamente no Samsung Galaxy A54 5G. O motor generativo próprio continua desligado até existir backend treinado e validado.
+
+
+## Continuidade de consulta em rede móvel
+
+O frontend mantém o mesmo identificador do trabalho durante a espera. Se uma consulta de status falhar temporariamente por oscilação da rede, o estúdio tenta novamente até três vezes consecutivas, sem criar outro trabalho. Depois desse limite, informa o erro em vez de fingir que a geração continua. O trabalho persistido no servidor não é apagado por uma falha de consulta do navegador.
+
+Essa proteção foi adicionada no cliente, mas a confirmação final exige teste no aparelho físico com Wi-Fi e rede móvel. O estado do trabalho após fechar/reabrir completamente o navegador ainda precisa de um fluxo explícito de retomada; não declarar retomada automática até ela ser implementada e testada.
