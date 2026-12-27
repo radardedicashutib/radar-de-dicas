@@ -36,3 +36,29 @@ def build_frame_batch_manifest(*, source_id, source_sha256, sequence_id, frame_r
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     payload["manifest_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return payload
+
+
+
+def verify_frame_batch_manifest(manifest):
+    """Verify the canonical manifest digest and basic batch/index consistency."""
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest precisa ser um objeto.")
+    supplied = manifest.get("manifest_sha256")
+    if (not isinstance(supplied, str) or len(supplied) != 64
+            or any(c not in "0123456789abcdef" for c in supplied)):
+        raise ValueError("manifest_sha256 inválido.")
+    payload = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    actual = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    if actual != supplied:
+        raise ValueError("hash do manifesto não confere.")
+    batches = payload.get("batches")
+    frame_count = payload.get("frame_count")
+    if not isinstance(batches, list) or not isinstance(frame_count, int) or isinstance(frame_count, bool):
+        raise ValueError("estrutura de lotes inválida.")
+    flattened = [row for batch in batches if isinstance(batch, list) for row in batch]
+    if len(flattened) != frame_count:
+        raise ValueError("quantidade de quadros do manifesto não confere.")
+    if any(not isinstance(row, dict) or row.get("index") != i for i, row in enumerate(flattened)):
+        raise ValueError("índices do manifesto não são contínuos.")
+    return True
