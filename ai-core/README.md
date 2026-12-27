@@ -200,3 +200,13 @@ Cada etapa tem teste. **A rota de exportação MP4 está codificada, mas ainda n
 ## Integração do condicionamento de produto
 
 `product_conditioning_runtime.py` conecta o encoder de texto treinável, o encoder de imagem de referência e o módulo de fusão em um vetor de condição para o denoiser. A integração é testada quanto a formato e valores finitos. Os encoders começam com pesos aleatórios: sem treino supervisionado/alinhado com dados licenciados, eles não compreendem descrições nem preservam semanticamente o produto. O teste de forma não equivale a validação comercial ou geração pronta.
+
+
+## Integração conjunta de condicionamento e rede temporal
+
+- `product_conditioned_video_model.py`: encadeia tokens de texto, imagem RGB do produto, fusão de condicionamento e previsão de ruído em latentes 5D.
+- `video_conditioned_denoiser.py`: aplica atenção temporal própria aos atributos espaço-temporais antes da previsão de ruído.
+- `product_conditioning_runtime.py`: agora registra os encoders e a fusão como submódulos PyTorch, permitindo que o otimizador receba seus parâmetros no treinamento conjunto.
+- `test_product_conditioned_video_model.py`: verifica passagem integrada, gradiente da imagem, registro dos parâmetros e rejeição de lotes desalinhados.
+
+A integração é estrutural e experimental. Os pesos continuam aleatórios; ainda não foi executado treinamento real, não há validação semântica da descrição nem da fidelidade do produto e o decoder atual ainda precisa ser compatibilizado com latentes de difusão treinados. Nenhuma flag de geração foi ativada.
