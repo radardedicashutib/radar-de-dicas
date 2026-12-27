@@ -20,15 +20,9 @@ Antes de baixar pesos para uso comercial, registrar no inventário a licença ex
 
 O número de 24 GB é o requisito publicado para a configuração single-GPU TI2V-5B documentada; não é garantia de velocidade, estabilidade ou qualidade no nosso pipeline. A máquina também precisará de RAM, armazenamento rápido, CPU e versão compatível de CUDA/PyTorch. Só aprovar hardware após benchmark com uma cena real do nosso fluxo.
 
-## Integração planejada
+## Requisitos de comparação (não autorização de instalação)
 
-1. Instalar o código oficial Wan2.2 em ambiente isolado no worker GPU.
-2. Baixar o checkpoint TI2V-5B somente após a revisão de licença e espaço em disco.
-3. Executar uma inferência manual de imagem-para-vídeo com uma imagem de teste.
-4. Medir VRAM máxima, tempo, dimensões, duração e taxa de falha.
-5. Criar um adaptador que implemente `LocalVideoBackend`, chamando o runtime local sem shell e sem API hospedada.
-6. Validar o MP4 com FFprobe antes de conectá-lo ao pipeline persistente.
-7. Só então habilitar um teste ponta a ponta com uma conta de teste.
+A documentação pública desse modelo externo informa configuração TI2V-5B e requisito de GPU de pelo menos 24 GB de VRAM para a execução single-GPU documentada. Esses números não são requisito certificado para o modelo próprio do projeto e não justificam compra de hardware. A arquitetura própria precisa de seu próprio benchmark e perfil de memória.
 
 ## Limites conhecidos
 
@@ -45,3 +39,12 @@ O número de 24 GB é o requisito publicado para a configuração single-GPU TI2
 - Não há artefatos críticos, deformação grosseira nem alteração visível de cor/forma do produto.
 - O worker registra tempo, VRAM máxima, dimensões, duração e hash do resultado.
 - Nenhuma chave de serviço ou credencial aparece no frontend, logs ou repositório.
+
+
+## Regra permanente do projeto
+
+- Priorizar arquitetura, dados e pesos próprios.
+- Não baixar modelos, checkpoints, datasets ou código externo automaticamente.
+- Não contratar GPU em nuvem, API ou serviço pago.
+- Não marcar treinamento ou inferência como concluídos sem execução local comprovada, logs verificáveis e MP4 real aceito.
+- Qualquer exceção de uso de modelo externo exige autorização explícita antes de qualquer download ou instalação.
