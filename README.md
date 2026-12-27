@@ -18,3 +18,8 @@ O objetivo é desenvolver um motor generativo controlado pelo projeto, sem API c
 Foi implementada uma primeira rota experimental de difusão latente espaço-temporal: encoder visual de referência, denoiser condicionado, objetivo de predição de ruído, sampler, passo de treino, manifesto local de clipes, gates de qualidade e preflight. Veja [documentação e limites](./ai-core/README.md#incremento-de-geração-latente-condicionada--etapas-71-a-80).
 
 **Importante:** o código ainda não equivale a vídeo gerado de verdade em produção. Não há pesos treinados, dataset consentido validado, vetor de condicionamento completo integrado, decoder de clipe ligado ao sampler nem MP4 neural testado. A flag da IA permanece desabilitada. Nenhum serviço pago ou API de geração externa foi adicionado.
+
+
+## Runtime neural local — etapas 81–90
+
+Adicionados encoder treinável de texto, fusão texto/imagem, decoder de clipes, treino local 3D, carregamento seguro de checkpoints e exportação de quadros/MP4 com FFmpeg local. A rota completa está em [end_to_end_video_runtime.py](./ai-core/end_to_end_video_runtime.py). Ela permanece experimental e bloqueada sem pesos treinados e avaliação real. Não há API externa ou serviço pago.
