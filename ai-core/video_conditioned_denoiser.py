@@ -34,6 +34,6 @@ if nn is not None:
    h=self.input(noisy_latent); h=h*(1+scale[:,:,None,None,None])+shift[:,:,None,None,None]
    h=h+self.blocks(h)
    return self.output(h)
-def build_video_conditioned_denoiser(latent_channels=32,condition_dim=256,hidden_channels=64):
+def build_video_conditioned_denoiser(latent_channels=64,condition_dim=256,hidden_channels=64):
  if nn is None: raise NeuralDependencyMissing("PyTorch não instalado.")
  return VideoConditionedDenoiser(latent_channels,condition_dim,hidden_channels)
