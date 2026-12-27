@@ -158,3 +158,19 @@ Cada módulo tem teste unitário. Os blocos neurais são inicializados do zero e
 70. `inference_preflight.py`: bloqueia inferência quando checkpoint, validação do modelo ou runtime local não estão prontos.
 
 Cada componente possui teste unitário. O pré-check é deliberadamente conservador: não considera um modelo pronto apenas porque o código existe. Ainda não há checkpoint generativo treinado nem execução de inferência real aprovada.
+
+
+## Incremento de geração latente condicionada — etapas 71 a 80
+
+71. `reference_image_encoder.py`: encoder convolucional próprio para transformar imagem RGB em vetor visual aprendido; inicialização aleatória, sem pesos treinados.
+72. `video_conditioned_denoiser.py`: rede 3D que recebe latente ruidoso e vetor de condicionamento e prevê ruído para cada quadro/posição espacial.
+73. `video_diffusion_objective.py`: objetivo real de treinamento epsilon-prediction em latentes 5D, com ruído amostrado e schedule por timestep.
+74. `video_diffusion_sampler.py`: amostrador DDIM determinístico simplificado para iterar da amostra ruidosa à estimativa limpa.
+75. `video_training_step.py`: passo de otimização com backward, clipping de gradiente e atualização do otimizador.
+76. `video_generation_pipeline.py`: orquestra geração latente, bloqueando execução quando o checkpoint não foi verificado.
+77. `local_clip_manifest.py`: valida manifestos locais de clipes, caminho seguro, grupo de captura, consentimento e SHA-256.
+78. `video_generation_quality.py`: verifica forma, finitude e explosão numérica de latentes antes da decodificação.
+79. `video_model_card.py`: registra hash, passos de treino, dataset e avaliação; impede declarar geração real sem evidência.
+80. `video_generation_preflight.py`: verifica dependências, checkpoint, decoder e pasta de saída antes da inferência.
+
+Cada etapa tem teste unitário. Este incremento conecta componentes de treinamento e amostragem em uma primeira rota neural de difusão latente, mas **ainda não é um gerador utilizável**: os pesos são aleatórios, não existe checkpoint treinado, o vetor de condicionamento ainda precisa ser produzido por encoders treinados e conectados em um fluxo completo, e o decoder/encoder de clipes precisa ser integrado e avaliado. O sampler e o denoiser são protótipos experimentais. Não houve treino de pesos nem renderização MP4 neste incremento. O projeto continua sem serviço externo ou custo contratado.
