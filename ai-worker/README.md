@@ -55,7 +55,8 @@ Cada etapa possui um arquivo de teste próprio. Esses módulos são contratos e 
 6. `training_run_manifest.py`: registra configuração, hash do dataset, revisão do código e início do treino.
 7. `model_safety_policy.py`: bloqueia rede, código remoto, download automático e pesos sem verificação de hash.
 8. `scene_output_quality.py`: aplica verificações estruturais de codec, resolução, duração e faixa de vídeo.
-9–10. Os testes individuais cobrem os contratos de capacidade, integridade, entrada, saída, treino, rastreabilidade e segurança.
+9. `training_dataset_gate.py`: exige quantidade mínima configurável de amostras, consentimento, licença e divisão do dataset.
+10. `product_reference_guard.py`: reconhece JPEG, PNG e WebP e calcula hash da referência do produto antes do condicionamento.
 
 Esses módulos preparam e protegem a futura inferência e o treinamento. **Não treinam um modelo nem produzem vídeo por conta própria.** O treinamento real ainda depende de dataset autorizado, arquitetura neural implementada, pesos iniciais próprios/licenciados e hardware local compatível.
 
