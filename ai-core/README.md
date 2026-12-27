@@ -210,3 +210,14 @@ Cada etapa tem teste. **A rota de exportação MP4 está codificada, mas ainda n
 - `test_product_conditioned_video_model.py`: verifica passagem integrada, gradiente da imagem, registro dos parâmetros e rejeição de lotes desalinhados.
 
 A integração é estrutural e experimental. Os pesos continuam aleatórios; ainda não foi executado treinamento real, não há validação semântica da descrição nem da fidelidade do produto e o decoder atual ainda precisa ser compatibilizado com latentes de difusão treinados. Nenhuma flag de geração foi ativada.
+
+
+## Treinamento conjunto e avaliação real (preparação)
+
+- `authorized_video_training_data.py`: bloqueia treino sem consentimento explícito, licença/origem, clipes em train/validation/test e grupos de captura sem vazamento entre divisões.
+- `video_clip_training.py`: treina reconstrução espaço-temporal e, opcionalmente, salva checkpoint local com manifesto SHA-256.
+- `video_latent_compatibility.py`: verifica encode/decode do autoencoder em clipe de entrada real e confirma canais, dimensões e faixa RGB.
+- `train_product_conditioned_video.py`: carrega checkpoint verificado do autoencoder, congela o decoder/encoder e treina em conjunto os encoders de texto/imagem, fusão e denoiser temporal.
+- `video_quality_evaluation.py`: calcula fidelidade pixelar de ROI do produto (MAE/PSNR com máscara alinhada) e continuidade temporal (diferença entre quadros e aceleração aproximada).
+
+O treino conjunto recebe lotes preparados localmente como `(clipes RGB, token_ids, imagem de referência)`. As máscaras de avaliação do produto precisam ser anotadas/alinhadas; os indicadores são proxies de pixels e não medem identidade semântica nem qualidade perceptual. A execução real permanece pendente de dataset autorizado e hardware local compatível. Não houve treinamento nesta etapa, não há pesos treinados e a flag de geração continua desligada.
