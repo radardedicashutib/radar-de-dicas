@@ -32,8 +32,16 @@ def generate_local_mp4(
         raise RuntimeError("Geração bloqueada: checkpoint não verificado.")
     if denoiser is None or autoencoder is None or condition is None:
         raise ValueError("denoiser, autoencoder e condicionamento são obrigatórios.")
-    if len(latent_shape) != 5 or latent_shape[0] != condition.shape[0]:
-        raise ValueError("latent_shape precisa ser [B,C,T,H,W] e alinhar com condition.")
+    if len(latent_shape) != 5 or any(not isinstance(v, int) or isinstance(v, bool) or v < 1 for v in latent_shape):
+        raise ValueError("latent_shape precisa conter cinco dimensões inteiras positivas [B,C,T,H,W].")
+    if not hasattr(condition, "shape") or len(condition.shape) != 2 or latent_shape[0] != condition.shape[0]:
+        raise ValueError("condition precisa ser [B,D] e alinhar com latent_shape.")
+    if not isinstance(fps, int) or isinstance(fps, bool) or fps < 1:
+        raise ValueError("fps precisa ser inteiro positivo.")
+    if not isinstance(steps, int) or isinstance(steps, bool) or steps < 2:
+        raise ValueError("steps precisa ser inteiro >= 2.")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise ValueError("seed precisa ser inteiro não negativo.")
     denoiser_channels = getattr(denoiser, "latent_channels", None)
     autoencoder_channels = getattr(autoencoder, "latent_channels", None)
     if denoiser_channels is not None and latent_shape[1] != denoiser_channels:
