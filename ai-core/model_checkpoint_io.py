@@ -17,7 +17,11 @@ def write_checkpoint_manifest(checkpoint_path,manifest_path,*,model_id,model_ver
  Path(manifest_path).write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
  return payload
 def verify_checkpoint(checkpoint_path,manifest_path):
- manifest=json.loads(Path(manifest_path).read_text(encoding="utf-8"))
- path=Path(checkpoint_path).resolve()
- if not path.is_file() or manifest.get("checkpoint_file")!=path.name: return False
- return sha256_file(path)==manifest.get("sha256")
+ try:
+  manifest=json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+  path=Path(checkpoint_path).resolve()
+  if not path.is_file() or not isinstance(manifest,dict) or manifest.get("checkpoint_file")!=path.name: return False
+  expected=manifest.get("sha256",manifest.get("checkpoint_sha256"))
+  return isinstance(expected,str) and sha256_file(path)==expected
+ except (OSError,ValueError,TypeError,json.JSONDecodeError):
+  return False
