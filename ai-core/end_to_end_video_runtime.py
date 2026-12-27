@@ -34,6 +34,12 @@ def generate_local_mp4(
         raise ValueError("denoiser, autoencoder e condicionamento são obrigatórios.")
     if len(latent_shape) != 5 or latent_shape[0] != condition.shape[0]:
         raise ValueError("latent_shape precisa ser [B,C,T,H,W] e alinhar com condition.")
+    denoiser_channels = getattr(denoiser, "latent_channels", None)
+    autoencoder_channels = getattr(autoencoder, "latent_channels", None)
+    if denoiser_channels is not None and latent_shape[1] != denoiser_channels:
+        raise ValueError("latent_shape incompatível com os canais do denoiser.")
+    if autoencoder_channels is not None and latent_shape[1] != autoencoder_channels:
+        raise ValueError("latent_shape incompatível com os canais do autoencoder.")
     latent = generate_video_latent(
         denoiser=denoiser,
         condition=condition,
