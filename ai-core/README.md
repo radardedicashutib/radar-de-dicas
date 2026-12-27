@@ -14,13 +14,13 @@ Construir gradualmente modelos, dados, ferramentas e runtime sob controle do pro
 
 ## Ferramentas implementadas
 1. `dataset_manifest.py`: valida estrutura do manifesto, caminhos, hashes e metadados obrigatórios.
-2. `dataset_builder.py`: planeja divisões determinísticas de treino, validação e teste.
-3. `dataset_audit.py`: detecta duplicidades, vazamento entre divisões e metadados de consentimento/origem/licença ausentes.
-4. `media_probe.py`: identifica assinaturas básicas JPEG, PNG, WebP, MP4 e WebM e compara com o tipo declarado.
-5. `media_metadata.py`: lê dimensões e proporção de imagens PNG/JPEG sem bibliotecas externas.
-6. `mp4_metadata.py`: lê duração e dimensões declaradas de faixa de vídeo em contêiner MP4 sem carregar o vídeo inteiro.\n7. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados, metadados MP4 disponíveis e bloqueios de elegibilidade.
+2. `dataset_builder.py`: planeja divisões determinísticas de treino, validação e teste por amostra.\n3. `dataset_group_split.py`: mantém amostras da mesma sessão/origem no mesmo grupo de divisão para reduzir vazamento.
+4. `dataset_audit.py`: detecta duplicidades, vazamento entre divisões e metadados de consentimento/origem/licença ausentes.
+5. `media_probe.py`: identifica assinaturas básicas JPEG, PNG, WebP, MP4 e WebM e compara com o tipo declarado.
+6. `media_metadata.py`: lê dimensões e proporção de imagens PNG/JPEG sem bibliotecas externas.
+7. `mp4_metadata.py`: lê duração e dimensões declaradas de faixa de vídeo em contêiner MP4 sem carregar o vídeo inteiro.\n8. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados, metadados MP4 disponíveis e bloqueios de elegibilidade.
 
-## Limites das verificações
+O planejador por grupo exige um campo de agrupamento explícito, como `group_id`, que deve representar uma sessão de captura ou origem comum. Ele não deduz relações entre amostras nem substitui auditoria de similaridade visual.\n\n## Limites das verificações
 A leitura de dimensões não decodifica integralmente as imagens. A checagem de assinatura não garante que um vídeo ou imagem esteja íntegro. O relatório não comprova direitos autorais, consentimento legal, qualidade visual, fidelidade de produto ou adequação ao treinamento. O leitor de imagem cobre PNG/JPEG. O leitor MP4 extrai duração do filme e dimensões da faixa marcada como vídeo, sem decodificar quadros; arquivos MP4 incompletos ou com estrutura não reconhecida podem não produzir metadados.
 
 ## Etapas de desenvolvimento
