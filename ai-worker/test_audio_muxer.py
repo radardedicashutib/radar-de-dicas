@@ -1,5 +1,4 @@
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,7 +6,7 @@ from audio_mix_plan import AudioMixPlan
 from audio_muxer import AudioMuxError, mux_audio
 
 
-def mp4(): return b"\\x00\\x00\\x00\\x18ftypisomdata"
+def mp4(): return b"\x00\x00\x00\x18ftypisomdata"
 
 
 class AudioMuxerTests(unittest.TestCase):
