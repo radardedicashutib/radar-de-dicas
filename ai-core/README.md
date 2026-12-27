@@ -190,3 +190,8 @@ Cada etapa tem teste unitário. Este incremento conecta componentes de treinamen
 90. `video_generation_smoke_test.py`: exige aprovação de runtime, checkpoint, condicionamento, decoder e MP4 antes de liberar a flag.
 
 Cada etapa tem teste. **A rota de exportação MP4 está codificada, mas ainda não foi executada com pesos treinados.** O autoencoder 3D é um modelo de reconstrução, não um decoder treinado para latentes de difusão; a compatibilidade entre ambos ainda precisa ser aprendida e validada. O encoder de texto e o encoder visual também começam com pesos aleatórios. O denoiser precisa receber embedding de timestep e ser treinado com clipes e condicionamento alinhados. Portanto, o sistema ainda não está pronto para gerar um vídeo neural convincente. O próximo bloqueio real é preparar um dataset local autorizado e executar treino/avaliação em equipamento com PyTorch adequado; não se deve anunciar um teste de geração aprovado até produzir e inspecionar um MP4 real.
+
+
+## Treinamento local da difusão de vídeo (incremento)
+
+`train_video_diffusion.py` executa treino local do denoiser de difusão latente com lotes previamente preparados `(latent, condition)`, amostragem determinística de timesteps, otimização AdamW, clipping de gradiente e validação. Ele não prepara vídeos brutos, não treina o autoencoder nem os codificadores de imagem/texto, e não declara geração pronta. É necessário fornecer latentes e condicionamentos compatíveis produzidos por componentes próprios já treinados. PyTorch e hardware de treino continuam sendo dependências locais opcionais; nenhum serviço hospedado é usado.
