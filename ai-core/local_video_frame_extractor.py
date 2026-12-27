@@ -6,7 +6,7 @@ automatic dataset-consent assumptions are involved.
 from __future__ import annotations
 
 from pathlib import Path
-import re
+import math
 import subprocess
 
 
@@ -35,7 +35,7 @@ def build_ffmpeg_extract_command(*, ffmpeg, source_path, output_pattern, frame_i
 
 def extract_sampled_frames(*, ffmpeg, source_path, output_pattern, frame_indices, timeout_seconds=120):
     if (not isinstance(timeout_seconds, (int, float)) or isinstance(timeout_seconds, bool)
-            or timeout_seconds <= 0):
+            or not math.isfinite(float(timeout_seconds)) or timeout_seconds <= 0):
         raise ValueError("timeout_seconds precisa ser positivo.")
     command = build_ffmpeg_extract_command(
         ffmpeg=ffmpeg, source_path=source_path,
