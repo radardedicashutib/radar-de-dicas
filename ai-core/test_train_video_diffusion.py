@@ -37,6 +37,36 @@ class TestTrainVideoDiffusion(unittest.TestCase):
                 Path(result["checkpoint_path"]), Path(result["manifest_path"])
             ))
 
+    def test_invalid_alpha_schedule_rejected(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch opcional")
+        with self.assertRaises(ValueError):
+            m.train_video_diffusion(None, [object()], [object()], torch.tensor([0.9, float("nan")]))
+
+    def test_mismatched_training_batch_rejected(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch opcional")
+        from video_conditioned_denoiser import build_video_conditioned_denoiser
+        model = build_video_conditioned_denoiser(8, 16, 16)
+        clean = torch.rand(2, 8, 2, 4, 4)
+        condition = torch.rand(1, 16)
+        with self.assertRaises(ValueError):
+            m.train_video_diffusion(model, [(clean, condition)], [(clean, condition)], torch.tensor([0.9, 0.5]))
+
+    def test_non_tensor_batch_rejected(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("PyTorch opcional")
+        from video_conditioned_denoiser import build_video_conditioned_denoiser
+        model = build_video_conditioned_denoiser(8, 16, 16)
+        with self.assertRaises(TypeError):
+            m.train_video_diffusion(model, [(object(), object())], [(object(), object())], torch.tensor([0.9, 0.5]))
+
     def test_empty_validation_rejected(self):
         try:
             import torch
