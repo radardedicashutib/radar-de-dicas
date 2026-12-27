@@ -13,7 +13,7 @@ Camada privada de execução do motor generativo do ROBÔ CRIADOR DE VÍDEOS VIR
 - `model_runtime.py`: fronteira de inferência local; exige backend e pesos instalados.
 - `local_benchmark.py`: mede tempo, tamanho e hash das saídas de um backend local real.
 - `ffmpeg_composer.py` e `ffprobe_validator.py`: composição e validação técnica dos MP4.
-- `pipeline.py`: orquestra geração, composição, validação, armazenamento e confirmação da fila.
+- `pipeline.py`: orquestra geração, composição, validação, armazenamento e confirmação da fila. Antes de compor, exige correspondência exata entre cenas solicitadas e retornadas e valida cada MP4 de cena com FFprobe (H.264, 576×1024 e duração dentro da tolerância); depois valida novamente o MP4 final.
 - `runner.py`: loop de polling com lease, retries e parada graciosa.
 - `doctor.py`: diagnóstico somente de leitura do computador candidato.
 
@@ -69,7 +69,7 @@ cd ai-worker
 python -m unittest discover -v -p "test_*.py"
 ```
 
-O workflow GitHub Actions `AI video worker tests` executa testes do worker, do núcleo de IA e checagem de sintaxe do JavaScript.
+O workflow GitHub Actions `AI video worker tests` executa testes do worker, do núcleo de IA e checagem de sintaxe do JavaScript. A validação individual das cenas foi integrada ao pipeline e coberta por testes de contagem divergente e mídia inválida; os testes unitários usam validadores simulados e não substituem uma geração real com modelo e FFprobe no worker privado.
 
 ## O que falta para a geração profissional real
 
