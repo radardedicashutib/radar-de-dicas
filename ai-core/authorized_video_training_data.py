@@ -12,9 +12,12 @@ def validate_authorized_video_training_manifest(manifest_path):
         raise ValueError("manifesto de dataset inválido: " + "; ".join(issue.message for issue in report.issues[:8]))
     raw = json.loads(path.read_text(encoding="utf-8"))
     groups_by_split = {"train": set(), "validation": set(), "test": set()}
+    video_counts = {"train": 0, "validation": 0, "test": 0}
     for sample in raw["samples"]:
-        if sample.get("media_type") != "video":
-            raise ValueError("treinamento de difusão de clipes exige apenas amostras de vídeo.")
+        if sample.get("media_type") not in ("video", "image"):
+            raise ValueError("tipo de mídia de treinamento inválido.")
+        if sample.get("media_type") == "video":
+            video_counts[sample["split"]] += 1
         if sample.get("consent") is not True:
             raise ValueError("amostra sem consentimento explícito bloqueia treinamento.")
         if not isinstance(sample.get("license"), str) or not sample["license"].strip():
@@ -25,6 +28,8 @@ def validate_authorized_video_training_manifest(manifest_path):
         groups_by_split[sample["split"]].add(group)
     if any(not groups_by_split[name] for name in ("train", "validation", "test")):
         raise ValueError("train, validation e test precisam conter grupos separados.")
+    if any(video_counts[name] == 0 for name in ("train", "validation", "test")):
+        raise ValueError("cada divisão precisa conter ao menos um clipe de vídeo.")
     if groups_by_split["train"] & groups_by_split["validation"] or groups_by_split["train"] & groups_by_split["test"] or groups_by_split["validation"] & groups_by_split["test"]:
         raise ValueError("group_id repetido entre train, validation e test; risco de vazamento.")
     return {"dataset_id": report.dataset_id, "sample_count": report.sample_count,
