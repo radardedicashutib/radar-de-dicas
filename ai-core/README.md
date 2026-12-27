@@ -110,3 +110,19 @@ Cada etapa possui teste próprio. Esses componentes formam uma base experimental
 40. `generation_seed.py`: valida semente inteira para experimentos reproduzíveis.
 
 Cada componente tem teste unitário próprio. Esses módulos organizam entradas e dados para futuros encoders aprendidos; não representam um encoder de texto ou imagem treinado, não geram embeddings semânticos e não habilitam geração de vídeo. A geração real continua desabilitada até haver treinamento e avaliação reproduzíveis.
+
+
+## Incremento de treinamento e condicionamento (10 componentes)
+
+41. `latent_scaling.py`: aplica e desfaz escala explícita de latentes com validação de valores finitos.
+42. `classifier_free_guidance.py`: combina previsões condicionais e incondicionais de ruído segundo a escala CFG.
+43. `temporal_valid_mask.py`: cria máscaras para sequências temporais com padding.
+44. `attention_mask.py`: cria máscara booleana para tokens de padding.
+45. `embedding_table.py`: tabela de embeddings de tokens inicializada do zero, treinável quando PyTorch estiver instalado.
+46. `sinusoidal_position_encoding.py`: gera codificação posicional senoidal para sequências.
+47. `sequence_pooling.py`: calcula média mascarada de vetores de tokens.
+48. `conditioning_dropout.py`: decisão determinística de descarte de condicionamento a partir de valor aleatório fornecido.
+49. `training_batch_contract.py`: valida alinhamento de clipes, IDs de tokens e hashes de referência.
+50. `ema_update.py`: atualização numérica de média móvel exponencial para parâmetros.
+
+Cada componente tem teste unitário. O embedding é apenas uma tabela inicializada aleatoriamente; não existe ainda encoder semântico treinado. As rotinas CFG e EMA são operações matemáticas auxiliares, não comprovam qualidade de vídeo. O treinamento real continua dependendo de dados licenciados/consentidos, PyTorch e capacidade computacional local adequada.
