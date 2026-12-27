@@ -23,10 +23,13 @@ Construir gradualmente modelos, dados, ferramentas e runtime sob controle do pro
 8. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados, metadados MP4 disponíveis e bloqueios de elegibilidade.
 9. `temporal_sequence.py`: valida sequências de quadros, índices, timestamps crescentes e dimensões consistentes.
 10. `temporal_clip_builder.py`: monta janelas temporais ordenadas de quadros para preparar exemplos de clipes de movimento.
+11. `motion_descriptor.py`: calcula deslocamento, velocidade e aceleração aproximada a partir de coordenadas 2D fornecidas para cada track; não detecta pontos no vídeo nem reconhece ações.
 
 O planejador por grupo exige um campo de agrupamento explícito, como `group_id`, que deve representar uma sessão de captura ou origem comum. Ele não deduz relações entre amostras nem substitui auditoria de similaridade visual.
 
 O validador temporal exige `sequence_id`, `frame_index`, `timestamp_seconds`, `width` e `height` por quadro. Identifica índices repetidos, lacunas, timestamps fora de ordem e mudanças de dimensão.\n\nO construtor de clipes recebe quadros com `id`, `sequence_id`, `frame_index` e `timestamp_seconds` e cria janelas de tamanho e avanço configuráveis. Descarta janelas com lacunas ou saltos de tempo excessivos. Ele organiza metadados; não calcula fluxo óptico, não reconhece ações e não cria dados visuais.
+
+O descritor de movimento recebe observações 2D já anotadas/rastreadas (`sequence_id`, `track_id`, `frame_index`, `timestamp_seconds`, `x`, `y` e `confidence` opcional). Calcula deslocamento, componentes de velocidade, rapidez média/máxima e uma aceleração aproximada por track. As coordenadas precisam usar a mesma escala dentro de cada track. O módulo não extrai coordenadas de imagens, não executa visão computacional e não infere significado de ações.
 
 ## Limites das verificações
 A leitura de dimensões não decodifica integralmente as imagens. A checagem de assinatura não garante que um vídeo ou imagem esteja íntegro. O relatório não comprova direitos autorais, consentimento legal, qualidade visual, fidelidade de produto ou adequação ao treinamento. O leitor de imagem cobre PNG/JPEG. O leitor MP4 extrai duração do filme e dimensões da faixa marcada como vídeo, sem decodificar quadros; arquivos MP4 incompletos ou com estrutura não reconhecida podem não produzir metadados.
