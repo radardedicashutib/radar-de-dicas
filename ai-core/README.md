@@ -126,3 +126,19 @@ Cada componente tem teste unitário próprio. Esses módulos organizam entradas 
 50. `ema_update.py`: atualização numérica de média móvel exponencial para parâmetros.
 
 Cada componente tem teste unitário. O embedding é apenas uma tabela inicializada aleatoriamente; não existe ainda encoder semântico treinado. As rotinas CFG e EMA são operações matemáticas auxiliares, não comprovam qualidade de vídeo. O treinamento real continua dependendo de dados licenciados/consentidos, PyTorch e capacidade computacional local adequada.
+
+
+## Incremento de arquitetura e treinamento (10 componentes)
+
+51. `conditioning_projector.py`: projeção neural treinável de vetores de condicionamento já codificados.
+52. `cross_attention.py`: bloco opcional de atenção cruzada para sequências de consulta e condicionamento.
+53. `latent_statistics.py`: estatísticas numéricas para calibração de latentes.
+54. `temporal_pooling.py`: agrupamento médio de atributos de quadros em janelas temporais.
+55. `diffusion_loss_weight.py`: valida pesos positivos por timestep para objetivos de difusão.
+56. `training_config.py`: contrato de hiperparâmetros de treino reproduzível.
+57. `gradient_clip.py`: helper opcional para limitar norma dos gradientes com PyTorch.
+58. `diffusion_timestep_batch.py`: valida índices de timestep alinhados ao lote.
+59. `inference_config.py`: valida passos, guidance e seed para inferência local.
+60. `latent_shape_contract.py`: valida dimensões de latentes espaço-temporais.
+
+Cada módulo tem teste unitário. Os blocos neurais são inicializados do zero e dependem de PyTorch local; não há pesos treinados nem encoder completo. A atenção cruzada ainda precisa ser ligada a encoders efetivamente treinados e validada em clipes reais.
