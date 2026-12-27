@@ -8,7 +8,7 @@ except ImportError:
 class NeuralDependencyMissing(RuntimeError): pass
 if nn is not None:
  class VideoConditionedDenoiser(nn.Module):
-  def __init__(self,latent_channels=32,condition_dim=256,hidden_channels=64):
+  def __init__(self,latent_channels=64,condition_dim=256,hidden_channels=64):
    super().__init__()
    if latent_channels<1 or condition_dim<1 or hidden_channels<8 or hidden_channels%8: raise ValueError("dimensões inválidas.")
    self.input=nn.Conv3d(latent_channels,hidden_channels,3,padding=1)
