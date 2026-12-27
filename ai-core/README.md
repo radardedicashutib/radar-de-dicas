@@ -221,3 +221,18 @@ A integração é estrutural e experimental. Os pesos continuam aleatórios; ain
 - `video_quality_evaluation.py`: calcula fidelidade pixelar de ROI do produto (MAE/PSNR com máscara alinhada) e continuidade temporal (diferença entre quadros e aceleração aproximada).
 
 O treino conjunto recebe lotes preparados localmente como `(clipes RGB, token_ids, imagem de referência)`. As máscaras de avaliação do produto precisam ser anotadas/alinhadas; os indicadores são proxies de pixels e não medem identidade semântica nem qualidade perceptual. A execução real permanece pendente de dataset autorizado e hardware local compatível. Não houve treinamento nesta etapa, não há pesos treinados e a flag de geração continua desligada.
+
+
+## Diagnóstico do computador local (sem instalação)
+
+Execute no próprio computador que será usado para treinamento:
+
+```bash
+python ai-worker/doctor.py
+```
+
+O relatório JSON informa versão do Python, quantidade de CPUs, RAM total/disponível quando o sistema operacional expõe esses dados, espaço total/livre no disco da pasta atual, FFmpeg/FFprobe, GPUs NVIDIA detectadas e estado do PyTorch/CUDA. O diagnóstico é somente de leitura: não instala pacotes, não baixa pesos, não envia vídeos e não inicia treinamento.
+
+A ausência de NVIDIA/CUDA não impede testes pequenos em CPU, mas pode tornar treinamento de vídeo impraticável. O relatório não mede velocidade real nem confirma memória suficiente para um modelo; isso exige um benchmark local com resolução, duração e lote definidos. Envie o JSON gerado para avaliar a capacidade real da máquina. Não compartilhe caminhos privados ou outros dados que não queira divulgar.
+
+O comando não pode consultar o computador do usuário remotamente: precisa ser executado na máquina de treinamento. O projeto continua sem habilitar geração real até a validação com dados autorizados, checkpoint verificado e teste de MP4.
