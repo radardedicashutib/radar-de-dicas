@@ -47,7 +47,14 @@ def train_product_conditioned_video(
     first_batch = train_batches[0]
     if not isinstance(first_batch, (tuple, list)) or len(first_batch) != 3:
         raise ValueError("primeiro lote precisa ser (clipes, tokens, referência).")
-    compatibility_report = validate_clip_latent_compatibility(autoencoder, first_batch[0].to(device, dtype=torch.float32))
+    if not all(isinstance(item, torch.Tensor) for item in first_batch):
+        raise TypeError("todos os itens do primeiro lote precisam ser tensores.")
+    first_clips = first_batch[0]
+    if first_clips.ndim != 5 or first_clips.shape[1] != 3:
+        raise ValueError("primeiro lote precisa conter clipes RGB [B,3,T,H,W].")
+    if not bool(torch.isfinite(first_clips).all()) or bool((first_clips < 0).any()) or bool((first_clips > 1).any()):
+        raise ValueError("clipes do primeiro lote precisam ser finitos e estar em [0,1].")
+    compatibility_report = validate_clip_latent_compatibility(autoencoder, first_clips.to(device, dtype=torch.float32))
     for parameter in autoencoder.parameters():
         parameter.requires_grad_(False)
     model = model.to(device)
