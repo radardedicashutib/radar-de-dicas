@@ -1,8 +1,6 @@
 """Validate aligned training batches without loading tensor frameworks."""
 from __future__ import annotations
 
-import math
-
 
 def validate_training_batch(*, clips, token_ids, reference_hashes):
     if not isinstance(clips, (list, tuple)) or not clips:
