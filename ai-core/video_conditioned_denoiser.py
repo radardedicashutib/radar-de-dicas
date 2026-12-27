@@ -21,6 +21,8 @@ if nn is not None:
   def forward(self,noisy_latent,condition,timesteps=None):
    if noisy_latent.ndim!=5 or noisy_latent.shape[1]!=self.latent_channels: raise ValueError("latente precisa ser [B,C,T,H,W].")
    if condition.ndim!=2 or condition.shape!=(noisy_latent.shape[0],self.condition_dim): raise ValueError("condition precisa ser [B,condition_dim].")
+   if not bool(torch.isfinite(noisy_latent).all()) or not bool(torch.isfinite(condition).all()): raise ValueError("latente/condição contém NaN ou infinito.")
+   if noisy_latent.device!=condition.device or noisy_latent.device!=next(self.parameters()).device: raise ValueError("latente, condição e modelo precisam estar no mesmo dispositivo.")
    if timesteps is None: raise ValueError("timesteps é obrigatório para difusão.")
    if timesteps.ndim!=1 or timesteps.shape[0]!=noisy_latent.shape[0] or timesteps.dtype not in (torch.int32,torch.int64) or bool((timesteps<0).any()): raise ValueError("timesteps precisa ser vetor inteiro [B] não negativo.")
    half=self.time_dim//2
