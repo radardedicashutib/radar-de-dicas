@@ -44,6 +44,21 @@ Esses componentes são ferramentas de finalização e QA. Os testes cobrem timel
 
 Cada etapa possui um arquivo de teste próprio. Esses módulos são contratos e proteções de engenharia, não um modelo generativo treinado. A checagem de continuidade depende de identificadores/hash fornecidos pelo futuro gerador; ela não consegue, sozinha, provar visualmente que um rosto ou produto permaneceu igual. O contrato de runtime apenas verifica arquivos locais; não cria pesos nem executa inferência.
 
+
+## Dez etapas do núcleo de modelo próprio
+
+1. `model_capability.py`: declara e valida se um modelo instalado aceita imagem de referência e gera vídeo no perfil vertical.
+2. `checkpoint_manifest.py`: confere hashes dos pesos locais e bloqueia arquivos ausentes, alterados ou fora da pasta autorizada.
+3. `inference_request.py`: valida os parâmetros de cada pedido de inferência, incluindo seed e hash da imagem do produto.
+4. `inference_result.py`: confere se o MP4 retornado corresponde ao pedido, à seed, à resolução e à duração esperadas.
+5. `model_training_config.py`: valida uma configuração reprodutível de treinamento sem exigir framework de ML.
+6. `training_run_manifest.py`: registra configuração, hash do dataset, revisão do código e início do treino.
+7. `model_safety_policy.py`: bloqueia rede, código remoto, download automático e pesos sem verificação de hash.
+8. `scene_output_quality.py`: aplica verificações estruturais de codec, resolução, duração e faixa de vídeo.
+9–10. Os testes individuais cobrem os contratos de capacidade, integridade, entrada, saída, treino, rastreabilidade e segurança.
+
+Esses módulos preparam e protegem a futura inferência e o treinamento. **Não treinam um modelo nem produzem vídeo por conta própria.** O treinamento real ainda depende de dataset autorizado, arquitetura neural implementada, pesos iniciais próprios/licenciados e hardware local compatível.
+
 ## Testes automatizados
 
 Com Python 3.11:
