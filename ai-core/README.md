@@ -48,3 +48,8 @@ Este núcleo ainda não contém um modelo generativo treinado. Um manifesto ou r
 
 ## Formato do manifesto
 JSON UTF-8 com `schema_version`, `dataset_id` e `samples`. Cada amostra contém `id`, `split`, `media_path`, `sha256`, `media_type`, `source`, `license`, `consent` e `tags`. Divisões permitidas: `train`, `validation`, `test`. Tipos: `image` e `video`. Os caminhos devem ser relativos, sem traversal, URLs ou caminhos absolutos.
+
+
+## Arquitetura neural própria de vídeo
+
+A decisão técnica e o roteiro de implementação estão em [`VIDEO_MODEL_ARCHITECTURE.md`](VIDEO_MODEL_ARCHITECTURE.md). A proposta é um modelo de difusão latente espaço-temporal condicionado por imagem de produto e texto, treinado do zero pelo projeto. **É uma especificação, não código de modelo treinável**: ainda não há autoencoder neural, rede temporal, pesos próprios nem geração real implementados. O próximo incremento é o protótipo espacial pequeno, com PyTorch opcional, antes de avançar para movimento e difusão.
