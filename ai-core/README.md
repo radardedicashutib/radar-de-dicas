@@ -22,10 +22,11 @@ Construir gradualmente modelos, dados, ferramentas e runtime sob controle do pro
 7. `mp4_metadata.py`: lê duração e dimensões declaradas de faixa de vídeo em contêiner MP4 sem carregar o vídeo inteiro.
 8. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados, metadados MP4 disponíveis e bloqueios de elegibilidade.
 9. `temporal_sequence.py`: valida sequências de quadros, índices, timestamps crescentes e dimensões consistentes.
+10. `temporal_clip_builder.py`: monta janelas temporais ordenadas de quadros para preparar exemplos de clipes de movimento.
 
 O planejador por grupo exige um campo de agrupamento explícito, como `group_id`, que deve representar uma sessão de captura ou origem comum. Ele não deduz relações entre amostras nem substitui auditoria de similaridade visual.
 
-O validador temporal exige `sequence_id`, `frame_index`, `timestamp_seconds`, `width` e `height` por quadro. Identifica índices repetidos, lacunas, timestamps fora de ordem e mudanças de dimensão. Não analisa movimento visual nem cria dados de treinamento automaticamente.
+O validador temporal exige `sequence_id`, `frame_index`, `timestamp_seconds`, `width` e `height` por quadro. Identifica índices repetidos, lacunas, timestamps fora de ordem e mudanças de dimensão.\n\nO construtor de clipes recebe quadros com `id`, `sequence_id`, `frame_index` e `timestamp_seconds` e cria janelas de tamanho e avanço configuráveis. Descarta janelas com lacunas ou saltos de tempo excessivos. Ele organiza metadados; não calcula fluxo óptico, não reconhece ações e não cria dados visuais.
 
 ## Limites das verificações
 A leitura de dimensões não decodifica integralmente as imagens. A checagem de assinatura não garante que um vídeo ou imagem esteja íntegro. O relatório não comprova direitos autorais, consentimento legal, qualidade visual, fidelidade de produto ou adequação ao treinamento. O leitor de imagem cobre PNG/JPEG. O leitor MP4 extrai duração do filme e dimensões da faixa marcada como vídeo, sem decodificar quadros; arquivos MP4 incompletos ou com estrutura não reconhecida podem não produzir metadados.
