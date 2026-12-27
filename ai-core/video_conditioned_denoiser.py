@@ -7,6 +7,7 @@ except ImportError:
  torch=None; nn=None
 class NeuralDependencyMissing(RuntimeError): pass
 if nn is not None:
+ from temporal_attention import TemporalSelfAttention
  class VideoConditionedDenoiser(nn.Module):
   def __init__(self,latent_channels=64,condition_dim=256,hidden_channels=64):
    super().__init__()
@@ -16,6 +17,7 @@ if nn is not None:
    self.time=nn.Sequential(nn.Linear(hidden_channels,hidden_channels*2),nn.SiLU(),nn.Linear(hidden_channels*2,hidden_channels*2))
    self.time_dim=hidden_channels
    self.blocks=nn.Sequential(nn.GroupNorm(8,hidden_channels),nn.SiLU(),nn.Conv3d(hidden_channels,hidden_channels,3,padding=1),nn.GroupNorm(8,hidden_channels),nn.SiLU(),nn.Conv3d(hidden_channels,hidden_channels,3,padding=1))
+   self.temporal=TemporalSelfAttention(hidden_channels,heads=8)
    self.output=nn.Conv3d(hidden_channels,latent_channels,3,padding=1)
    self.latent_channels=latent_channels; self.condition_dim=condition_dim
   def forward(self,noisy_latent,condition,timesteps=None):
@@ -35,6 +37,7 @@ if nn is not None:
    scale=scale+ts; shift=shift+th
    h=self.input(noisy_latent); h=h*(1+scale[:,:,None,None,None])+shift[:,:,None,None,None]
    h=h+self.blocks(h)
+   h=self.temporal(h)
    return self.output(h)
 def build_video_conditioned_denoiser(latent_channels=64,condition_dim=256,hidden_channels=64):
  if nn is None: raise NeuralDependencyMissing("PyTorch não instalado.")
