@@ -28,7 +28,7 @@ class LocalTrainingMemoryPreflightTests(unittest.TestCase):
             width=512,
             height=896,
             latent_channels=32,
-            peak_multiplier=8,
+            peak_multiplier=64,
         )
         self.assertEqual(report["status"], "blocked_by_memory_estimate")
         self.assertFalse(report["ready_to_train"])
