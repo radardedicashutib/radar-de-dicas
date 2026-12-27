@@ -23,4 +23,4 @@ def build_render_manifest(final_mp4: bytes, *, job_id: str, product_name: str,
 
 
 def write_render_manifest(manifest: Mapping, path: str | Path) -> None:
-    Path(path).write_text(json.dumps(manifest,ensure_ascii=False,sort_keys=True,indent=2)+"\\n",encoding="utf-8")
+    Path(path).write_text(json.dumps(manifest,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8")
