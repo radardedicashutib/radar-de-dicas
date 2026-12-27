@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - "ai-worker/**"
+      - "ai-core/**"
       - "index.html"
       - "ai-video-client.js"
       - ".github/workflows/ai-worker-tests.yml"
   pull_request:
     paths:
       - "ai-worker/**"
+      - "ai-core/**"
       - "index.html"
       - "ai-video-client.js"
       - ".github/workflows/ai-worker-tests.yml"
@@ -33,6 +35,9 @@ jobs:
       - name: Run AI worker unit tests
         working-directory: ai-worker
         run: python -m unittest discover -v -p "test_*.py"
+      - name: Run first-party AI core tests
+        working-directory: ai-core
+        run: python -m unittest discover -v -p "test_*.py"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -43,7 +48,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, flags=re.S | re.I)
           inline = [item for item in scripts if item.strip()]
           if len(inline) != 1:
               raise SystemExit(f"Esperado 1 script inline, encontrados {len(inline)}")
