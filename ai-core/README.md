@@ -300,3 +300,11 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - `extracted_frame_validator.py` verifica quantidade, integridade básica de arquivo, metadados de imagem e dimensões consistentes dos quadros extraídos. A leitura de metadados não substitui decodificação visual completa.
 - `video_training_batch_manifest.py` agrupa registros de quadros em lotes determinísticos e gera hash do manifesto. Exige hashes SHA-256 por quadro calculados pelo chamador; não lê nem cria os arquivos.
 - Os testes usam PNGs mínimos sintéticos e hashes de teste. Nenhum dado real foi criado, enviado ou usado em treinamento.
+
+
+## Hash real dos quadros e construção de registros
+
+- `frame_file_hash.py` calcula SHA-256 de cada arquivo local em blocos, sem carregar o arquivo inteiro na memória; retorna também o tamanho em bytes.
+- `frame_dataset_builder.py` combina a validação de quantidade/metadados/dimensões com o cálculo do hash real de cada arquivo e cria registros ordenados prontos para alimentar o manifesto de lotes.
+- Os testes verificam o hash contra a biblioteca padrão e usam arquivos PNG mínimos sintéticos. A validação de metadados continua sem decodificação integral; um arquivo com cabeçalho PNG sintético não comprova que uma imagem real decodifica corretamente.
+- Este incremento não executa FFmpeg real, não usa dataset do usuário e não inicia treinamento.
