@@ -41,6 +41,10 @@ button.secondary{background:#123a68;border:1px solid #2789c9}button:disabled{opa
   #videoLibraryPanel .row>button{flex:1 1 100%!important;width:100%}
   #videoLibraryList video,#renderPreview{max-height:52vh!important}
   .welcome-video{aspect-ratio:16/9}
+  header{padding-top:calc(14px + env(safe-area-inset-top))}
+  main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .panel,.product,.scene-preview-card{min-width:0}
+  button,a{touch-action:manipulation}
 }
 .account-strip{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:10px 0 14px;background:#081b34;border:1px solid #234d72;border-radius:12px}.account-copy{display:flex;flex:1 1 180px;min-width:0;flex-direction:column;gap:2px}.account-copy strong{font-size:14px}.account-email{font-size:11px;color:#8faac5;overflow-wrap:anywhere}.account-strip>button{flex:0 0 auto;min-height:36px;padding:8px 13px}.account-strip .status{flex-basis:100%;margin:0;min-height:0}.welcome-admin{margin-top:14px;padding:12px;border:1px solid #28577d;border-radius:12px;background:#081b34}.upload-picker{display:flex;align-items:center;gap:12px;padding:13px;border:1px dashed #3d83b2;border-radius:11px;background:#0b2545;cursor:pointer;margin:0 0 10px}.upload-picker .upload-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#164675;color:#ffbd45;font-size:22px;font-weight:900}.upload-picker strong,.upload-picker small{display:block}.upload-picker strong{font-size:14px}.upload-picker small{margin-top:3px;color:#9eb6d0;font-size:12px}.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}.welcome-admin>button{width:100%}@media(max-width:650px){.account-strip{padding:9px 11px;margin:8px 0 12px}.account-copy{flex-basis:calc(100% - 70px)}.upload-picker{min-height:62px}}
 
