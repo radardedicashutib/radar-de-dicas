@@ -10,7 +10,7 @@ from __future__ import annotations
 
 def train_product_conditioned_video(
     model, autoencoder, train_batches, validation_batches, alpha_bars, *,
-    autoencoder_checkpoint, autoencoder_manifest, epochs=1, learning_rate=1e-4,
+    autoencoder_checkpoint, autoencoder_manifest, dataset_manifest, epochs=1, learning_rate=1e-4,
     device="cpu", max_grad_norm=1.0, seed=42, output_directory=None,
 ):
     try:
@@ -18,11 +18,12 @@ def train_product_conditioned_video(
     except ImportError as exc:
         raise RuntimeError("PyTorch local é obrigatório para treinamento.") from exc
     from pathlib import Path
-    from model_checkpoint_io import verify_checkpoint, write_checkpoint_manifest
+    from model_checkpoint_io import write_checkpoint_manifest
+    from video_checkpoint_loader import load_verified_state_dict
+    from authorized_video_training_data import validate_authorized_video_training_manifest
     from video_diffusion_objective import diffusion_epsilon_loss
 
-    if not verify_checkpoint(autoencoder_checkpoint, autoencoder_manifest):
-        raise RuntimeError("Autoencoder bloqueado: checkpoint ausente ou SHA-256 inválido.")
+    dataset_report = validate_authorized_video_training_manifest(dataset_manifest)
     if not isinstance(epochs, int) or isinstance(epochs, bool) or epochs < 1:
         raise ValueError("epochs precisa ser inteiro positivo.")
     if learning_rate <= 0 or max_grad_norm <= 0:
@@ -39,7 +40,9 @@ def train_product_conditioned_video(
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
         raise ValueError("seed inválida.")
 
-    autoencoder = autoencoder.to(device).eval()
+    autoencoder = autoencoder.to(device)
+    load_verified_state_dict(autoencoder, autoencoder_checkpoint, autoencoder_manifest, device=device)
+    autoencoder.eval()
     for parameter in autoencoder.parameters():
         parameter.requires_grad_(False)
     model = model.to(device)
@@ -107,7 +110,7 @@ def train_product_conditioned_video(
             raise ValueError("lotes vazios após validação.")
         history.append({"epoch": epoch + 1, "train_epsilon_mse": sum(train_losses)/len(train_losses), "validation_epsilon_mse": sum(validation_losses)/len(validation_losses)})
 
-    result = {"history": history, "scope": "joint-product-text-latent-video-diffusion", "trained_in_this_call": True, "video_generation_ready": False, "autoencoder_frozen": True}
+    result = {"history": history, "scope": "joint-product-text-latent-video-diffusion", "trained_in_this_call": True, "video_generation_ready": False, "autoencoder_frozen": True, "dataset_preflight": dataset_report}
     if output_directory is not None:
         root = Path(output_directory).expanduser().resolve()
         root.mkdir(parents=True, exist_ok=True)
