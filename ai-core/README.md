@@ -18,10 +18,10 @@ Construir gradualmente modelos, dados, ferramentas e runtime sob controle do pro
 3. `dataset_audit.py`: detecta duplicidades, vazamento entre divisões e metadados de consentimento/origem/licença ausentes.
 4. `media_probe.py`: identifica assinaturas básicas JPEG, PNG, WebP, MP4 e WebM e compara com o tipo declarado.
 5. `media_metadata.py`: lê dimensões e proporção de imagens PNG/JPEG sem bibliotecas externas.
-6. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados e bloqueios de elegibilidade.
+6. `mp4_metadata.py`: lê duração e dimensões declaradas de faixa de vídeo em contêiner MP4 sem carregar o vídeo inteiro.\n7. `dataset_report.py`: gera resumo JSON com contagens, formatos identificados, metadados MP4 disponíveis e bloqueios de elegibilidade.
 
 ## Limites das verificações
-A leitura de dimensões não decodifica integralmente as imagens. A checagem de assinatura não garante que um vídeo ou imagem esteja íntegro. O relatório não comprova direitos autorais, consentimento legal, qualidade visual, fidelidade de produto ou adequação ao treinamento. O leitor de metadados atual cobre PNG e JPEG; não mede duração ou resolução de vídeos.
+A leitura de dimensões não decodifica integralmente as imagens. A checagem de assinatura não garante que um vídeo ou imagem esteja íntegro. O relatório não comprova direitos autorais, consentimento legal, qualidade visual, fidelidade de produto ou adequação ao treinamento. O leitor de imagem cobre PNG/JPEG. O leitor MP4 extrai duração do filme e dimensões da faixa marcada como vídeo, sem decodificar quadros; arquivos MP4 incompletos ou com estrutura não reconhecida podem não produzir metadados.
 
 ## Etapas de desenvolvimento
 1. Contratos de dados e manifesto verificável.
