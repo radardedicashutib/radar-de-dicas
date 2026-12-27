@@ -41,7 +41,9 @@ class MotionDescriptorTests(unittest.TestCase):
             {"sequence_id": "s", "track_id": "p", "frame_index": 1,
              "timestamp_seconds": 1, "x": 9, "y": 9, "confidence": 0.9},
         ]
-        report = describe_motion(rows, minimum_confidence=0.5)[0]\n        self.assertEqual(report.step_count, 0)\n        self.assertEqual(report.average_speed, 0.0)
+        report = describe_motion(rows, minimum_confidence=0.5)[0]
+        self.assertEqual(report.step_count, 0)
+        self.assertEqual(report.average_speed, 0.0)
 
     def test_rejects_duplicate_frame_and_non_increasing_time(self):
         base = {"sequence_id": "s", "track_id": "p", "frame_index": 0,
