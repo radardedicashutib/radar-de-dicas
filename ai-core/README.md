@@ -78,3 +78,19 @@ O loop foi implementado, mas **não foi executado para treinar pesos neste repos
 - `test_neural_clip_autoencoder.py`: verifica a dependência opcional e, quando PyTorch está disponível, testa formato, faixa de pixels e rejeição de clipes inválidos.
 
 Esse protótipo aprende reconstrução de clipes, não geração a partir de ruído. Ainda não tem atenção temporal, condicionamento de texto/produto, sampler de difusão ou treinamento executado. O autoencoder de quadros e o de clipes são protótipos separados de pesquisa; nenhum deve ser anunciado como gerador pronto.
+
+
+## Dez etapas do núcleo de difusão
+
+1. `diffusion_schedule.py`: cronograma linear de beta e mistura de ruído para vetores.
+2. `timestep_embedding.py`: embedding sinusoidal de timestep.
+3. `conditioning_contract.py`: contrato validado para prompt, hash da referência e guidance.
+4. `temporal_attention.py`: atenção temporal opcional sobre tensores latentes 3D.
+5. `residual_block_3d.py`: bloco residual convolucional 3D.
+6. `latent_denoiser.py`: protótipo de preditor de ruído em latentes de vídeo.
+7. `diffusion_sampler.py`: ciclo determinístico simplificado de amostragem latente.
+8. `diffusion_training_step.py`: perda MSE de predição de ruído para treino local.
+9. `model_checkpoint_io.py`: manifesto local e verificação SHA-256 de checkpoint.
+10. `generation_contract.py`: contrato de formato vertical, quadros, FPS, seed e referência.
+
+Cada etapa possui teste próprio. Esses componentes formam uma base experimental, não uma pipeline de vídeo comercial validada. O sampler atual é uma implementação didática mínima e os módulos de rede dependem de PyTorch opcional. Ainda não há texto codificado em embeddings semânticos, encoder de referência conectado ao denoiser, treino real, pesos treinados ou MP4 gerado. A validação de 9:16 exige proporção vertical correta (largura × 16 = altura × 9).
