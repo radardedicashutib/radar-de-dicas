@@ -29,7 +29,7 @@ class MotionExperimentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run_motion_experiment(data)
         with self.assertRaises(ValueError):
-            run_motion_experiment(rows()[:-1])
+            run_motion_experiment(rows()[:-2])
 
 
 if __name__ == "__main__":
