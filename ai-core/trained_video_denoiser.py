@@ -9,7 +9,7 @@ def load_trained_video_denoiser(
     checkpoint_path,
     manifest_path,
     *,
-    latent_channels=32,
+    latent_channels=64,
     condition_dim=256,
     hidden_channels=64,
     device="cpu",
