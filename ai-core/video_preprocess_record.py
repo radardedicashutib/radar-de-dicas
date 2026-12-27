@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import PurePosixPath
 
 
 def build_preprocess_record(*, source_id, source_sha256, sampling_plan, output_width, output_height, pixel_format="rgb24"):
