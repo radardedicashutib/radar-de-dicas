@@ -1,7 +1,8 @@
 import tempfile
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
-from unittest.mock import patch, SimpleNamespace
+from unittest.mock import patch
 
 from local_video_frame_extractor import build_ffmpeg_extract_command, extract_sampled_frames
 
