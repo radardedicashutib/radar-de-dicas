@@ -5,7 +5,7 @@ try:
  from torch import nn
 except ImportError:
  torch=None; nn=None
-from residual_block_3d import ResidualBlock3D
+if torch is not None:\n from residual_block_3d import ResidualBlock3D
 class NeuralDependencyMissing(RuntimeError): pass
 if nn is not None:
  class LatentDenoiser3D(nn.Module):
