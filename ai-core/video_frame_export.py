@@ -2,9 +2,9 @@
 from __future__ import annotations
 from pathlib import Path
 def export_clip_frames(frames,output_directory):
+ if getattr(frames,"ndim",None)!=5 or not hasattr(frames,"shape") or frames.shape[0]!=1 or frames.shape[1]!=3: raise ValueError("esperado [1,3,T,H,W].")
  try: from PIL import Image
  except ImportError as exc: raise RuntimeError("Pillow local é necessário para exportar quadros.") from exc
- if getattr(frames,"ndim",None)!=5 or frames.shape[0]!=1 or frames.shape[1]!=3: raise ValueError("esperado [1,3,T,H,W].")
  root=Path(output_directory).expanduser().resolve(); root.mkdir(parents=True,exist_ok=True)
  written=[]
  for i in range(frames.shape[2]):
