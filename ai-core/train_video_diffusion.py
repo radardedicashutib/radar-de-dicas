@@ -1,14 +1,20 @@
-"""Train the first-party latent video denoiser from locally prepared tensors."""
+"""Train and optionally persist the first-party latent video denoiser."""
 from __future__ import annotations
 
-def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, *,
-                          epochs=1, learning_rate=1e-4, device="cpu",
-                          max_grad_norm=1.0, seed=42):
+
+def train_video_diffusion(
+    model, train_batches, validation_batches, alpha_bars, *,
+    epochs=1, learning_rate=1e-4, device="cpu",
+    max_grad_norm=1.0, seed=42, output_directory=None,
+):
     try:
         import torch
     except ImportError as exc:
         raise RuntimeError("PyTorch local é obrigatório para treinamento.") from exc
+    from pathlib import Path
+    from model_checkpoint_io import write_checkpoint_manifest
     from video_diffusion_objective import diffusion_epsilon_loss
+
     if not isinstance(epochs, int) or isinstance(epochs, bool) or epochs < 1:
         raise ValueError("epochs precisa ser inteiro positivo.")
     if learning_rate <= 0 or max_grad_norm <= 0:
@@ -19,6 +25,16 @@ def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, 
         raise RuntimeError("CUDA não está disponível.")
     if alpha_bars.ndim != 1 or alpha_bars.numel() < 2:
         raise ValueError("alpha_bars inválido.")
+    train_batches = list(train_batches)
+    validation_batches = list(validation_batches)
+    if not train_batches or not validation_batches:
+        raise ValueError("treino e validação precisam conter lotes.")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise ValueError("seed precisa ser inteiro não negativo.")
+
+    torch.manual_seed(seed)
+    if device == "cuda":
+        torch.cuda.manual_seed_all(seed)
     alpha_bars = alpha_bars.to(device)
     model = model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
@@ -28,6 +44,8 @@ def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, 
         model.train()
         train_losses = []
         for batch in train_batches:
+            if not isinstance(batch, (tuple, list)) or len(batch) < 2:
+                raise ValueError("cada lote precisa conter latente e condicionamento.")
             clean, condition = batch[:2]
             clean = clean.to(device=device, dtype=torch.float32)
             condition = condition.to(device=device, dtype=torch.float32)
@@ -41,12 +59,12 @@ def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, 
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
             optimizer.step()
             train_losses.append(float(loss.detach().cpu()))
-        if not train_losses:
-            raise ValueError("treino sem lotes.")
         model.eval()
         val_losses = []
         with torch.no_grad():
             for batch in validation_batches:
+                if not isinstance(batch, (tuple, list)) or len(batch) < 2:
+                    raise ValueError("cada lote precisa conter latente e condicionamento.")
                 clean, condition = batch[:2]
                 clean = clean.to(device=device, dtype=torch.float32)
                 condition = condition.to(device=device, dtype=torch.float32)
@@ -54,11 +72,36 @@ def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, 
                 noise = torch.zeros_like(clean)
                 loss = diffusion_epsilon_loss(model, clean, condition, alpha_bars, ts, noise=noise)
                 val_losses.append(float(loss.cpu()))
-        if not val_losses:
-            raise ValueError("validação sem lotes.")
-        history.append({"epoch": epoch + 1,
-                        "train_epsilon_mse": sum(train_losses) / len(train_losses),
-                        "validation_epsilon_mse": sum(val_losses) / len(val_losses)})
-    return {"history": history, "scope": "latent-epsilon-diffusion",
-            "trained_in_this_call": True, "video_generation_ready": False,
-            "note": "A prontidão exige autoencoder, condicionadores e checkpoint compatíveis validados."}
+        history.append({
+            "epoch": epoch + 1,
+            "train_epsilon_mse": sum(train_losses) / len(train_losses),
+            "validation_epsilon_mse": sum(val_losses) / len(val_losses),
+        })
+
+    result = {
+        "history": history,
+        "scope": "latent-epsilon-diffusion",
+        "trained_in_this_call": True,
+        "video_generation_ready": False,
+        "checkpoint_saved": False,
+        "note": "A prontidão exige autoencoder, condicionadores e checkpoint compatíveis validados.",
+    }
+    if output_directory is not None:
+        root = Path(output_directory).expanduser().resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        checkpoint = root / "video-denoiser-state.pt"
+        manifest = root / "video-denoiser-manifest.json"
+        torch.save(model.state_dict(), checkpoint)
+        metadata = write_checkpoint_manifest(
+            checkpoint, manifest,
+            model_id="ge-first-party-video-denoiser",
+            model_version="0.1.0",
+            architecture="video-conditioned-denoiser",
+        )
+        result.update({
+            "checkpoint_saved": True,
+            "checkpoint_path": str(checkpoint),
+            "manifest_path": str(manifest),
+            "checkpoint_sha256": metadata["sha256"],
+        })
+    return result
