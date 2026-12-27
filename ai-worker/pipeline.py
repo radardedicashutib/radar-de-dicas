@@ -109,8 +109,27 @@ class VideoJobPipeline:
             key = result_key(job.owner_id, job.job_id)
             self.jobs.mark_generating(job.job_id)
             scenes = self.generator.generate_scenes(job.payload)
-            if not scenes or any(not isinstance(item, bytes) or not item for item in scenes):
-                raise PipelineError("O modelo não retornou cenas válidas.")
+            expected_scenes = job.payload.get("scenes") if isinstance(job.payload, dict) else None
+            if not isinstance(expected_scenes, list) or not expected_scenes:
+                raise PipelineError("O trabalho não contém a lista original de cenas para conferência.")
+            if not isinstance(scenes, (list, tuple)) or len(scenes) != len(expected_scenes):
+                raise PipelineError("A quantidade de vídeos retornados não corresponde à quantidade de cenas solicitadas.")
+            if any(not isinstance(item, bytes) or not item for item in scenes):
+                raise PipelineError("O modelo não retornou todas as cenas em arquivos válidos.")
+
+            # Validate each generated scene as a real vertical H.264 MP4 before
+            # composition. The final composed MP4 is validated again below.
+            for index, (scene_bytes, scene_request) in enumerate(zip(scenes, expected_scenes)):
+                if not isinstance(scene_request, dict):
+                    raise PipelineError("Os dados da cena " + str(index + 1) + " são inválidos.")
+                duration = scene_request.get("duration_seconds")
+                if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration < 2 or duration > 10:
+                    raise PipelineError("A duração solicitada para a cena " + str(index + 1) + " é inválida.")
+                self.media_validator.validate(
+                    scene_bytes,
+                    min_duration=max(0.5, float(duration) - 0.75),
+                    max_duration=float(duration) + 0.75,
+                )
 
             mp4 = self.composer.compose(scenes, job.payload)
             validate_mp4_bytes(mp4)
