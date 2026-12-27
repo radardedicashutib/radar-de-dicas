@@ -22,6 +22,8 @@ class ProductConditionedVideoModelTests(unittest.TestCase):
         self.assertTrue(bool(torch.isfinite(prediction).all()))
         prediction.square().mean().backward()
         self.assertIsNotNone(image.grad)
+        registered = list(model.parameters())
+        self.assertTrue(any(parameter is model.conditioning.image_encoder.features[0].weight for parameter in registered))
         self.assertTrue(bool(torch.isfinite(image.grad).all()))
 
     def test_rejects_misaligned_batch_before_encoder(self):
