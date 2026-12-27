@@ -1,0 +1,64 @@
+"""Train the first-party latent video denoiser from locally prepared tensors."""
+from __future__ import annotations
+
+def train_video_diffusion(model, train_batches, validation_batches, alpha_bars, *,
+                          epochs=1, learning_rate=1e-4, device="cpu",
+                          max_grad_norm=1.0, seed=42):
+    try:
+        import torch
+    except ImportError as exc:
+        raise RuntimeError("PyTorch local é obrigatório para treinamento.") from exc
+    from video_diffusion_objective import diffusion_epsilon_loss
+    if not isinstance(epochs, int) or isinstance(epochs, bool) or epochs < 1:
+        raise ValueError("epochs precisa ser inteiro positivo.")
+    if learning_rate <= 0 or max_grad_norm <= 0:
+        raise ValueError("learning_rate e max_grad_norm precisam ser positivos.")
+    if device not in ("cpu", "cuda"):
+        raise ValueError("device precisa ser cpu ou cuda.")
+    if device == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA não está disponível.")
+    if alpha_bars.ndim != 1 or alpha_bars.numel() < 2:
+        raise ValueError("alpha_bars inválido.")
+    alpha_bars = alpha_bars.to(device)
+    model = model.to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
+    generator = torch.Generator(device=device).manual_seed(seed)
+    history = []
+    for epoch in range(epochs):
+        model.train()
+        train_losses = []
+        for batch in train_batches:
+            clean, condition = batch[:2]
+            clean = clean.to(device=device, dtype=torch.float32)
+            condition = condition.to(device=device, dtype=torch.float32)
+            ts = torch.randint(0, alpha_bars.numel(), (clean.shape[0],),
+                               generator=generator, device=device)
+            optimizer.zero_grad(set_to_none=True)
+            loss = diffusion_epsilon_loss(model, clean, condition, alpha_bars, ts)
+            if not bool(torch.isfinite(loss)):
+                raise RuntimeError("loss de treinamento não finito.")
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            optimizer.step()
+            train_losses.append(float(loss.detach().cpu()))
+        if not train_losses:
+            raise ValueError("treino sem lotes.")
+        model.eval()
+        val_losses = []
+        with torch.no_grad():
+            for batch in validation_batches:
+                clean, condition = batch[:2]
+                clean = clean.to(device=device, dtype=torch.float32)
+                condition = condition.to(device=device, dtype=torch.float32)
+                ts = torch.zeros((clean.shape[0],), device=device, dtype=torch.long)
+                noise = torch.zeros_like(clean)
+                loss = diffusion_epsilon_loss(model, clean, condition, alpha_bars, ts, noise=noise)
+                val_losses.append(float(loss.cpu()))
+        if not val_losses:
+            raise ValueError("validação sem lotes.")
+        history.append({"epoch": epoch + 1,
+                        "train_epsilon_mse": sum(train_losses) / len(train_losses),
+                        "validation_epsilon_mse": sum(val_losses) / len(val_losses)})
+    return {"history": history, "scope": "latent-epsilon-diffusion",
+            "trained_in_this_call": True, "video_generation_ready": False,
+            "note": "A prontidão exige autoencoder, condicionadores e checkpoint compatíveis validados."}
