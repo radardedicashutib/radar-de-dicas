@@ -61,3 +61,12 @@ A decisão técnica e o roteiro de implementação estão em [`VIDEO_MODEL_ARCHI
 - `test_neural_frame_autoencoder.py`: verifica o comportamento sem PyTorch e, quando a dependência estiver instalada, testa dimensões, faixa de pixels, perda e rejeição de entradas inválidas.
 
 **Limite importante:** este é um autoencoder de quadros individuais. Ele ainda não aprende movimento, não condiciona por texto ou imagem de produto e não gera vídeo. Não há treinamento executado nem pesos produzidos. É a primeira peça neural do plano, não o gerador final. O próximo passo é implementar um ciclo de treinamento local reproduzível, com dataset de imagens autorizado e checkpoint verificável.
+
+
+## Treinamento local do protótipo espacial
+
+- `train_frame_autoencoder.py`: ciclo de treino local com AdamW, seed, validação separada, MSE e salvamento de `state_dict` sem baixar pesos ou dados.
+- O manifesto local registra configuração, métricas por época e SHA-256 do checkpoint; `video_generation_ready` permanece explicitamente falso.
+- O treino recebe lotes de tensores RGB normalizados fornecidos pelo operador. A origem/licença/consentimento e a separação por sessão precisam ser garantidos pelo dataset antes da chamada.
+
+O loop foi implementado, mas **não foi executado para treinar pesos neste repositório**: não há dataset aprovado nem ambiente PyTorch/GPU confirmado. Os testes de treino são condicionais à disponibilidade local de PyTorch; no ambiente padrão, validam que a dependência ausente é reportada sem quebrar os testes gerais.
