@@ -257,3 +257,11 @@ O aparelho está validado para executar Python básico e testes leves de lógica
 **Não instalar dependências grandes nem iniciar treinamento neste celular nesta etapa**, especialmente com apenas cerca de 2,57 GB livres no armazenamento observado. O A54 pode continuar sendo usado para desenvolvimento leve e inspeção de dados. A validação de treinamento deve ocorrer em um computador local que tenha espaço, memória e acelerador compatíveis, após executar `python ai-worker/doctor.py` nessa própria máquina e medir um benchmark real com clipes autorizados.
 
 Esses valores são uma fotografia do ambiente no momento do teste, não especificações permanentes nem prova de que todos os recursos do aparelho estejam disponíveis ao processo Python. A geração real permanece desabilitada.
+
+
+## Estimativa preliminar de memória para treino de clipes
+
+- `video_training_memory_estimator.py` calcula o tamanho aproximado de um lote RGB e do tensor latente, além de uma estimativa de pico configurável para planejamento.
+- O cálculo é determinístico e não aloca tensores, não consulta RAM/VRAM e não executa PyTorch.
+- O multiplicador de pico é uma hipótese de planejamento; atenção, gradientes, otimizador, decoder, buffers, fragmentação e implementação real podem alterar muito o consumo.
+- O resultado **não é critério de aprovação de hardware**. Antes de treinar, medir consumo real em um benchmark pequeno, no dispositivo-alvo, com o modelo e a configuração exatos.
