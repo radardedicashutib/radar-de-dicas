@@ -17,5 +17,25 @@ class EndToEndVideoRuntimeTests(unittest.TestCase):
             )
 
 
+    def test_rejects_latent_channel_mismatch_before_runtime(self):
+        class Denoiser:
+            latent_channels = 32
+            condition_dim = 16
+        class Autoencoder:
+            latent_channels = 64
+        import torch
+        with self.assertRaisesRegex(ValueError, "canais do denoiser"):
+            generate_local_mp4(
+                denoiser=Denoiser(),
+                condition=torch.zeros(1, 16),
+                latent_shape=(1, 64, 2, 2, 2),
+                alpha_bars=object(),
+                checkpoint_verified=True,
+                autoencoder=Autoencoder(),
+                frame_directory="/tmp/should-not-be-created",
+                output_path="/tmp/should-not-be-created.mp4",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
