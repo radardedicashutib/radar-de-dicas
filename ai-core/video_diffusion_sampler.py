@@ -6,7 +6,11 @@ class NeuralDependencyMissing(RuntimeError): pass
 @torch.no_grad() if torch is not None else (lambda f:f)
 def sample_video_latent(model,condition,shape,alpha_bars,*,steps=30,seed=42,device="cpu"):
  if torch is None: raise NeuralDependencyMissing("PyTorch não instalado.")
+ if device not in ("cpu","cuda"): raise ValueError("device precisa ser cpu ou cuda.")
+ if device=="cuda" and not torch.cuda.is_available(): raise NeuralDependencyMissing("CUDA não está disponível.")
+ if not isinstance(condition,torch.Tensor) or condition.ndim!=2: raise ValueError("condition precisa ser tensor [B,D].")
  if len(shape)!=5 or any(not isinstance(v,int) or isinstance(v,bool) or v<1 for v in shape) or shape[0]!=condition.shape[0]: raise ValueError("shape inválido ou incompatível com condition.")
+ if not bool(torch.isfinite(condition).all()): raise ValueError("condition contém NaN ou infinito.")
  if not isinstance(steps,int) or isinstance(steps,bool) or steps<2: raise ValueError("steps precisa ser inteiro >= 2.")
  if not isinstance(seed,int) or isinstance(seed,bool) or seed<0: raise ValueError("seed precisa ser inteiro não negativo.")
  if alpha_bars.ndim!=1 or alpha_bars.numel()<2: raise ValueError("alpha_bars inválido.")
@@ -19,7 +23,8 @@ def sample_video_latent(model,condition,shape,alpha_bars,*,steps=30,seed=42,devi
  for i,t in enumerate(schedule):
   ts=torch.full((shape[0],),int(t.item()),device=device,dtype=torch.long)
   eps=model(x,condition,ts)
-  if eps.shape!=x.shape: raise ValueError("denoiser retornou shape incompatível.")
+  if not isinstance(eps,torch.Tensor) or eps.shape!=x.shape: raise ValueError("denoiser retornou tensor com shape incompatível.")
+  if not bool(torch.isfinite(eps).all()): raise RuntimeError("denoiser retornou valores não finitos.")
   at=alpha_bars[t].to(device=device,dtype=x.dtype)
   clean=(x-(1-at).clamp_min(0).sqrt()*eps)/at.clamp_min(1e-8).sqrt()
   if i+1==len(schedule): x=clean
