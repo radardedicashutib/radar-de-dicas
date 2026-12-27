@@ -12,3 +12,9 @@ O objetivo é desenvolver um motor generativo controlado pelo projeto, sem API c
 - [Worker de IA (estrutura inicial)](./ai-worker/README.md): validação de pedidos, interface do adaptador de modelo e testes. O worker permanece sem modelo e não gera vídeos até a infraestrutura GPU ser instalada.
 - [Persistência da fila de IA](./ai-worker/PERSISTENT_QUEUE.md): desenho da tabela, políticas RLS e fluxo seguro entre app, backend e worker.
 - [Migration de trabalhos de vídeo](./supabase/migrations/20261225190000_ai_video_jobs.sql): schema versionado; precisa ser aplicado no Supabase por fluxo autorizado antes de uso.
+
+## Núcleo de geração neural própria — etapas 71–80
+
+Foi implementada uma primeira rota experimental de difusão latente espaço-temporal: encoder visual de referência, denoiser condicionado, objetivo de predição de ruído, sampler, passo de treino, manifesto local de clipes, gates de qualidade e preflight. Veja [documentação e limites](./ai-core/README.md#incremento-de-geração-latente-condicionada--etapas-71-a-80).
+
+**Importante:** o código ainda não equivale a vídeo gerado de verdade em produção. Não há pesos treinados, dataset consentido validado, vetor de condicionamento completo integrado, decoder de clipe ligado ao sampler nem MP4 neural testado. A flag da IA permanece desabilitada. Nenhum serviço pago ou API de geração externa foi adicionado.
