@@ -94,3 +94,19 @@ Esse protótipo aprende reconstrução de clipes, não geração a partir de ru�
 10. `generation_contract.py`: contrato de formato vertical, quadros, FPS, seed e referência.
 
 Cada etapa possui teste próprio. Esses componentes formam uma base experimental, não uma pipeline de vídeo comercial validada. O sampler atual é uma implementação didática mínima e os módulos de rede dependem de PyTorch opcional. Ainda não há texto codificado em embeddings semânticos, encoder de referência conectado ao denoiser, treino real, pesos treinados ou MP4 gerado. A validação de 9:16 exige proporção vertical correta (largura × 16 = altura × 9).
+
+
+## Incremento de condicionamento e preparação de clipes (10 componentes)
+
+31. `prompt_tokenizer.py`: tokenização determinística de texto, incluindo pontuação e caracteres portugueses; não compreende semântica.
+32. `text_vocabulary.py`: cria e valida vocabulário versionado com frequência mínima e limite de tokens.
+33. `text_encoding.py`: converte tokens em IDs com BOS, UNK e padding; ainda não produz embeddings aprendidos.
+34. `image_condition_contract.py`: valida metadados RGB e hash da imagem de referência; não codifica pixels.
+35. `conditioning_batch.py`: valida alinhamento entre prompts e hashes de referência em lotes.
+36. `video_clip_contract.py`: valida duração em quadros, dimensões, FPS e proporção vertical/horizontal.
+37. `clip_normalization.py`: normaliza valores RGB finitos para [0,1] sem alterar a entrada.
+38. `temporal_sampling.py`: seleciona índices de quadros uniformemente e de forma determinística.
+39. `conditioning_fusion.py`: combina vetores de texto/imagem já calculados e retorna diferença; não cria os vetores.
+40. `generation_seed.py`: valida semente inteira para experimentos reproduzíveis.
+
+Cada componente tem teste unitário próprio. Esses módulos organizam entradas e dados para futuros encoders aprendidos; não representam um encoder de texto ou imagem treinado, não geram embeddings semânticos e não habilitam geração de vídeo. A geração real continua desabilitada até haver treinamento e avaliação reproduzíveis.
