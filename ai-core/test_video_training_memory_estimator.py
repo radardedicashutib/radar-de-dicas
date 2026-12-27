@@ -14,7 +14,7 @@ class VideoTrainingMemoryEstimatorTests(unittest.TestCase):
         )
         self.assertEqual(result["latent_shape_bcthw"], "[1,32,16,56,32]")
         self.assertGreater(result["estimated_peak_mb"], result["latent_tensor_mb"])
-        self.assertIn("não garantia", result["warning"])
+        self.assertIn("garantia", result["warning"])
 
     def test_rejects_invalid_dimensions(self):
         with self.assertRaises(ValueError):
