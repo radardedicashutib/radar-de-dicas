@@ -1,10 +1,10 @@
 """Local training loop for first-party 3D clip autoencoder reconstruction."""
 from __future__ import annotations
 def train_clip_autoencoder(model,train_batches,validation_batches,*,epochs=1,learning_rate=1e-4,device="cpu"):
+ if not isinstance(epochs,int) or isinstance(epochs,bool) or epochs<1 or learning_rate<=0: raise ValueError("epochs e learning_rate precisam ser positivos.")
  import neural_clip_autoencoder as arch
  if arch.torch is None: raise arch.NeuralDependencyMissing("PyTorch não instalado.")
  torch=arch.torch
- if epochs<1 or learning_rate<=0: raise ValueError("epochs e learning_rate precisam ser positivos.")
  if device=="cuda" and not torch.cuda.is_available(): raise RuntimeError("CUDA não disponível.")
  if device not in ("cpu","cuda"): raise ValueError("device inválido.")
  model=model.to(device); opt=torch.optim.AdamW(model.parameters(),lr=learning_rate); history=[]
