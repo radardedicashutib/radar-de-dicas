@@ -27,6 +27,6 @@ def build_srt(captions: Iterable[Caption], *, max_chars: int = 120) -> str:
         if not text or len(text)>max_chars: raise ValueError("Texto de legenda vazio ou longo demais.")
         if item.start_seconds < previous_end or item.end_seconds <= item.start_seconds:
             raise ValueError("Tempos de legenda inválidos ou sobrepostos.")
-        blocks.append(f"{index}\\n{_stamp(item.start_seconds)} --> {_stamp(item.end_seconds)}\\n{text}")
+        blocks.append(f"{index}\n{_stamp(item.start_seconds)} --> {_stamp(item.end_seconds)}\n{text}")
         previous_end=item.end_seconds
-    return "\\n\\n".join(blocks)+"\\n"
+    return "\n\n".join(blocks)+"\n"
