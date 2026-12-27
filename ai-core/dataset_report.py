@@ -12,6 +12,7 @@ from typing import Any
 from dataset_audit import audit_samples
 from dataset_manifest import validate_manifest
 from media_probe import detect_media_format
+from mp4_metadata import read_mp4_metadata
 
 
 def build_dataset_report(manifest_path: str | Path) -> dict[str, Any]:
@@ -22,6 +23,7 @@ def build_dataset_report(manifest_path: str | Path) -> dict[str, Any]:
 
     formats: dict[str, int] = {}
     detected_unknown = 0
+    video_metadata: list[dict[str, Any]] = []
     for sample in raw["samples"]:
         media_path = path.parent / sample["media_path"]
         detected = detect_media_format(media_path)
@@ -29,6 +31,10 @@ def build_dataset_report(manifest_path: str | Path) -> dict[str, Any]:
             detected_unknown += 1
         else:
             formats[detected] = formats.get(detected, 0) + 1
+            if detected == "mp4":
+                metadata = read_mp4_metadata(media_path)
+                if metadata is not None:
+                    video_metadata.append({"sample_id": sample["id"], **metadata})
 
     return {
         "dataset_id": validation.dataset_id,
@@ -36,6 +42,8 @@ def build_dataset_report(manifest_path: str | Path) -> dict[str, Any]:
         "split_counts": validation.split_counts,
         "detected_formats": dict(sorted(formats.items())),
         "unknown_format_count": detected_unknown,
+        "mp4_metadata_count": len(video_metadata),
+        "mp4_videos": video_metadata,
         "manifest_valid": validation.valid,
         "manifest_issue_count": len(validation.issues),
         "audit_passed": audit.passed,
@@ -48,7 +56,7 @@ def build_dataset_report(manifest_path: str | Path) -> dict[str, Any]:
         "limitations": [
             "Relatório baseado em metadados e assinaturas de arquivo.",
             "Não comprova direitos autorais, consentimento legal ou qualidade visual.",
-            "Não mede resolução, duração, movimento ou fidelidade do produto.",
+            "A leitura de MP4 mede duração e dimensões declaradas no contêiner, mas não decodifica quadros nem avalia movimento ou fidelidade do produto.",
             "Não significa que exista um modelo generativo treinado.",
         ],
     }
