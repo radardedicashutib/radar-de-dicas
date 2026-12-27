@@ -52,10 +52,11 @@ class Validator:
         self.calls = []
 
     def validate(self, content, **kwargs):
-        self.calls.append(content)
+        self.calls.append((content, kwargs))
         if self.error:
             raise self.error
-        return {"codec": "h264", "width": 576, "height": 1024, "duration_seconds": 12.0}
+        duration = (kwargs.get("min_duration", 12.0) + kwargs.get("max_duration", 12.0)) / 2
+        return {"codec": "h264", "width": 576, "height": 1024, "duration_seconds": duration}
 
 
 class Storage:
@@ -90,7 +91,7 @@ class PipelineTests(unittest.TestCase):
         self.owner = str(uuid4())
         self.job_id = str(uuid4())
         self.event = ClaimedEvent(str(uuid4()), self.job_id, "worker-a")
-        self.job = JobRecord(self.job_id, self.owner, "queued", {"product": "test"})
+        self.job = JobRecord(self.job_id, self.owner, "queued", {"product": "test", "scenes": [{"duration_seconds": 5}]})
         self.jobs = Jobs(self.job)
         self.storage = Storage()
         self.outbox = Outbox()
@@ -103,7 +104,9 @@ class PipelineTests(unittest.TestCase):
         outcome = self.pipeline.process(self.event)
         expected_key = f"{self.owner}/{self.job_id}/final.mp4"
         self.assertEqual(outcome, "acknowledged")
-        self.assertEqual(self.validator.calls, [fake_mp4()])
+        self.assertEqual([item[0] for item in self.validator.calls], [b"scene", fake_mp4()])
+        self.assertAlmostEqual(self.validator.calls[0][1]["min_duration"], 4.25)
+        self.assertAlmostEqual(self.validator.calls[0][1]["max_duration"], 5.75)
         self.assertEqual(self.storage.upload_args[0], BUCKET)
         self.assertEqual(self.storage.upload_args[1], expected_key)
         self.assertEqual(self.jobs.completed, (self.job_id, expected_key))
@@ -146,6 +149,25 @@ class PipelineTests(unittest.TestCase):
         )
         self.assertEqual(pipeline.process(self.event), "scheduled_retry")
         self.assertIsNone(self.jobs.completed)
+
+    def test_scene_count_must_match_requested_scene_count(self):
+        pipeline = VideoJobPipeline(
+            self.jobs, Generator([b"scene", b"extra"]), Composer(),
+            self.validator, self.storage, self.outbox
+        )
+        self.assertEqual(pipeline.process(self.event), "scheduled_retry")
+        self.assertEqual(self.validator.calls, [])
+        self.assertIsNone(self.storage.upload_args)
+
+    def test_invalid_scene_media_is_retried_before_composition(self):
+        pipeline = VideoJobPipeline(
+            self.jobs, Generator([b"scene"]), Composer(),
+            Validator(RuntimeError("invalid scene media")), self.storage, self.outbox
+        )
+        self.assertEqual(pipeline.process(self.event), "scheduled_retry")
+        self.assertIsNone(self.storage.upload_args)
+        self.assertIsNone(self.jobs.completed)
+        self.assertEqual(self.outbox.retried[0][2], "RuntimeError")
 
     def test_mp4_signature_validation(self):
         validate_mp4_bytes(fake_mp4())
