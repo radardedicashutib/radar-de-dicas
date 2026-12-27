@@ -1,5 +1,5 @@
 import unittest
-from video_training_batch_manifest import build_frame_batch_manifest
+from video_training_batch_manifest import build_frame_batch_manifest, verify_frame_batch_manifest
 
 
 class VideoTrainingBatchManifestTests(unittest.TestCase):
@@ -18,6 +18,17 @@ class VideoTrainingBatchManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_frame_batch_manifest(source_id="src", source_sha256="a" * 64,
                 sequence_id="seq", frame_records=[{"index": 1, "path": "x", "sha256": "b" * 64}], batch_size=1)
+
+
+    def test_verifies_manifest_and_detects_tampering(self):
+        rows = [{"index": i, "path": f"frame-{i}.png", "sha256": f"{i:064x}"} for i in range(3)]
+        manifest = build_frame_batch_manifest(source_id="src", source_sha256="a" * 64,
+            sequence_id="seq", frame_records=rows, batch_size=2)
+        self.assertTrue(verify_frame_batch_manifest(manifest))
+        changed = dict(manifest)
+        changed["frame_count"] = 4
+        with self.assertRaises(ValueError):
+            verify_frame_batch_manifest(changed)
 
 
 if __name__ == "__main__":
