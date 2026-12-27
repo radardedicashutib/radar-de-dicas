@@ -19,7 +19,7 @@ class NeuralDependencyMissing(RuntimeError):
 
 
 def build_product_conditioned_video_model(
-    *, vocab_size, latent_channels=64, text_dim=128, image_dim=128,
+    *, vocab_size, latent_channels=32, text_dim=128, image_dim=128,
     condition_dim=256, hidden_channels=64, max_length=128,
 ):
     if nn is None:
