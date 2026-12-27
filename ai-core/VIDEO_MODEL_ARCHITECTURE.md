@@ -82,3 +82,14 @@ Implementar primeiro o autoencoder espacial pequeno e seus testes unitários opc
 - `test_product_conditioned_video_model.py` verifica a passagem conjunta, dimensões, valores finitos, gradiente até a imagem e rejeição de lotes desalinhados quando PyTorch está disponível.
 
 **O que esta integração comprova:** a arquitetura e o caminho de gradientes estão conectados em código e podem ser testados com tensores sintéticos. **O que ainda não comprova:** semântica aprendida, fidelidade ao produto, movimento visual convincente, compatibilidade do decoder com os latentes de difusão ou geração MP4 real. Todos os módulos começam com pesos aleatórios. O treinamento continua bloqueado até existir dataset autorizado, hardware local compatível e avaliação reproduzível. A flag de geração permanece desligada.
+
+
+## Preparação de treino conjunto, compatibilidade e avaliação
+
+- `authorized_video_training_data.py` exige manifesto local íntegro, consentimento explícito por amostra, licença/origem informadas, clipes em cada divisão e `group_id` sem cruzamento entre treino, validação e teste. Imagens de referência do produto também podem constar no manifesto.
+- `video_clip_training.py` pode salvar o checkpoint local do autoencoder 3D e um manifesto SHA-256 após treino de reconstrução.
+- `video_latent_compatibility.py` executa encode/decode em um clipe real de entrada e verifica canais, forma RGB reconstruída, faixa e MSE.
+- `train_product_conditioned_video.py` carrega o checkpoint verificado do autoencoder, congela-o e treina conjuntamente os encoders de texto/imagem, fusão e denoiser temporal. Os lotes locais são `(clipes RGB, token_ids, imagem de referência)`; exige manifesto autorizado e validação separada.
+- `video_quality_evaluation.py` mede MAE/PSNR em ROI do produto com máscaras alinhadas e diferenças entre quadros/segunda diferença temporal. São métricas de pixels, não reconhecimento semântico; as máscaras precisam ser anotadas e verificadas, e os resultados exigem inspeção humana.
+
+**Limite de execução:** o código e os gates estão preparados, mas nenhum treino real foi iniciado nesta etapa porque ainda não há dataset de vídeo autorizado fornecido nem checkpoint de autoencoder treinado. Os testes sintéticos validam contratos e fluxo de código; não substituem treinamento nem avaliação comercial. O treinamento permanece local, sem baixar pesos, sem APIs e sem custo contratado.
