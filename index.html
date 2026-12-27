@@ -728,13 +728,28 @@ async function resumeAiVideoJob(){
         throw Error(job.error||job.message||(job.status==='cancelled'?'A geração foi cancelada.':'A geração não foi concluída.'));
       }
       if(job.status==='completed'){
-        clearStoredAiVideoJobId(jobId);
-        const url=job.result?.downloadUrl;
-        if(!url)throw Error('O servidor concluiu o trabalho, mas não retornou o link do MP4.');
-        $('downloadVideo').href=url;
+        const url=safe(job.result?.downloadUrl);
+        if(!url)throw Error('O servidor concluiu o trabalho, mas não retornou um endereço HTTPS válido para o MP4.');
+        msg('realAiVideoStatus','Vídeo concluído. Recuperando o MP4 para a prévia e a biblioteca...');
+        const response=await fetch(url);
+        if(!response.ok)throw Error('O link do MP4 expirou ou o servidor recusou o download. Tente retomar novamente para solicitar um novo link.');
+        const blob=await response.blob();
+        if(!blob.size||blob.size>200*1024*1024)throw Error('O MP4 recuperado está vazio ou excede o limite de 200 MB.');
+        if(generatedVideoUrl)URL.revokeObjectURL(generatedVideoUrl);
+        generatedVideoUrl=URL.createObjectURL(blob);
+        $('renderPreview').src=generatedVideoUrl;
+        $('renderPreview').classList.remove('hidden');
+        $('downloadVideo').href=generatedVideoUrl;
         $('downloadVideo').download='video-ia-retomado.mp4';
         $('downloadVideo').classList.remove('hidden');
-        msg('realAiVideoStatus','Vídeo concluído. Use “Baixar vídeo MP4” para recuperar o arquivo.','ok');
+        try{
+          await saveVideoToLibrary(blob,'Vídeo IA retomado');
+          await loadVideoLibrary();
+        }catch(saveError){
+          console.warn('MP4 recuperado, mas não foi salvo na biblioteca local:',saveError);
+        }
+        clearStoredAiVideoJobId(jobId);
+        msg('realAiVideoStatus','Vídeo recuperado! A prévia, o download e a biblioteca estão disponíveis.','ok');
         return;
       }
       if(aiVideoCancelRequested)return;
