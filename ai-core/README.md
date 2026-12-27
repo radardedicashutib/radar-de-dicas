@@ -142,3 +142,19 @@ Cada componente tem teste unitário. O embedding é apenas uma tabela inicializa
 60. `latent_shape_contract.py`: valida dimensões de latentes espaço-temporais.
 
 Cada módulo tem teste unitário. Os blocos neurais são inicializados do zero e dependem de PyTorch local; não há pesos treinados nem encoder completo. A atenção cruzada ainda precisa ser ligada a encoders efetivamente treinados e validada em clipes reais.
+
+
+## Incremento de execução de treinamento e pré-verificação (10 componentes)
+
+61. `conditioning_dropout_mask.py`: cria máscara de descarte de condicionamento por amostra.
+62. `diffusion_batch_plan.py`: organiza índices em lotes determinísticos.
+63. `learning_rate_schedule.py`: agenda taxa de aprendizado com aquecimento e decaimento cosseno.
+64. `early_stopping.py`: acompanha melhoria de validação e paciência para parada antecipada.
+65. `gradient_accumulation.py`: identifica limites de acumulação de gradientes, incluindo último lote parcial.
+66. `validation_monitor.py`: seleciona a melhor época a partir de métricas de validação.
+67. `model_parameter_count.py`: calcula contagem de parâmetros a partir de formas declaradas.
+68. `model_input_signature.py`: gera assinatura SHA-256 estável para configuração de entrada.
+69. `experiment_seed_stream.py`: deriva sementes determinísticas separadas por etapa.
+70. `inference_preflight.py`: bloqueia inferência quando checkpoint, validação do modelo ou runtime local não estão prontos.
+
+Cada componente possui teste unitário. O pré-check é deliberadamente conservador: não considera um modelo pronto apenas porque o código existe. Ainda não há checkpoint generativo treinado nem execução de inferência real aprovada.
