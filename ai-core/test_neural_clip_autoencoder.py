@@ -31,5 +31,21 @@ class NeuralClipAutoencoderTests(unittest.TestCase):
             model(torch.rand(1, 1, 4, 32, 40))
 
 
+    @unittest.skipIf(clip_model.torch is None, "PyTorch é dependência opcional.")
+    def test_training_can_save_verified_local_checkpoint(self):
+        import tempfile
+        from pathlib import Path
+        from model_checkpoint_io import verify_checkpoint
+        from video_clip_training import train_clip_autoencoder
+        torch = clip_model.torch
+        model = clip_model.build_clip_autoencoder(latent_channels=16, base_channels=16)
+        clips = torch.rand(1, 3, 2, 16, 16)
+        with tempfile.TemporaryDirectory() as directory:
+            result = train_clip_autoencoder(model, [clips], [clips], epochs=1, output_directory=directory)
+            self.assertTrue(result["checkpoint_saved"])
+            self.assertTrue(verify_checkpoint(Path(result["checkpoint_path"]), Path(result["manifest_path"])))
+            self.assertFalse(result["video_generation_ready"])
+
+
 if __name__ == "__main__":
     unittest.main()
