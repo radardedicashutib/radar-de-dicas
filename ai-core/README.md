@@ -174,3 +174,19 @@ Cada componente possui teste unitário. O pré-check é deliberadamente conserva
 80. `video_generation_preflight.py`: verifica dependências, checkpoint, decoder e pasta de saída antes da inferência.
 
 Cada etapa tem teste unitário. Este incremento conecta componentes de treinamento e amostragem em uma primeira rota neural de difusão latente, mas **ainda não é um gerador utilizável**: os pesos são aleatórios, não existe checkpoint treinado, o vetor de condicionamento ainda precisa ser produzido por encoders treinados e conectados em um fluxo completo, e o decoder/encoder de clipes precisa ser integrado e avaliado. O sampler e o denoiser são protótipos experimentais. Não houve treino de pesos nem renderização MP4 neste incremento. O projeto continua sem serviço externo ou custo contratado.
+
+
+## Incremento de runtime neural local — etapas 81 a 90
+
+81. `neural_text_encoder.py`: encoder de texto treinável com embedding e Transformer inicializados do zero.
+82. `video_conditioning_encoder.py`: fusão neural dos vetores de texto e imagem em um condicionamento comum.
+83. `video_clip_decoder.py`: decodificação de latentes em clipes RGB usando o autoencoder espaço-temporal próprio.
+84. `video_clip_training.py`: ciclo local de treino/validação do autoencoder 3D de clipes.
+85. `video_checkpoint_loader.py`: carregamento local de state_dict somente após verificação SHA-256 e modo seguro.
+86. `video_frame_export.py`: exportação de quadros RGB decodificados em PNG numerado.
+87. `local_mp4_encoder.py`: montagem local de MP4 H.264 via FFmpeg instalado no equipamento.
+88. `end_to_end_video_runtime.py`: encadeamento experimental de amostragem latente, decoder, quadros e MP4.
+89. `video_runtime_preflight.py`: verifica PyTorch, Pillow e FFmpeg locais.
+90. `video_generation_smoke_test.py`: exige aprovação de runtime, checkpoint, condicionamento, decoder e MP4 antes de liberar a flag.
+
+Cada etapa tem teste. **A rota de exportação MP4 está codificada, mas ainda não foi executada com pesos treinados.** O autoencoder 3D é um modelo de reconstrução, não um decoder treinado para latentes de difusão; a compatibilidade entre ambos ainda precisa ser aprendida e validada. O encoder de texto e o encoder visual também começam com pesos aleatórios. O denoiser precisa receber embedding de timestep e ser treinado com clipes e condicionamento alinhados. Portanto, o sistema ainda não está pronto para gerar um vídeo neural convincente. O próximo bloqueio real é preparar um dataset local autorizado e executar treino/avaliação em equipamento com PyTorch adequado; não se deve anunciar um teste de geração aprovado até produzir e inspecionar um MP4 real.
