@@ -73,3 +73,12 @@ Treinar um gerador de vídeo competitivo do zero é uma tarefa de pesquisa de al
 ## Próximo incremento de código
 
 Implementar primeiro o autoencoder espacial pequeno e seus testes unitários opcionais, sem tornar PyTorch obrigatório para o worker atual. Depois executar treinamento real apenas em equipamento local compatível, com dataset autorizado e relatório de recursos.
+
+
+## Integração conjunta de produto, latentes e rede temporal
+
+- `product_conditioned_video_model.py` liga o encoder de texto, o encoder visual da foto do produto, a fusão de condicionamento e o denoiser 3D em uma única chamada de treinamento/inferência.
+- `video_conditioned_denoiser.py` agora aplica atenção temporal própria ao mapa de atributos 3D antes de prever o ruído latente. O formato de entrada permanece `[B,C,T,H,W]`; texto, imagem e timestep precisam estar alinhados por lote.
+- `test_product_conditioned_video_model.py` verifica a passagem conjunta, dimensões, valores finitos, gradiente até a imagem e rejeição de lotes desalinhados quando PyTorch está disponível.
+
+**O que esta integração comprova:** a arquitetura e o caminho de gradientes estão conectados em código e podem ser testados com tensores sintéticos. **O que ainda não comprova:** semântica aprendida, fidelidade ao produto, movimento visual convincente, compatibilidade do decoder com os latentes de difusão ou geração MP4 real. Todos os módulos começam com pesos aleatórios. O treinamento continua bloqueado até existir dataset autorizado, hardware local compatível e avaliação reproduzível. A flag de geração permanece desligada.
