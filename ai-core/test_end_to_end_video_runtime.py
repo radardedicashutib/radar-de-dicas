@@ -17,6 +17,30 @@ class EndToEndVideoRuntimeTests(unittest.TestCase):
             )
 
 
+    def test_rejects_invalid_render_parameters_before_runtime(self):
+        class Condition:
+            shape = (1, 16)
+        with self.assertRaisesRegex(ValueError, "fps"):
+            generate_local_mp4(
+                denoiser=object(), condition=Condition(),
+                latent_shape=(1, 64, 2, 2, 2), alpha_bars=object(),
+                checkpoint_verified=True, autoencoder=object(),
+                frame_directory="/tmp/should-not-be-created",
+                output_path="/tmp/should-not-be-created.mp4", fps=0,
+            )
+
+    def test_rejects_invalid_latent_dimensions_before_runtime(self):
+        class Condition:
+            shape = (1, 16)
+        with self.assertRaisesRegex(ValueError, "cinco dimensões"):
+            generate_local_mp4(
+                denoiser=object(), condition=Condition(),
+                latent_shape=(1, 64, 0, 2, 2), alpha_bars=object(),
+                checkpoint_verified=True, autoencoder=object(),
+                frame_directory="/tmp/should-not-be-created",
+                output_path="/tmp/should-not-be-created.mp4",
+            )
+
     def test_rejects_latent_channel_mismatch_before_runtime(self):
         class Denoiser:
             latent_channels = 32
