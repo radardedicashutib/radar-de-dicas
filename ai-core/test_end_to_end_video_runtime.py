@@ -23,11 +23,12 @@ class EndToEndVideoRuntimeTests(unittest.TestCase):
             condition_dim = 16
         class Autoencoder:
             latent_channels = 64
-        import torch
+        class Condition:
+            shape = (1, 16)
         with self.assertRaisesRegex(ValueError, "canais do denoiser"):
             generate_local_mp4(
                 denoiser=Denoiser(),
-                condition=torch.zeros(1, 16),
+                condition=Condition(),
                 latent_shape=(1, 64, 2, 2, 2),
                 alpha_bars=object(),
                 checkpoint_verified=True,
