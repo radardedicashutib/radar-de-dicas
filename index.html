@@ -567,6 +567,7 @@ function validateStudioFiles(kind){
 let activeAiVideoJobId=null;
 let aiVideoClientModule=null;
 let aiVideoCancelRequested=false;
+let aiVideoPollErrors=0;
 function refreshAiVideoControls(){
   const enabled=window.ROBO_AI_VIDEO_CONFIG?.enabled===true;
   const button=$('realAiVideoBtn');
@@ -619,11 +620,21 @@ async function generateAiVideo(){
     activeAiVideoJobId=created.jobId;
     $('cancelAiVideoBtn').classList.remove('hidden');
     msg('realAiVideoStatus','Trabalho '+created.jobId+' recebido. Aguardando geração no servidor GPU...');
+    aiVideoPollErrors=0;
     for(let attempt=0;attempt<720;attempt++){
       if(aiVideoCancelRequested)break;
       await new Promise(resolve=>setTimeout(resolve,5000));
       if(aiVideoCancelRequested)break;
-      const job=await aiVideoClientModule.getAiVideoJob(db,activeAiVideoJobId);
+      let job;
+      try{
+        job=await aiVideoClientModule.getAiVideoJob(db,activeAiVideoJobId);
+        aiVideoPollErrors=0;
+      }catch(pollError){
+        aiVideoPollErrors++;
+        if(aiVideoPollErrors>3)throw pollError;
+        msg('realAiVideoStatus','Conexão instável. Tentando consultar o mesmo trabalho novamente ('+aiVideoPollErrors+'/3)...');
+        continue;
+      }
       msg('realAiVideoStatus','Processamento de IA: '+job.status+' • consulta '+(attempt+1)+'.');
       if(job.status==='failed')throw Error(job.error||job.message||'A geração não foi concluída.');
       if(job.status==='cancelled')throw Error('A geração foi cancelada.');
