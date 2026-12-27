@@ -26,7 +26,7 @@ Camada privada de execução do motor generativo do ROBÔ CRIADOR DE VÍDEOS VIR
 5. `final_export_qa.py`: aplica critérios de exportação H.264, 576x1024, duração esperada e faixa de áudio.
 6. `render_package.py`: cria manifesto JSON com hashes SHA-256 do MP4 final e das legendas.
 
-Esses componentes são ferramentas de finalização e QA. Ainda precisam ser conectados ao runtime generativo próprio e a uma fonte real de narração/música; não afirmam que o modelo já cria apresentadores, demonstrações de produto ou áudio automaticamente.
+Esses componentes são ferramentas de finalização e QA. Os testes cobrem timeline, SRT, plano de áudio, mux local, critérios de exportação e manifesto de entrega. Ainda precisam ser conectados ao runtime generativo próprio e a uma fonte real de narração/música; não afirmam que o modelo já cria apresentadores, demonstrações de produto ou áudio automaticamente.
 
 ## Testes automatizados
 
