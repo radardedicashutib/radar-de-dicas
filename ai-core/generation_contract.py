@@ -12,7 +12,7 @@ class LatentVideoRequest:
  prompt:str
 def validate_generation_request(r):
  if not isinstance(r,LatentVideoRequest): raise TypeError("Pedido inválido.")
- if r.width<64 or r.height<64 or r.width*9!=r.height*16: raise ValueError("Formato precisa ser vertical 9:16.")
+ if r.width<64 or r.height<64 or r.width*16!=r.height*9: raise ValueError("Formato precisa ser vertical 9:16.")
  if not 2<=r.frames<=96: raise ValueError("Quantidade de quadros fora do limite.")
  if not 1<=r.fps<=30: raise ValueError("FPS fora do limite.")
  if not isinstance(r.seed,int) or isinstance(r.seed,bool) or r.seed<0: raise ValueError("Seed inválida.")
