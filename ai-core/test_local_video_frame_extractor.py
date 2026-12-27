@@ -21,7 +21,7 @@ class LocalVideoFrameExtractorTests(unittest.TestCase):
         command = build_ffmpeg_extract_command(ffmpeg="ffmpeg", source_path=self.source,
             output_pattern=self.root / "frame_%06d.png", frame_indices=[0, 4, 8])
         self.assertIn("-nostdin", command)
-        self.assertIn("eq(n\\,0)+eq(n\\,4)+eq(n\\,8)", command)
+        self.assertIn("eq(n\\,0)+eq(n\\,4)+eq(n\\,8)", " ".join(command))
         self.assertEqual(command[-1], str(self.root / "frame_%06d.png"))
 
     def test_rejects_bad_indices_and_pattern(self):
