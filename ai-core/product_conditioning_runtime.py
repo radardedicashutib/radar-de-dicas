@@ -1,6 +1,11 @@
 """Compose first-party text/image encoders into the video denoiser condition."""
 from __future__ import annotations
 
+try:
+    from torch import nn
+except ImportError:  # pragma: no cover
+    nn = None
+
 def build_product_conditioning_runtime(*, vocab_size, text_dim=128, image_dim=128,
                                        condition_dim=256, max_length=128):
     from neural_text_encoder import build_text_encoder
@@ -11,9 +16,11 @@ def build_product_conditioning_runtime(*, vocab_size, text_dim=128, image_dim=12
     fusion = build_video_conditioning_encoder(text_dim, image_dim, condition_dim)
     return ProductConditioningRuntime(text, image, fusion)
 
-class ProductConditioningRuntime:
+class ProductConditioningRuntime(nn.Module if nn is not None else object):
     """Runs trainable project-owned encoders; random initialization is not semantic AI."""
     def __init__(self, text_encoder, image_encoder, fusion):
+        if nn is not None:
+            super().__init__()
         self.text_encoder = text_encoder
         self.image_encoder = image_encoder
         self.fusion = fusion
