@@ -294,3 +294,9 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - `local_video_frame_extractor.py` chama apenas um executável FFmpeg instalado localmente, com uma lista explícita e ordenada de índices de quadro.
 - A rotina não baixa FFmpeg, não envia mídia e não presume consentimento ou licença; verifica se os arquivos de saída esperados existem e não estão vazios.
 - `test_local_video_frame_extractor.py` usa subprocesso simulado. Isso valida montagem do comando e tratamento de erros, mas não substitui um teste com FFmpeg real e um vídeo autorizado.
+
+
+## Validação e organização dos quadros extraídos
+- `extracted_frame_validator.py` verifica quantidade, integridade básica de arquivo, metadados de imagem e dimensões consistentes dos quadros extraídos. A leitura de metadados não substitui decodificação visual completa.
+- `video_training_batch_manifest.py` agrupa registros de quadros em lotes determinísticos e gera hash do manifesto. Exige hashes SHA-256 por quadro calculados pelo chamador; não lê nem cria os arquivos.
+- Os testes usam PNGs mínimos sintéticos e hashes de teste. Nenhum dado real foi criado, enviado ou usado em treinamento.
