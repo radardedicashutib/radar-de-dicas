@@ -308,3 +308,10 @@ Esses valores são uma fotografia do ambiente no momento do teste, não especifi
 - `frame_dataset_builder.py` combina a validação de quantidade/metadados/dimensões com o cálculo do hash real de cada arquivo e cria registros ordenados prontos para alimentar o manifesto de lotes.
 - Os testes verificam o hash contra a biblioteca padrão e usam arquivos PNG mínimos sintéticos. A validação de metadados continua sem decodificação integral; um arquivo com cabeçalho PNG sintético não comprova que uma imagem real decodifica corretamente.
 - Este incremento não executa FFmpeg real, não usa dataset do usuário e não inicia treinamento.
+
+
+## Manifesto local verificável de lotes
+
+- video_training_batch_manifest.py agora verifica o SHA-256 canônico do manifesto e a continuidade dos índices depois da criação.
+- frame_manifest_pipeline.py encadeia validação de metadados, hash real de cada arquivo local, organização em lotes e verificação final do manifesto.
+- Os testes usam PNGs sintéticos para verificar o fluxo de arquivos e a detecção de alteração no manifesto. Isso não equivale a decodificação completa de imagem nem a teste com vídeo real.
