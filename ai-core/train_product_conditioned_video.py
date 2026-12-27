@@ -43,6 +43,11 @@ def train_product_conditioned_video(
     autoencoder = autoencoder.to(device)
     load_verified_state_dict(autoencoder, autoencoder_checkpoint, autoencoder_manifest, device=device)
     autoencoder.eval()
+    from video_latent_compatibility import validate_clip_latent_compatibility
+    first_batch = train_batches[0]
+    if not isinstance(first_batch, (tuple, list)) or len(first_batch) != 3:
+        raise ValueError("primeiro lote precisa ser (clipes, tokens, referência).")
+    compatibility_report = validate_clip_latent_compatibility(autoencoder, first_batch[0].to(device, dtype=torch.float32))
     for parameter in autoencoder.parameters():
         parameter.requires_grad_(False)
     model = model.to(device)
@@ -110,7 +115,7 @@ def train_product_conditioned_video(
             raise ValueError("lotes vazios após validação.")
         history.append({"epoch": epoch + 1, "train_epsilon_mse": sum(train_losses)/len(train_losses), "validation_epsilon_mse": sum(validation_losses)/len(validation_losses)})
 
-    result = {"history": history, "scope": "joint-product-text-latent-video-diffusion", "trained_in_this_call": True, "video_generation_ready": False, "autoencoder_frozen": True, "dataset_preflight": dataset_report}
+    result = {"history": history, "scope": "joint-product-text-latent-video-diffusion", "trained_in_this_call": True, "video_generation_ready": False, "autoencoder_frozen": True, "dataset_preflight": dataset_report, "latent_compatibility": compatibility_report}
     if output_directory is not None:
         root = Path(output_directory).expanduser().resolve()
         root.mkdir(parents=True, exist_ok=True)
