@@ -7,7 +7,7 @@ from frame_dataset_builder import build_hashed_frame_records
 
 def png(width=16, height=16):
     data = bytearray(24)
-    data[:8] = b"\\x89PNG\\r\\n\\x1a\\n"
+    data[:8] = b"\x89PNG\r\n\x1a\n"
     data[8:12] = (13).to_bytes(4, "big")
     data[12:16] = b"IHDR"
     data[16:20] = width.to_bytes(4, "big")
