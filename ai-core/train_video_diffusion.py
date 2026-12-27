@@ -23,8 +23,10 @@ def train_video_diffusion(
         raise ValueError("device precisa ser cpu ou cuda.")
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA não está disponível.")
-    if alpha_bars.ndim != 1 or alpha_bars.numel() < 2:
-        raise ValueError("alpha_bars inválido.")
+    if not isinstance(alpha_bars, torch.Tensor) or alpha_bars.ndim != 1 or alpha_bars.numel() < 2:
+        raise ValueError("alpha_bars precisa ser tensor unidimensional com ao menos dois passos.")
+    if not bool(torch.isfinite(alpha_bars).all()) or bool((alpha_bars <= 0).any()) or bool((alpha_bars > 1).any()):
+        raise ValueError("alpha_bars precisa conter valores finitos em (0, 1].")
     train_batches = list(train_batches)
     validation_batches = list(validation_batches)
     if not train_batches or not validation_batches:
@@ -39,6 +41,7 @@ def train_video_diffusion(
     model = model.to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
     generator = torch.Generator(device=device).manual_seed(seed)
+    validation_generator = torch.Generator(device=device).manual_seed(seed + 1)
     history = []
     for epoch in range(epochs):
         model.train()
@@ -47,6 +50,12 @@ def train_video_diffusion(
             if not isinstance(batch, (tuple, list)) or len(batch) < 2:
                 raise ValueError("cada lote precisa conter latente e condicionamento.")
             clean, condition = batch[:2]
+            if not isinstance(clean, torch.Tensor) or not isinstance(condition, torch.Tensor):
+                raise TypeError("latente e condicionamento precisam ser tensores PyTorch.")
+            if clean.ndim != 5 or condition.ndim != 2 or clean.shape[0] != condition.shape[0]:
+                raise ValueError("latente [B,C,T,H,W] e condição [B,D] incompatíveis.")
+            if not bool(torch.isfinite(clean).all()) or not bool(torch.isfinite(condition).all()):
+                raise ValueError("lote de treino contém NaN ou infinito.")
             clean = clean.to(device=device, dtype=torch.float32)
             condition = condition.to(device=device, dtype=torch.float32)
             ts = torch.randint(0, alpha_bars.numel(), (clean.shape[0],),
@@ -56,7 +65,9 @@ def train_video_diffusion(
             if not bool(torch.isfinite(loss)):
                 raise RuntimeError("loss de treinamento não finito.")
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+            if not bool(torch.isfinite(grad_norm)):
+                raise RuntimeError("gradientes não finitos; treinamento interrompido.")
             optimizer.step()
             train_losses.append(float(loss.detach().cpu()))
         model.eval()
@@ -66,11 +77,19 @@ def train_video_diffusion(
                 if not isinstance(batch, (tuple, list)) or len(batch) < 2:
                     raise ValueError("cada lote precisa conter latente e condicionamento.")
                 clean, condition = batch[:2]
+                if not isinstance(clean, torch.Tensor) or not isinstance(condition, torch.Tensor):
+                    raise TypeError("latente e condicionamento de validação precisam ser tensores PyTorch.")
+                if clean.ndim != 5 or condition.ndim != 2 or clean.shape[0] != condition.shape[0]:
+                    raise ValueError("latente e condição de validação incompatíveis.")
+                if not bool(torch.isfinite(clean).all()) or not bool(torch.isfinite(condition).all()):
+                    raise ValueError("lote de validação contém NaN ou infinito.")
                 clean = clean.to(device=device, dtype=torch.float32)
                 condition = condition.to(device=device, dtype=torch.float32)
-                ts = torch.zeros((clean.shape[0],), device=device, dtype=torch.long)
-                noise = torch.zeros_like(clean)
+                ts = torch.randint(0, alpha_bars.numel(), (clean.shape[0],), generator=validation_generator, device=device)
+                noise = torch.randn(clean.shape, generator=validation_generator, device=device, dtype=clean.dtype)
                 loss = diffusion_epsilon_loss(model, clean, condition, alpha_bars, ts, noise=noise)
+                if not bool(torch.isfinite(loss)):
+                    raise RuntimeError("loss de validação não finito.")
                 val_losses.append(float(loss.cpu()))
         history.append({
             "epoch": epoch + 1,
