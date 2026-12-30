@@ -122,7 +122,11 @@ def train_frame_autoencoder(
     with tempfile.NamedTemporaryFile(dir=root, prefix=".checkpoint-", delete=False) as temp:
         temp_path = Path(temp.name)
     try:
-        torch.save(model.state_dict(), temp_path)
+        # Pass an open binary stream on Windows: PyTorch's path-based zip writer
+        # can reject temporary filenames created by tempfile on some installations.
+        with temp_path.open("wb") as checkpoint_stream:
+            torch.save(model.state_dict(), checkpoint_stream)
+            checkpoint_stream.flush()
         os.replace(temp_path, checkpoint_path)
     finally:
         if temp_path.exists():
